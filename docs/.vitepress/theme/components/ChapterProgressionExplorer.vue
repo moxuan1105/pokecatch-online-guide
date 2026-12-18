@@ -171,6 +171,7 @@ const poolMode = computed<'easy' | 'full'>(() => (allowHardMons.value ? 'full' :
 const selectedStarters = ref<Record<string, number>>({});
 const selectedFossils = ref<Record<string, string>>({});
 const selectedSecondStarters = ref<Record<string, number>>({});
+const selectedSecondStarterMegas = ref<Record<string, number>>({});
 
 function initDefaultChoices() {
   for (const r of REGIONS) {
@@ -200,6 +201,15 @@ onMounted(() => {
         if (regionMeta[r]?.secondStarter?.choices.some(choice => choice.id === id)) {
           selectedSecondStarters.value[r] = id;
         }
+        const megaId = parsed?.secondStarterMegas?.[r];
+        if (
+          typeof megaId === 'number' &&
+          regionMeta[r]?.secondStarter?.choices.some(
+            choice => choice.megaIds.length > 1 && choice.megaIds.includes(megaId)
+          )
+        ) {
+          selectedSecondStarterMegas.value[r] = megaId;
+        }
       }
       if (typeof parsed?.allowHardMons === 'boolean') allowHardMons.value = parsed.allowHardMons;
       if (typeof parsed?.onlyEasyObtain === 'boolean') onlyEasyObtain.value = parsed.onlyEasyObtain;
@@ -218,7 +228,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  [selectedStarters, selectedFossils, selectedSecondStarters, allowHardMons, onlyEasyObtain],
+  [selectedStarters, selectedFossils, selectedSecondStarters, selectedSecondStarterMegas, allowHardMons, onlyEasyObtain],
   () => {
     try {
       localStorage.setItem(
@@ -227,6 +237,7 @@ watch(
           starters: selectedStarters.value,
           fossils: selectedFossils.value,
           secondStarters: selectedSecondStarters.value,
+          secondStarterMegas: selectedSecondStarterMegas.value,
           allowHardMons: allowHardMons.value,
           onlyEasyObtain: onlyEasyObtain.value
         })
@@ -314,16 +325,62 @@ function makeBranchKey(starterId: number, fossilItem: string | null, mode: 'easy
 
 const currentBranchKey = computed(() => makeBranchKey(currentStarterId.value, currentFossilItem.value, poolMode.value));
 
+const currentSecondStarterChoice = computed(
+  () => currentRegionMeta.value?.secondStarter?.choices.find(choice => choice.id === currentSecondStarterId.value) || null
+);
+const currentSecondStarterMegaIds = computed(() => {
+  const choice = currentSecondStarterChoice.value;
+  return choice && choice.megaIds.length > 1 ? choice.megaIds : [];
+});
+
+function lockedSecondStarterMega(choice: SecondStarterChoice, bKey = currentBranchKey.value) {
+  if (choice.megaIds.length <= 1) return null;
+  const locked = currentRegionMeta.value?.branchSummary[bKey]?.lockedBranchForms?.[choice.id];
+  return locked != null && choice.megaIds.includes(locked) ? locked : null;
+}
+
+const currentSecondStarterMegaId = computed(() => {
+  const choice = currentSecondStarterChoice.value;
+  if (!choice || choice.megaIds.length <= 1) return null;
+  const picked = selectedSecondStarterMegas.value[activeRegion.value];
+  if (picked != null && choice.megaIds.includes(picked)) return picked;
+  return lockedSecondStarterMega(choice);
+});
+
 function secondStarterMegaName(choice: SecondStarterChoice) {
   if (choice.megaIds.length === 1) return monName(choice.megaIds[0]);
-  const lockedMega = currentRegionMeta.value?.branchSummary[currentBranchKey.value]?.lockedBranchForms?.[choice.id];
-  if (currentSecondStarterId.value === choice.id && lockedMega) return monName(lockedMega);
+  if (currentSecondStarterId.value === choice.id) {
+    const selected = currentSecondStarterMegaId.value;
+    if (selected != null) return monName(selected);
+  }
   return t('超级喷火龙 X/Y', 'Mega Charizard X/Y');
+}
+
+const activeSecondStarterMegaId = computed(
+  () => currentSecondStarterMegaId.value ?? currentSecondStarterMegaIds.value[0] ?? null
+);
+
+function remapTeamMegaId(team: TeamEntry, fromId: number, toId: number): TeamEntry {
+  if (!team.ids.includes(fromId)) return team;
+  return { ...team, ids: team.ids.map(id => (id === fromId ? toId : id)) };
+}
+
+function remapBranchMegaForm(br: BranchData, bKey: string): BranchData {
+  const choice = currentSecondStarterChoice.value;
+  const chosen = currentSecondStarterMegaId.value;
+  if (!choice || chosen == null) return br;
+  const locked = lockedSecondStarterMega(choice, bKey);
+  if (locked == null || locked === chosen) return br;
+  return {
+    ...br,
+    teams: br.teams.map(tm => remapTeamMegaId(tm, locked, chosen)),
+    leagueDefaultTeam: br.leagueDefaultTeam ? remapTeamMegaId(br.leagueDefaultTeam, locked, chosen) : br.leagueDefaultTeam
+  };
 }
 
 function getChapterBranch(ch: ChapterEntry, bKey = currentBranchKey.value): BranchData | null {
   const idx = ch.branchRef?.[bKey];
-  if (idx != null && ch.branchPool?.[idx]) return ch.branchPool[idx];
+  if (idx != null && ch.branchPool?.[idx]) return remapBranchMegaForm(ch.branchPool[idx], bKey);
   if (regionMeta[ch.region]?.secondStarter) return null;
   return ch.branchPool?.[0] || null;
 }
@@ -602,6 +659,12 @@ function selectSecondStarter(id: number) {
   selectedSecondStarters.value = { ...selectedSecondStarters.value, [activeRegion.value]: id };
 }
 
+function selectSecondStarterMega(megaId: number) {
+  const choice = currentSecondStarterChoice.value;
+  if (!choice || !choice.megaIds.includes(megaId)) return;
+  selectedSecondStarterMegas.value = { ...selectedSecondStarterMegas.value, [activeRegion.value]: megaId };
+}
+
 function slotBadgeText(tm: TeamEntry, idx: number, isPostLeague: boolean) {
   const lvTag = `Lv.${memberLevel(tm, idx)}${isMegaPokemon(tm.ids[idx]) ? t(' 超级进化', ' Mega') : ''}`;
   if (isPostLeague) return lvTag;
@@ -670,7 +733,7 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
             <img :src="spriteUrl(currentFossil.finalId)" width="32" height="32" alt="" />{{ trTerm(currentFossil.itemZh) }}
           </span>
           <span v-if="currentRegionMeta.secondStarter && currentSecondStarterId">
-            <img :src="spriteUrl(currentSecondStarterId)" width="32" height="32" alt="" />{{ monName(currentSecondStarterId) }}
+            <img :src="spriteUrl(currentSecondStarterId)" width="32" height="32" alt="" />{{ monName(currentSecondStarterId) }}<template v-if="activeSecondStarterMegaId"> · {{ monName(activeSecondStarterMegaId) }}</template>
           </span>
           <span>{{ allowHardMons ? t('高门槛池已开启', 'High-barrier pool on') : t('高门槛池已关闭', 'High-barrier pool off') }}</span>
         </span>
@@ -748,6 +811,34 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
           </button>
         </div>
         <span class="setup-hint">{{ secondStarterLocationTitle }}</span>
+      </div>
+
+      <div v-if="currentSecondStarterMegaIds.length > 1" class="setup-group">
+        <span id="pc-second-starter-mega-label" class="setup-label">
+          {{ t('超级进化石', 'Mega Stone') }}
+        </span>
+        <div class="setup-options" role="radiogroup" aria-labelledby="pc-second-starter-mega-label" @keydown="moveRadio">
+          <button
+            v-for="mid in currentSecondStarterMegaIds"
+            :key="mid"
+            type="button"
+            class="setup-option"
+            role="radio"
+            :aria-checked="activeSecondStarterMegaId === mid"
+            :tabindex="activeSecondStarterMegaId === mid ? 0 : -1"
+            :title="monName(mid)"
+            @click="selectSecondStarterMega(mid)"
+          >
+            <img class="setup-sprite" :src="spriteUrl(mid)" alt="" width="42" height="42" />
+            <span class="setup-copy">
+              <strong>{{ monName(mid) }}</strong>
+            </span>
+            <span v-if="activeSecondStarterMegaId === mid" class="setup-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+        <span class="setup-hint">
+          {{ t('选择小火龙时可在喷火龙进化石 X / Y 中二选一，本存档仅获得所选的一颗。', 'When choosing Charmander you pick either Charizardite X or Y; only the chosen stone is obtained.') }}
+        </span>
       </div>
 
       <div class="setup-group">
