@@ -1289,6 +1289,12 @@ function resetProgress() {
   opacity: 0;
   cursor: pointer;
   font-size: 16px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+}
+.sn-wave-picker .sn-wave-select option {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
 }
 .step-row { scroll-margin-top: calc(var(--vp-nav-height, 64px) + 64px); }
 .step-row[aria-current] { box-shadow: inset 4px 0 var(--accent); background: var(--tint); }
