@@ -21,6 +21,13 @@ const syncedDate = computed(() => isFarming.value ? farmingRelease.updatedAt : (
     <template v-if="isFarming">{{ tf('挂机模拟版本 v{ver} · 网站版本 v{site}', 'Farming engine v{ver} · Site v{site}', { ver: gameVersion, site: siteVersion }) }}</template>
     <template v-else>{{ tf('游戏版本 v{ver} · 网站版本 v{site}', 'Game v{ver} · Site v{site}', { ver: gameVersion, site: siteVersion }) }}</template>
     <template v-if="syncedDate"> · {{ tf('数据更新于 {date}', 'Data updated {date}', { date: syncedDate }) }}</template>
+    · {{ t('原站：', 'Original site:') }}
+    <a
+      class="site-fork-link"
+      href="https://eeeeeeeedison.github.io/pokecatch-online-guide/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >https://eeeeeeeedison.github.io/pokecatch-online-guide/</a>
     · {{ t('Fork 自', 'Forked from') }}
     <a
       class="site-fork-link"
