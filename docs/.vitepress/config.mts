@@ -70,8 +70,6 @@ export default defineConfig({
             text: '阵容配队',
             items: [
               { text: '地区开荒', link: '/guide/progression-teams' },
-              // 暂隐藏待校准栏目：挂机资源
-              // { text: '挂机资源', link: '/guide/farming' },
               { text: '从零神兽', link: '/guide/legendary-route' },
               { text: '精英挑战', link: '/guide/legendary-challenges' },
               { text: '宝可方块首领', link: '/guide/bloc-boss' },
@@ -84,7 +82,8 @@ export default defineConfig({
             text: '优先养成',
             items: [
               { text: '养成路线', link: '/guide/growth-route' },
-              { text: '核心养成', link: '/guide/core-growth' }
+              { text: '核心养成', link: '/guide/core-growth' },
+              { text: '交换异色', link: '/guide/shiny-trade' }
               // 暂隐藏待校准栏目：异色推荐 / 口味优先 / 进阶优先 / 属性强度
               // { text: '异色推荐', link: '/guide/shiny-priority' },
               // { text: '口味优先', link: '/guide/taste-priority' },
@@ -96,8 +95,11 @@ export default defineConfig({
             text: '数据资料',
             items: [
               { text: '图鉴大全', link: '/reference/pokedex' },
+              { text: '挂机资源', link: '/guide/farming' },
               { text: '甜甜蜜树', link: '/reference/honey-tree' },
               { text: '超级进化', link: '/reference/mega' },
+              { text: '首领光环', link: '/reference/boss-aura' },
+              { text: '交易市场', link: '/reference/trade-market' },
               { text: '游戏城', link: '/reference/casino' },
               { text: '解密方法', link: '/reference/secrets' }
             ]
@@ -143,8 +145,6 @@ export default defineConfig({
             text: 'Team Guides',
             items: [
               { text: 'Progression', link: '/en/guide/progression-teams' },
-              // Temporarily hidden pending calibration: AFK Farming
-              // { text: 'AFK Farming', link: '/en/guide/farming' },
               { text: 'Zero-to-All Route', link: '/en/guide/legendary-route' },
               { text: 'Elite Challenges', link: '/en/guide/legendary-challenges' },
               { text: 'Pokéblock Boss', link: '/en/guide/bloc-boss' },
@@ -157,7 +157,8 @@ export default defineConfig({
             text: 'Priority & Tiers',
             items: [
               { text: 'Growth Route', link: '/en/guide/growth-route' },
-              { text: 'Core Training', link: '/en/guide/core-growth' }
+              { text: 'Core Training', link: '/en/guide/core-growth' },
+              { text: 'Shiny Trades', link: '/en/guide/shiny-trade' }
               // Temporarily hidden pending calibration: Shiny Priority / Taste Priority / Rank Priority / Type Tier List
               // { text: 'Shiny Priority', link: '/en/guide/shiny-priority' },
               // { text: 'Taste Priority', link: '/en/guide/taste-priority' },
@@ -169,8 +170,11 @@ export default defineConfig({
             text: 'Reference',
             items: [
               { text: 'Pokédex', link: '/en/reference/pokedex' },
+              { text: 'AFK Farming', link: '/en/guide/farming' },
               { text: 'Honey Tree', link: '/en/reference/honey-tree' },
               { text: 'Mega Evolution', link: '/en/reference/mega' },
+              { text: 'Boss Aura', link: '/en/reference/boss-aura' },
+              { text: 'Trade Market', link: '/en/reference/trade-market' },
               { text: 'Game Corner', link: '/en/reference/casino' },
               { text: 'Secrets & Puzzles', link: '/en/reference/secrets' }
             ]
