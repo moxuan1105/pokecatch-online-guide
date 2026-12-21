@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import meta from '../../data/meta.json';
 import pokemonIndex from '../../data/pokemon-index.json';
 import { useLocale } from '../utils/i18n';
+import { pokemonSpriteUrl, shinySpriteUrl as shinySprite } from '../utils/sprite';
 import { createRaidSync } from '../utils/dailyRaids.mjs';
 import { openQuickDex } from '../utils/quickDex';
 
@@ -39,12 +40,10 @@ const activeRegions = (day: RaidDay) => regions.flatMap(key => {
   const id = day[key];
   return id == null ? [] : [{ key, id }];
 });
-const spriteRoot = `${import.meta.env.BASE_URL}sprites/pokemon/`;
 const meadow = `url(${import.meta.env.BASE_URL}raid-meadow.png)`;
-const shinySprite = (id: number) => `${spriteRoot}shiny/${id}.png`;
 function useRegularSprite(event: Event, id: number) {
   const img = event.currentTarget as HTMLImageElement;
-  if (img.getAttribute('src') === shinySprite(id)) img.src = `${spriteRoot}${id}.png`;
+  if (img.getAttribute('src') === shinySprite(id)) img.src = pokemonSpriteUrl(id);
 }
 function dexLabel(region: Region, id: number) {
   return tf('打开{region}首领 {name} 的临时图鉴', 'Open Quick Pokédex for {region} boss {name}', {

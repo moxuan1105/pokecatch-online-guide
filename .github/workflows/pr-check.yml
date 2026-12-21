@@ -1,0 +1,41 @@
+name: Check guide pull request
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    name: Guide PR checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check squash title and changed files
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node -e "if (!/^(feat|fix|refactor|perf|docs|test|build|ci|chore|revert)\([a-z0-9-]+\)!?: \S/.test(process.env.TITLE)) throw Error('Use type(scope): summary')"
+          git diff --check "$BASE" HEAD
+      - name: Verify live archive and its publication path
+        run: |
+          node scripts/update-daily-raids.mjs --load-archive
+          node --test scripts/raid-archive.test.mjs
+      - run: npm ci
+      - name: Test public snapshots without the private engine
+        run: node --test scripts/reference-published.test.mjs scripts/daily-raid-calendar.test.mjs scripts/home-market.test.mjs scripts/win-rate*.test.mjs
+      - name: Build only, without deploying
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+        run: npm run build

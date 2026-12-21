@@ -49,17 +49,20 @@ jobs:
       contents: write
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
-      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Load the latest published history
+        run: node scripts/update-daily-raids.mjs --load-archive
 
       - name: Update raid records
         env:
@@ -82,25 +85,14 @@ jobs:
       - name: Commit and push updated raid records
         id: commit
         run: |
-          file=docs/public/data/daily-raids.json
-          if git diff --quiet -- "$file"; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$file"
-          git commit -m "Update daily shiny raids"
-          git push origin HEAD:main
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          node scripts/publish-daily-raids.mjs
 
   deploy:
     needs: update-data
     if: needs.update-data.outputs.changed == 'true'
     uses: ./.github/workflows/deploy.yml
-    with:
-      deploy_ref: ${{ needs.update-data.outputs.sha }}
     permissions:
       contents: read
       pages: write

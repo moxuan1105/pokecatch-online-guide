@@ -5,9 +5,6 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
-    inputs:
-      deploy_ref:
-        type: string
 
 permissions:
   contents: read
@@ -25,14 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.deploy_ref || github.sha }}
+          ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
+      - name: Include the latest verified daily raid archive
+        run: node scripts/update-daily-raids.mjs --load-archive
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -44,6 +45,9 @@ jobs:
         env:
           SITE_BASE: /${{ github.event.repository.name }}/
         run: npm run build
+
+      - name: Verify published raid file
+        run: cmp docs/public/data/daily-raids.json docs/.vitepress/dist/data/daily-raids.json
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
