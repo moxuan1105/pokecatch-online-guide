@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import ugData from '../../data/underground-full.json';
 import metaData from '../../data/meta.json';
 import pokemonIndex from '../../data/pokemon-index.json';
@@ -11,6 +11,7 @@ import { useDomainI18n } from '../utils/domainI18n';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import PokemonSlot from './PokemonSlot.vue';
 import UndergroundDailyBatches from './UndergroundDailyBatches.vue';
+import UndergroundBoxPlanner from './UndergroundBoxPlanner.vue';
 import SupremeGeodeGuide from './SupremeGeodeGuide.vue';
 
 const { t, tf, pokeName, typeName } = useLocale();
@@ -145,6 +146,14 @@ const pokedex = pokemonIndex as Record<string, { num?: number }>;
 
 // 三模式切换：四槽日常派队 / 单副本最高冲层（不限出场） / 懒人有啥上啥
 const viewMode = undergroundGuideMode;
+const source = ref<'public' | 'box'>('public');
+let previousMode = viewMode.value;
+watch(source, value => {
+  if (value === 'box') {
+    previousMode = viewMode.value;
+    viewMode.value = 'push';
+  } else viewMode.value = previousMode;
+});
 const guideModes = computed(() => [
   { key: 'push', label: t('今天怎么派队', 'Daily dispatch') },
   { key: 'maxpush', label: t('单副本极限冲层', 'Max push') },
@@ -309,6 +318,8 @@ const farmedMegaHelp = computed(() => t( '关闭后排除 29 只概率刷取的�
 
 <template>
   <div class="ug-wrap">
+    <UndergroundBoxPlanner v-model:source="source" />
+    <div v-show="source === 'public'" class="ug-public">
     <div class="pc-seg ug-modes" role="group" :aria-label="t('派队目标', 'Dispatch goal')">
       <button v-for="mode in guideModes" :key="mode.key" type="button" class="pc-seg-btn"
         :aria-pressed="viewMode === mode.key" :class="{ active: viewMode === mode.key }" @click="viewMode = mode.key">
@@ -625,6 +636,7 @@ const farmedMegaHelp = computed(() => t( '关闭后排除 29 只概率刷取的�
           </div>
         </article>
       </div>
+    </div>
     </div>
   </div>
 </template>

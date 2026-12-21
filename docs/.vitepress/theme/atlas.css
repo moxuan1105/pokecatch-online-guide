@@ -191,6 +191,8 @@
   clip-path: polygon(0 100%,0 80%,7px 80%,7px 60%,14px 60%,14px 40%,21px 40%,21px 20%,28px 20%,28px 0,100% 0,100% 100%);
 }
 [data-atlas] .vp-doc h1 .header-anchor { color: inherit; text-shadow: none; }
+.pc-feature-heading { min-width: 0; }
+.pc-feature-heading .feature-version { vertical-align: .12em; margin-inline-start: 2px; }
 [data-atlas] .vp-doc h2 { border-left-color: var(--accent); letter-spacing: 0; }
 [data-atlas] .vp-doc :is(.pc-section-title,.ug-section-head,.gr-title,.schemes-title,.univ-title,.stage-title) {
   position: relative;

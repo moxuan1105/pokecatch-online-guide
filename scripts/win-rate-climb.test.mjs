@@ -4,6 +4,7 @@ import {defaultMember} from '../docs/.vitepress/theme/utils/winModes.mjs';
 import {fight} from '../docs/.vitepress/theme/utils/winCombat.mjs';
 import {factoryRewards,randomStream} from '../docs/.vitepress/theme/utils/winFloors.mjs';
 import {prepare,simulate} from '../docs/.vitepress/theme/utils/winRate.mjs';
+import {towerBP,climbReport} from '../docs/.vitepress/theme/utils/winClimbReport.mjs';
 import data from '../docs/.vitepress/data/win-targets.json' with {type:'json'};
 
 const solo={...defaultMember(64602),rank:5};
@@ -11,6 +12,18 @@ const floodedTeam=[[598,4,8],[64601,1,0],[103,5,12]].map(([id,rank,shinyBonus])=
   ...defaultMember(id),rank,shiny:!!shinyBonus,shinyBonus
 }));
 const climb={mode:'underground',target:'flooded',date:'2026-12-21',seed:1260000,runs:100,night:false,team:[solo],fromFloor:1};
+
+test('Tower cancels a pending action when a switched ally returns in the same round',()=>{
+  // Chrome 159 and the game VM agree in both playback orders. In round 3,
+  // Parasect on F55 and Spiritomb on F56 leave before acting, then re-enter.
+  const team=[248,94,212,47,442,130,445,149].map(id=>defaultMember(id));
+  const q={mode:'tower',target:'normal',date:'2026-12-21',night:false,fromFloor:51,autoSwitch:true,team};
+  for(const [seed,last,bp] of [[951022,54,20],[951027,56,30]]){
+    const result=fight(prepare({...q,seed}),randomStream(seed));
+    const floor=q.fromFloor-1+result.stage;
+    assert.deepEqual([floor,towerBP(floor,q),result.exits],[last,bp,0],String(seed));
+  }
+});
 
 test('Factory rewards use actual clears, including reward-only floors and changes in candy size',()=>{
   const rewards=factoryRewards();
@@ -38,14 +51,14 @@ test('Tower reports use weekly boss floors, first-clear BP and actual entrants f
   const last=Object.entries(r.failures).flatMap(([key,n])=>Array(n).fill(Number(key.slice(1))-1));
   assert.equal(report.milestone%10,0);
   assert.equal(report.special,last.filter(x=>(x+1)%10===0).length);
-  const points=last.reduce((sum,x)=>sum+x*5+Math.floor(x/10)*20,0);
+  const points=last.reduce((sum,x)=>sum+towerBP(x),0);
   assert.ok(Math.abs(report.bp-points/r.n)<1e-8);
   const {highest,lowest}=report;
   assert.equal(highest.crossing.floor,lowest.end.floor);
   assert.deepEqual(highest.crossing.theme,lowest.end.theme);
   assert.equal(highest.crossing.remaining,0);
   assert.ok(lowest.end.remaining>0);
-  assert.equal(highest.bp,highest.cleared*5+highest.bosses*20);
+  assert.equal(highest.bp,towerBP(highest.cleared));
   for(const stop of report.stops){
     assert.equal(stop.n,r.failures['#'+stop.floor]);
     assert.equal(stop.entered,last.filter(f=>f>=stop.floor-1).length);
@@ -59,6 +72,25 @@ test('Tower reports use weekly boss floors, first-clear BP and actual entrants f
   assert.deepEqual(weak.scheduled.stops,[]);
   assert.equal(weak.scheduled.lowest.levelStop,1);
   assert.equal(weak.avgTurns,0);
+});
+
+test('Tower pays each new floor and each ten-floor milestone only once per UTC week',()=>{
+  assert.deepEqual([10,100,110,193,205].map(x=>towerBP(x)),[85,1525,1815,4870,5350]);
+  assert.equal(towerBP(10,{date:'2026-11-08'}),70);
+  assert.equal(towerBP(10,{best:10}),0);
+  assert.equal(towerBP(11,{best:10}),5);
+  assert.equal(towerBP(10,{best:10,paid:9}),15);
+  assert.equal(towerBP(205,{best:193}),480);
+  assert.equal(towerBP(193,{fromFloor:190}),420);
+});
+
+test('Tower exits advance and earn BP without crediting a boss defeat',()=>{
+  const input={...climb,mode:'tower',fromFloor:10};
+  const depth={median:10,best:10,lowest:10,low:10,high:10};
+  const run={stage:1,exits:1,bossExits:1};
+  const report=climbReport(input,depth,[10],{...run,failures:{},guardLosses:{}},[],()=>run);
+  assert.deepEqual([report.bp,report.bosses,report.passed],[40,0,1]);
+  assert.deepEqual([report.lowest.bp,report.lowest.bosses,report.lowest.exits],[40,0,1]);
 });
 
 test('Last cleared floor excludes the failed encounter even when starting above 1',()=>{
@@ -141,10 +173,22 @@ test('Underground replays distinguish lost actions at full HP from entering worn
 });
 
 test('Burn can end a run on a knockout when a trainer still has reserves',()=>{
-  // 0.6.29 replay. White Kyurem starts floor 2 burned at 640 HP and takes
-  // 248 damage after each of the first three knockouts in a single battle.
+  // The VM seed starts floor 2 burned at 640 HP. The browser game enters
+  // a double battle without burn on that seed and clears both floors.
   const q={...climb,mode:'candy',target:'fire',toFloor:2,seed:1270077};
-  const r=fight(prepare(q),randomStream(q.seed));
+  const model=prepare(q);
+  const clear=fight(model,randomStream(q.seed),model.groups,(group,result,review)=>{
+    if(group.floor===2)assert.deepEqual([review.entryHp,review.statuses,review.slots],[1946,[],2]);
+  });
+  assert.equal(clear.stage,2);
+
+  // Browser replay: 666, 418, 170 HP, then burn on the third knockout.
+  const r=fight(model,randomStream(1270240),model.groups,(group,result,review)=>{
+    if(group.floor===2){
+      assert.deepEqual([review.entryHp,review.statuses,review.slots],[666,['burn'],1]);
+      assert.deepEqual(review.finish,{cause:'burn',victim:64602});
+    }
+  });
   assert.equal(r.failure,'#2');
   assert.equal(r.stage,1);
   assert.equal(r.cleared,9);

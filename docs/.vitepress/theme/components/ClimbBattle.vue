@@ -12,7 +12,8 @@ const caption=computed(()=>{
   const {claims,rare,bosses,bp}=props.run;
   return factory.value
     ?t(`领奖 ${claims} 次，获得 ${rare} 颗神奇糖果`,`${claims} ${claims===1?'reward stop':'reward stops'} · ${rare} Rare Candy`)
-    :t(`击败 ${bosses} 名首领，首爬可得 ${bp} BP`,`${bosses} ${bosses===1?'boss':'bosses'} beaten · ${bp} BP on a fresh week`);
+    :t(`击败 ${bosses} 名首领，僵局退出 ${props.run.exits} 次，本周首次通过可得 ${bp} BP`,
+      `${bosses} bosses beaten · stalemate exits ${props.run.exits} · ${bp} BP for first clears this week`);
 });
 const stopTitle=computed(()=>{
   const {floor,theme}=last.value;
@@ -50,6 +51,7 @@ function actions(b){
   return parts.join(t('，',' · '));
 }
 function crossing(b){
+  if(b.exited)return t(`第 ${b.floor} 层僵局退出，仍进入下一层。`,`A stalemate exit on floor ${b.floor} still advanced the run.`);
   return t(`同在第 ${b.floor} 层，`,`On floor ${b.floor}, `)+entry(b)+
     t(`用 ${b.turns} 回合过关。`,`Cleared in ${b.turns} ${b.turns===1?'round':'rounds'}.`);
 }

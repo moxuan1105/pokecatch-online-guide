@@ -5,7 +5,7 @@ import PokedexSprite from './PokedexSprite.vue';
 import {useLocale} from '../utils/i18n';
 import dex from '../../data/pokemon-index.json';
 
-const props=defineProps({mode:String,night:Boolean,title:String,subtitle:String,party:Array,foes:Array,canChoose:Boolean,open:Boolean});
+const props=defineProps({mode:String,modeLabel:String,night:Boolean,title:String,subtitle:String,party:Array,foes:Array,canChoose:Boolean,open:Boolean});
 defineEmits(['toggle']);
 const {t,isEn}=useLocale();
 const opponent=computed(()=>props.foes.at(-1));
@@ -31,7 +31,10 @@ const terrain=computed(()=>{
     </div>
     <div class="hud">
       <small>{{ subtitle }}</small>
-      <strong>{{ title }}</strong>
+      <div class="arena-title">
+        <strong>{{ title }}</strong>
+        <FeatureVersion :key="mode" :feature="'sim/'+mode" :label="modeLabel"/>
+      </div>
       <div class="meta" v-if="opponent&&foes.length===1">
         <span>Lv.{{ opponent[1] }}</span>
         <span v-for="x in (isEn?dex[opponent[0]].types:dex[opponent[0]].typesZh)" :key="x">{{ x }}</span>
@@ -57,8 +60,9 @@ const terrain=computed(()=>{
 .hud strong {font-weight:850;font-size:clamp(19px,2.7cqi,28px);line-height:1.25;color:#fff;overflow-wrap:anywhere;max-width:100%}
 .meta {display:flex;flex-wrap:wrap;gap:4px 7px;font-size:12px;line-height:1.6}
 .meta span {background:#ffffff21;border-radius:5px;padding:0 7px;text-transform:capitalize}
-.hud button {background:#ffdc87;color:#1d334f;border-radius:7px;box-shadow:inset 0 -3px #e39b46;padding:6px 12px;font-size:13px;font-weight:750;cursor:pointer;margin-top:3px}
-.hud button:hover {background:#ffebb1}
+.arena-title {display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;max-width:100%;min-width:0}
+.hud>button {background:#ffdc87;color:#1d334f;border-radius:7px;box-shadow:inset 0 -3px #e39b46;padding:6px 12px;font-size:13px;font-weight:750;cursor:pointer;margin-top:3px}
+.hud>button:hover {background:#ffebb1}
 @container(max-width:600px){
   .arena {min-height:146px}
   .hud {width:54%;padding:11px 8px 11px 12px;gap:5px;text-shadow:0 1px 2px #102846}

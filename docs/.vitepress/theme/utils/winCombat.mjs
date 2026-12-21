@@ -38,7 +38,7 @@ function choices(a,b,weather,night,tower){
     const physical=move.cat==='phys';
     const slope=base*(physical?a.stats.atk/b.stats.def:a.stats.spa/b.stats.spd);
     const score=(slope*move.power+2)*boost*move.accuracy;
-    damage.push({move,eff,stab,slope,physical,score,mult:boost*db.levelGap**(a.level-b.level)});
+    damage.push({move,eff,stab,slope,physical,score,towerBoost:tower?boost:undefined,mult:boost*db.levelGap**(a.level-b.level)});
   }
   const main=damage.reduce((a,b)=>b.score>a.score?b:a);
   // At large level gaps even the best incoming attack can round down to zero.
@@ -88,9 +88,18 @@ function prepareGroup(group,model,offset,matchups){
 }
 
 export function prepareGroups(model,matchups){
+  // Only underground variants repeat identical enemies with the same rules.
+  // Their options hold both outgoing and incoming scores in ally index order.
+  let scoped;
+  if(matchups&&model.mode==='underground'){
+    const q=model.condition;
+    const key=JSON.stringify([db.build,q.target,q.night,q.autoSwitch,q.team]);
+    if(!matchups.has(key))matchups.set(key,new Map());
+    scoped=matchups.get(key);
+  }
   const foes=[];
   for(const group of model.groups){
-    prepareGroup(group,model,foes.length,matchups);
+    prepareGroup(group,model,foes.length,scoped);
     foes.push(...group.monsters);
   }
   return {foes,pairs:foes.map(m=>m.options)};
@@ -170,6 +179,7 @@ function residual(a){
   a.hp-=loss;
   a.source.damage+=loss;
   if(++a.age>=(mon.boss?db.dotTurns:db.statusFx.DOT_TURNS))a.status='';
+  return true;
 }
 function mod(physical,a,b){
   const up=physical?a.status==='burn':a.status==='poison';
@@ -180,7 +190,9 @@ function best(opts,a,b){
   if(!a.status&&!b.status)return opts.main;
   let score=0,selected=opts.main;
   for(const x of opts.damage){
-    const s=x.score*mod(x.physical,a,b);
+    const modifier=mod(x.physical,a,b);
+    const s=x.towerBoost===undefined?x.score*modifier:
+      (x.slope*x.move.power*modifier+2)*x.towerBoost*x.move.accuracy;
     if(s>score){score=s;selected=x;}
   }
   return selected;
@@ -197,13 +209,16 @@ function finisher(opts,a,v,scale){
   }
   return selected;
 }
-function hit(a,v,opts,scale,rand,forced,review){
+function hit(a,v,opts,scale,rand,forced,review,onStatus){
   let attack=forced??finisher(opts,a,v,scale);
   if(!attack){
     attack=best(opts,a,v);
     const status=opts.effects.findLast(m=>available(v,m.effect));
     if(status&&(rand()<db.statusChance||attack.move.typeless)){
-      if(rand()<status.chance*statusChance(v,status.effect))inflict(v,status.effect,a,rand);
+      if(rand()<status.chance*statusChance(v,status.effect)){
+        inflict(v,status.effect,a,rand);
+        onStatus?.();
+      }
       return 0;
     }
   }
@@ -248,7 +263,48 @@ function hit(a,v,opts,scale,rand,forced,review){
 const pick=(list,rand)=>list[Math.floor(rand()*list.length)];
 const alive=m=>m.hp>0;
 const speed=a=>a.mon.stats.spe*(a.status==='paralysis'?0.25:1);
-function selectTeam(side,enemies,slots,current,tower){
+// Match the short battle queues observed in Chrome 159 (game 0.6.292).
+// Scan back from the tail. Each tied neighbour gets one roll, so detecting
+// a sorted run cannot give one side a second chance against the same foe.
+export function turnQueue(field,front,rand,trial){
+  const queue=[...field,...front];
+  // Binary insertion is the other observed browser order. Only explicit
+  // paired replays use it. A single tied pair still gets exactly one roll.
+  if(trial?.binary){
+    for(let i=1;i<queue.length;i++){
+      const next=queue[i],spe=speed(next);
+      let lo=0,hi=i;
+      while(lo<hi){
+        const mid=(lo+hi)>>1;
+        if((speed(queue[mid])-spe||rand()-0.5)<0)hi=mid;
+        else lo=mid+1;
+      }
+      for(let j=i;j>lo;j--)queue[j]=queue[j-1];
+      queue[lo]=next;
+    }
+    for(let i=2;i<queue.length;i++)if(speed(queue[i])===speed(queue[i-2]))trial.multi=true;
+    return queue;
+  }
+  for(let i=1;i<queue.length;i++){
+    const next=queue[i],spe=speed(next);
+    let j=i;
+    while(j>0){
+      const prev=queue[j-1],other=speed(prev);
+      if(other>spe)break;
+      if(other===spe){
+        // The prefix is sorted. Detect a third active member on the first
+        // equal comparison, even when this roll immediately stops insertion.
+        if(trial&&j>1&&speed(queue[j-2])===spe)trial.multi=true;
+        if(rand()>=0.5)break;
+      }
+      queue[j--]=prev;
+    }
+    queue[j]=next;
+  }
+  return queue;
+}
+function selectTeam(side,enemies,slots,current,model){
+  const {tower}=model;
   if(tower){
     for(const m of side){
       if(m.forms){
@@ -264,7 +320,7 @@ function selectTeam(side,enemies,slots,current,tower){
   }
   const team=side.filter(alive);
   const rate=m=>enemies.reduce((s,e)=>s+e.mon.options[m.index].value,0)/enemies.length+(current.includes(m)?0.1:0);
-  if(tower?.autoSwitch!==false){
+  if((tower??model.condition).autoSwitch!==false){
     for(const m of team)m.rating=rate(m);
     team.sort((a,b)=>b.rating-a.rating);
   }
@@ -341,27 +397,40 @@ function rotation(model,side){
     return ready;
   };
 }
+// Ordinary chapters use the full party. CandyRun.team() omits fainted members.
+// A trainer exit in these expeditions advances the node without a knockout.
+export function boundaryResult(mode,tier,side,enemies){
+  const ratio=team=>team.reduce((s,a)=>s+Math.max(0,a.hp),0)/team.reduce((s,a)=>s+a.mon.max,0);
+  if(!tier&&ratio(mode==='candy'?side.filter(alive):side)>ratio(enemies))return 'victory';
+  return mode==='candy'||mode==='underground'||mode==='tower'?'fled':'defeat';
+}
 function battle(group,model,side,rand,review,rotate){
   const enemies=group.monsters.map(fresh);
   const max=group.kind==='static'||model.boss?db.size:group.slots??(
     group.kind==='trainer'&&enemies.length>=3&&db.triple.REGIONS.includes(group.region)&&rand()<db.triple.CHANCE?3:
     group.kind==='trainer'&&enemies.length>=2&&rand()<db.double?2:1);
-  let front=enemies.slice(0,Math.min(max,3)),field=selectTeam(side,front,max,[],model.tower);
+  let front=enemies.slice(0,Math.min(max,3)),field=selectTeam(side,front,max,[],model);
   if(review)Object.assign(review,{slots:max,enemies});
   let turns=0,calm=0;
-  const ratio=team=>team.reduce((s,a)=>s+Math.max(0,a.hp),0)/team.reduce((s,a)=>s+a.mon.max,0);
+  // The opening queue precedes the first turn and calm counter increment.
+  const limit=db.rounds+1;
+  const onStatus=rotate?()=>{calm=0;}:undefined;
   while(field.length&&front.length){
-    if(turns>=db.rounds||calm>=db.stall){
-      const pass=!model.tier&&ratio(side)>ratio(enemies);
-      if(review)review.finish={cause:turns>=db.rounds?'limit':'stall'};
-      return {turns,loss:pass?null:front[0]};
+    if(turns>=limit||calm>=db.stall){
+      const ruling=boundaryResult(model.mode,model.tier,side,enemies);
+      if(review)review.finish={cause:turns>=limit?'limit':'stall'};
+      if(ruling==='fled')return {turns,exited:true,knockouts:enemies.filter(m=>!alive(m)).length};
+      return {turns,loss:ruling==='defeat'?front[0]:null};
     }
-    calm++;turns++;
-    const queue=[...field,...front].sort((a,b)=>speed(b)-speed(a)||rand()-0.5);
+    if(turns)calm++;
+    turns++;
+    const queue=turnQueue(field,front,rand,model.turnTrial);
     for(const a of queue){
       if(!field.length||!front.length)break;
-      if(!alive(a)||!(a.mon.enemy?front:field).includes(a))continue;
+      if(!a||!alive(a)||!(a.mon.enemy?front:field).includes(a))continue;
+      const hp=a.hp;
       const skipped=skippedBy(a,rand);
+      if(rotate&&a.hp<hp)calm=0;
       if(skipped&&review&&!a.mon.enemy){
         const {missedActions}=review;
         missedActions[skipped]=(missedActions[skipped]??0)+1;
@@ -371,31 +440,37 @@ function battle(group,model,side,rand,review,rotate){
       if(!skipped){
         if(a.mon.enemy){
           const v=pick(field,rand);
-          dealt=hit(a,v,a.mon.options[v.index].incoming,group.power,rand,undefined,review);
+          dealt=hit(a,v,a.mon.options[v.index].incoming,group.power,rand,undefined,review,onStatus);
         }else{
           const v=target(a,front,rand);
-          dealt=hit(a,v,v.mon.options[a.index].out,1,rand,undefined,review);
+          dealt=hit(a,v,v.mon.options[a.index].out,1,rand,undefined,review,onStatus);
         }
       }
       // Knockouts still tick status damage while the opposing team has reserves.
       if(rotate&&a.mon.enemy&&!field.every(alive))rotate(group.floor);
       if(alive(a)&&(a.mon.enemy?side:enemies).some(alive)){
         const status=a.status;
-        residual(a);
+        if(residual(a)&&rotate)calm=0;
         if(review&&!a.mon.enemy&&!alive(a))review.finish={cause:status,victim:a.mon.id};
       }
-      if(dealt||a.status==='burn'||a.status==='poison')calm=0;
+      if(dealt||!rotate&&(a.status==='burn'||a.status==='poison'))calm=0;
       if(model.boss&&!a.mon.enemy&&dealt&&alive(front[0])){
         const victims=field.filter(alive);
         if(victims.length)retaliate(front[0],victims,group,model,rand);
       }
       if(!front.every(alive)||!field.every(alive)){
         const opponents=enemies.filter(alive).slice(0,Math.min(max,3));
-        front=rotate?keepSlots(front,opponents):opponents;
+        front=rotate||model.mode==='candy'?keepSlots(front,opponents):opponents;
         if(rotate)rotate(group.floor);
         if(front.length){
-          const next=selectTeam(side,front,max,field,model.tower);
-          if(rotate)for(const m of field)if(!next.includes(m))m.confusion=0;
+          const next=selectTeam(side,front,max,field,model);
+          if(rotate||model.mode==='candy')for(const m of field)if(!next.includes(m)){
+            m.confusion=0;
+            // Switching out cancels the pending action even if this member
+            // returns later in the same round after another knockout.
+            const pending=queue.indexOf(m);
+            if(pending>=0)queue[pending]=null;
+          }
           field=next;
         }
       }
@@ -407,6 +482,7 @@ function battle(group,model,side,rand,review,rotate){
 export function fight(model,rand,groups=model.groups,observe){
   const side=model.allies.map(fresh);
   const rotate=model.tower&&rotation(model,side);
+  let exits=0,bossExits=0;
   let turns=0,stage=0,cleared=0,failure,stop,guardId,levelStop;
   // Seeded battle entry also assigns opponent UIDs before the turn queue.
   if(model.zone||model.mode==='chapterRaid')rand();
@@ -421,9 +497,8 @@ export function fight(model,rand,groups=model.groups,observe){
     const ready=rotate?rotate(group.floor):side;
     if(!ready.length){levelStop=group.floor;break;}
     for(const a of ready){a.confusion=0;a.resist=0;}
-    // Seed at battle entry. Later regular Tower nodes draw a trainer name,
-    // while boss names are fixed. Enemy UIDs precede the format roll.
-    if(rotate&&stage&&group.names!==null){
+    // Tower draws at the opening node, CandyRun from the second node.
+    if((rotate||model.mode==='candy'&&stage)&&group.names!==null){
       const first=Math.floor(rand()*group.names);
       if(group.names)while(Math.floor(rand()*group.names)===first){} // paired names must differ
     }
@@ -455,8 +530,13 @@ export function fight(model,rand,groups=model.groups,observe){
       cleared+=stop-group.offset;
       break;
     }
-    cleared+=group.team.length;
+    if(result.exited){
+      exits++;
+      if(rotate&&group.names===null)bossExits++;
+    }
+    cleared+=result.knockouts??group.team.length;
     if(group.end)stage++;
   }
-  return {win:failure==null&&!levelStop,levelStop,ready:rotate?side.map(m=>!!m.ready):undefined,turns,damage:side.map(a=>a.damage),alive:side.map(alive),stage,cleared,failure,stop,guardId};
+  return {win:failure==null&&!levelStop,levelStop,ready:rotate?side.map(m=>!!m.ready):undefined,
+    exits,...(rotate?{bossExits}:{}),turns,damage:side.map(a=>a.damage),alive:side.map(alive),stage,cleared,failure,stop,guardId};
 }

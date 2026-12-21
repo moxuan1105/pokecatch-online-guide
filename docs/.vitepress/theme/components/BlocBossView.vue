@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import blocData from '../../data/bloc-boss.json';
 import PokemonSlot from './PokemonSlot.vue';
+import BoxTeamPanel from './BoxTeamPanel.vue';
+import BlocBoxTarget from './BlocBoxTarget.vue';
+import BlocBoxResult from './BlocBoxResult.vue';
+import { blocCalendar } from '../utils/blocBoxRewards.mjs';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
@@ -16,6 +20,15 @@ const selectedBossId = ref<number>(data.bosses[0]?.bossId ?? 143);
 const tierKey = ref<PlanTierKey>('r5');
 const copiedKey = ref('');
 const failedKey = ref('');
+const source = ref<'public' | 'box'>('public');
+const date = ref('');
+const unlocked = ref(false);
+onMounted(() => {
+  date.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+});
+const day = computed(() => date.value && date.value.length === 10 ? blocCalendar(date.value) : null);
+const target = computed(() => day.value?.id === selectedBossId.value && unlocked.value ? day.value : null);
+const context = computed(() => unlocked.value ? { unlocked: true } : {});
 
 function selectBoss(id: number) {
   selectedBossId.value = id;
@@ -81,7 +94,18 @@ async function copyNames(key: string, label: string, ids: number[], names: strin
 
 <template>
   <div class="bb-wrap">
-    <section v-if="currentBoss" class="bb-current">
+    <BoxTeamPanel v-model:source="source" mode="bloc" :target="target" :context="context" :night="false">
+      <template #settings="{ revision }">
+        <BlocBoxTarget
+          v-model:boss="selectedBossId" v-model:date="date" v-model:unlocked="unlocked"
+          :day="day" :revision="revision"
+        />
+      </template>
+      <template #result="{ report }">
+        <BlocBoxResult :report="report" />
+      </template>
+    </BoxTeamPanel>
+    <section v-if="currentBoss" v-show="source === 'public'" class="bb-current">
       <div class="bb-target">
         <button
           type="button"
@@ -189,7 +213,7 @@ async function copyNames(key: string, label: string, ids: number[], names: strin
       </details>
     </section>
 
-    <details class="pc-details bb-rules-fold">
+    <details v-show="source === 'public'" class="pc-details bb-rules-fold">
       <summary>{{ t('出战规则与奖励上限', 'Team rules and reward caps') }}</summary>
       <p>{{ t('两档都从核心池的地下通道收益队和方块首领队中选人。裸 R0 为普通色、无口味；后期顶配为异色 R5，异色图鉴和单项口味各加 20%。与地下通道共用的宝可梦沿用原口味。', 'Both teams draw from the core Underground and Pokéblock Boss rosters. Bare R0 uses non-Shiny Pokémon with no taste bonuses. Endgame Max uses Shiny R5 Pokémon with a 20% Shiny Dex bonus and a 20% bonus to one stat from taste. Shared Pokémon keep their Underground tastes.') }}</p>
       <div class="bb-mech-grid" style="margin-top: 12px;">

@@ -3,7 +3,20 @@ import {factoryRewards,towerFloor} from './winFloors.mjs';
 
 const rewards=factoryRewards();
 
-function scheduledSummary(input,depth,floors,count,failures){
+// The weekly best and the last paid milestone are independent in Tower.cleared.
+// Box does not store either. Forecasts assume earlier floors have been paid.
+export function towerBP(last,{fromFloor=1,date,best=fromFloor-1,paid=best}={}){
+  const {bossEvery,bp,bossBp}=targets.tower;
+  const steps=f=>Math.floor(f/bossEvery);
+  const base=Math.max(fromFloor-1,best);
+  let earned=Math.max(0,last-base)*bp+Math.max(0,steps(last)-steps(base))*bossBp;
+  if(last>=fromFloor&&(!date||date>='2026-11-09')){
+    for(let i=steps(paid)+1;i<=steps(last);i++)earned+=i*(i*bossEvery>=110?20:15);
+  }
+  return earned;
+}
+
+function scheduledSummary(input,depth,floors,count,{failures,bossExits}){
   const {tower,candy}=targets;
   const factory=input.mode==='candy';
   const threshold=Math.max(depth.median,input.fromFloor);
@@ -31,8 +44,9 @@ function scheduledSummary(input,depth,floors,count,failures){
     return {...info,rareStep:!!rareStep,rare:rare/floors.length,xl:xl/floors.length,big:big/floors.length};
   }
   const previous=input.fromFloor-1;
-  const bosses=floors.reduce((sum,x)=>sum+Math.floor(x/tower.bossEvery)-Math.floor(previous/tower.bossEvery),0)/floors.length;
-  return {...info,bosses,bp:(depth.mean-previous)*tower.bp+bosses*tower.bossBp};
+  const crossed=floors.reduce((sum,x)=>sum+Math.floor(x/tower.bossEvery)-Math.floor(previous/tower.bossEvery),0);
+  const bp=floors.reduce((sum,x)=>sum+towerBP(x,input),0)/floors.length;
+  return {...info,bosses:(crossed-bossExits)/floors.length,bp};
 }
 
 function battleSummary(input,group,result,review,fullHp,fightsSinceHeal){
@@ -43,14 +57,15 @@ function battleSummary(input,group,result,review,fullHp,fightsSinceHeal){
     return {...common,id:team[0].id,guard,foeHp:result.loss.hp/result.loss.mon.max};
   }
   const remaining=enemies.filter(m=>m.hp>0);
-  return {...common,active,slots,misses,allyCrits,foeCrits,statuses:review.statuses,
+  return {...common,active,slots,misses,allyCrits,foeCrits,statuses:review.statuses,exited:result.exited,
     remaining:remaining.length,teamSize:team.length,
     theme:input.mode==='tower'?towerFloor(floor,input.date).theme:undefined};
 }
 
 // Keep the batch in trial order. Replay only the first run at each extreme,
 // so ties are deterministic and no full combat logs cross the worker boundary.
-export function climbReport(input,depth,floors,{guardLosses,failures},allies,replay){
+export function climbReport(input,depth,floors,stats,allies,replay){
+  const {guardLosses}=stats;
   const count=matches=>floors.reduce((sum,floor)=>sum+Number(matches(floor)),0);
   const fullHp=allies.reduce((n,a)=>n+a.max,0);
   const underground=input.mode==='underground';
@@ -59,7 +74,7 @@ export function climbReport(input,depth,floors,{guardLosses,failures},allies,rep
   const info=underground?{
     milestone:Math.min(depth.limit,Math.ceil(Math.max(input.fromFloor,depth.median)/step)*step),
     guards,guardDefeats:guards.reduce((sum,g)=>sum+g.n,0)
-  }:scheduledSummary(input,depth,floors,count,failures);
+  }:scheduledSummary(input,depth,floors,count,stats);
 
   function example(cleared,compare){
     const trial=floors.indexOf(cleared);
@@ -68,7 +83,7 @@ export function climbReport(input,depth,floors,{guardLosses,failures},allies,rep
     const result=replay(trial,(group,outcome,review)=>{
       const {floor,guard,team}=group;
       if(group.heal)fightsSinceHeal=0;
-      if(guard&&!outcome.loss){
+      if(guard&&!outcome.loss&&!outcome.exited){
         guardWins++;
         if(team[0].id===guards[0]?.id)topGuardWins++;
       }
@@ -90,9 +105,9 @@ export function climbReport(input,depth,floors,{guardLosses,failures},allies,rep
       const earned=rewards.filter(([f])=>f>=input.fromFloor&&f<=cleared);
       return {...run,claims:earned.length,rare:earned.reduce((sum,[,sb])=>sum+sb,0)};
     }
-    const {bossEvery,bp,bossBp}=targets.tower;
-    const bosses=Math.floor(cleared/bossEvery)-Math.floor((input.fromFloor-1)/bossEvery);
-    return {...run,levelStop:result.levelStop,bosses,bp:(cleared-input.fromFloor+1)*bp+bosses*bossBp};
+    const {bossEvery}=targets.tower;
+    const bosses=Math.floor(cleared/bossEvery)-Math.floor((input.fromFloor-1)/bossEvery)-result.bossExits;
+    return {...run,levelStop:result.levelStop,bosses,exits:result.exits,bp:towerBP(cleared,input)};
   }
   const lowest=example(depth.lowest);
   return {

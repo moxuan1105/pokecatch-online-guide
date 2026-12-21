@@ -270,7 +270,7 @@ const capturePercent=v=>v===0?'0%':v<0.000001?'<0.0001%':Number((v*100).toFixed(
       <SimModes :mode="mode" @choose="changeMode"/>
       <div class="workspace">
         <div class="editor">
-          <SimArena :mode="mode" :night="!timed&&night" :title="arenaTitle" :subtitle="arenaSubtitle"
+          <SimArena :mode="mode" :mode-label="modeName" :night="!timed&&night" :title="arenaTitle" :subtitle="arenaSubtitle"
             :party="ready" :foes="opponents" :can-choose="isRoster" :open="chooserOpen" @toggle="chooserOpen=!chooserOpen"/>
           <aside v-if="isRoster&&chooserOpen" class="chooser" :aria-label="t('选择对手','Choose opponent')">
             <div class="rail-filter"><select v-model="region" :aria-label="t('地区','Region')"><option value="">{{ t('全部地区','All regions') }}</option><option v-for="r in regions" :value="r.key" :key="r.key">{{ regionName(r.key) }}</option></select>
@@ -414,7 +414,7 @@ const capturePercent=v=>v===0?'0%':v<0.000001?'<0.0001%':Number((v*100).toFixed(
     <div v-if="busy" class="launch">
       <progress :value="progress.done" :max="runs" />{{ progress.done }} / {{ runs }}
       <span v-if="depthMetric && progress.done">{{ mode==='bloc'?t('平均突破','Avg. advances'):t('平均通过至','Avg. cleared') }} {{ floorText(progress.mean) }}</span>
-      <span v-if="!depthMetric">{{ progress.wins }} {{ t('胜','wins') }}</span>
+      <span v-if="!depthMetric">{{ progress.wins }} {{ roster?t('次通关','clears'):t('胜','wins') }}</span>
       <button @click="stop(); message=t('模拟已停止。','Simulation stopped.')">{{ t('停止模拟','Stop') }}</button>
     </div>
     <div role="status" class="notice">{{ configError || message }}</div>
@@ -451,7 +451,7 @@ const capturePercent=v=>v===0?'0%':v<0.000001?'<0.0001%':Number((v*100).toFixed(
           </small>
           <div v-else-if="!result.bloc" class="numbers">
             <div class="dial" :style="{'--value':width(result.rate)}"><small>{{ rateTitle }}</small><strong>{{ pct(result.rate) }}</strong></div>
-            <div><small>{{ mode==='worldboss' ? t('达标 / 未达标','Met / missed') : t('胜 / 负','Wins / losses') }}</small><b>{{ result.wins }} / {{ result.n-result.wins-result.levelStops }}<small v-if="result.levelStops">{{ t('等级不足未开战','Stopped by level requirement') }} {{ result.levelStops }}</small></b></div>
+            <div><small>{{ roster?t('通关 / 战败','Clears / losses'):mode==='worldboss' ? t('达标 / 未达标','Met / missed') : t('胜 / 负','Wins / losses') }}</small><b>{{ result.wins }} / {{ result.n-result.wins-result.levelStops }}<small v-if="result.levelStops">{{ t('等级不足未开战','Stopped by level requirement') }} {{ result.levelStops }}</small></b></div>
             <div><small>{{ timed?t('平均用时（秒）','Avg. seconds'):t('平均回合','Avg. rounds') }}</small><b>{{ result.avgTurns.toFixed(1) }}</b></div>
             <div><small>{{ t('95% 置信区间','95% confidence interval') }}</small><b>{{ result.interval.map(pct).join(' – ') }}</b></div>
           </div>
@@ -467,6 +467,7 @@ const capturePercent=v=>v===0?'0%':v<0.000001?'<0.0001%':Number((v*100).toFixed(
             <div><small>{{ t('平均所需挑战次数','Expected attempts') }}</small><b>{{ result.attempts ? result.attempts.toFixed(1) : t('样本无胜场','No wins') }}</b></div>
             <small>{{ t('单次捕捉率 = 击败率 × 胜后捕捉率。按每次挑战独立、无保底计算。','Catch per attempt = win rate × catch on win. Independent attempts, no pity guarantee.') }}</small>
           </div>
+          <small v-if="roster&&!result.depth">{{ t(`共战胜 ${result.stage-result.exits} 场，僵局退出 ${result.exits} 次。退出仍通过该层。`,`Total battles won ${result.stage-result.exits} · stalemate exits ${result.exits}. Exits still clear the floor.`) }}</small>
           <small v-if="!result.depth&&!result.bloc">{{ t('区间只反映模拟抽样误差，不包含规则简化造成的偏差。','The interval reflects sampling uncertainty only, not model error.') }}</small>
           <p v-if="referenceMatch" class="comparison">{{ t(`同配置的本地引擎对照：${referenceMatch.runs} 场 ${referenceMatch.wins} 胜，平均 ${referenceMatch.turns} 回合。`,`Local engine reference: ${referenceMatch.wins} wins in ${referenceMatch.runs} battles, ${referenceMatch.turns} rounds on average.`) }}</p>
           <small v-if="roster">{{ t('显示进入过备战队列、累计伤害最高的前 12 只。入队率按全部挑战计算。','Top 12 by total damage among members that joined the six. Entry rate uses all runs.') }}</small>

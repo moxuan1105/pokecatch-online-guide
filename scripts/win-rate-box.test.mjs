@@ -70,10 +70,27 @@ test('Weekly schedule includes early rank-free bosses and paired trainer names',
   assert.equal(towerFloor(10,q.date).names,null);
 });
 
-test('Seed 2026 follows the native rotation and the floor 41 doubles replacement slot',()=>{
-  const climb=team=>fight(prepare({...q,team,toFloor:50}),randomStream(q.seed));
-  assert.equal(climb(team).stage,33);
-  assert.equal(climb([{...defaultMember(64602),rank:5}]).stage,42);
+test('Seed 2026 starts before the trainer name, including the first floor',()=>{
+  const solo=[{...defaultMember(64602),rank:5}];
+  const climb=(team,reset=false)=>{
+    const rng=randomStream(q.seed);
+    let draws=0;
+    // Reproduce the separate floor-41 replacement fixture seeded after entry.
+    return fight(prepare({...q,team,toFloor:50}),()=>reset&&draws++===0?0:rng());
+  };
+  assert.deepEqual([climb(team).stage,climb(solo).stage],[34,33]);
+  assert.deepEqual([climb(team,true).stage,climb(solo,true).stage],[33,42]);
+});
+
+test('Paired trainer names redraw duplicates before the opening format roll',()=>{
+  const model=prepare({...q,fromFloor:34,toFloor:34});
+  const run=draws=>{
+    const rng=randomStream(2026);
+    const result=fight(model,()=>draws.length?draws.shift():rng());
+    assert.equal(draws.length,0);
+    return result;
+  };
+  assert.deepEqual(run([0.1,0.12,0.1,0.8]),run([0.1,0.8]));
 });
 
 test('A level gap cannot reduce incoming hits below one when scoring Tower matchups',()=>{

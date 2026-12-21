@@ -79,7 +79,7 @@ onUnmounted(() => {
 <template>
   <section class="daily-raids" aria-labelledby="daily-raids-title">
     <div class="raid-header">
-      <h1 id="daily-raids-title">{{ t('每日异色团体战', 'Daily Shiny Raids') }}</h1>
+      <h1 id="daily-raids-title">{{ t('每日异色团体战', 'Daily Shiny Raids') }}<FeatureVersion feature="home/daily" :label="t('每日异色团体战', 'Daily Shiny Raids')"/></h1>
       <slot />
     </div>
     <div v-if="parisToday" class="raid-status">

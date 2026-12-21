@@ -104,10 +104,11 @@ function lossText(end){
       <span>{{ t('特大经验糖','Mega XL Exp. Candy') }} × {{ number(report.big) }}</span>
     </div>
     <div v-if="mode==='tower'" class="yield">
-      <b>{{ t('本周首次挑战','First run of the week') }}</b>
+      <b>{{ t('本周首次通过这些楼层','First clears this week') }}</b>
       <span>{{ t('预计获得 ','Expected ') }}{{ number(report.bp) }} BP</span>
       <span>{{ t('平均击败 '+number(report.bosses)+' 名首领',number(report.bosses)+' bosses beaten on average') }}</span>
-      <small>{{ t('本周重复挑战只为超过周最佳纪录的新楼层发放 BP。','Repeat runs award BP only for new floors beyond your weekly best.') }}</small>
+      <small>{{ t(`全部挑战共战胜 ${result.stage-result.exits} 场，僵局退出 ${result.exits} 次（首领 ${result.bossExits} 次）。退出仍通过该层并结算奖励。`,`Total battles won ${result.stage-result.exits} · stalemate exits ${result.exits} (${result.bossExits} on boss floors). Exits still count for progress and rewards.`) }}</small>
+      <small>{{ t('含每 10 层的首次奖励，假设起始层之前已领。重打只发超过本周最佳的新楼层 BP 和未领档位奖励。','Includes first-time bonuses every 10 floors. Earlier floors are assumed paid. Repeat runs earn BP for new weekly highs and unclaimed milestones only.') }}</small>
     </div>
     <small class="note">{{ t('平均打到 '+floor(d.reached)+'，战败层不算通过。常见范围取第 10 至 90 百分位。','Runs reached floor '+number(d.reached)+' on average. The failed floor is excluded from clears. The range spans the 10th to 90th percentiles. ') }}{{ rule }}</small>
     <p v-if="fromFloor>1" class="note">{{ t('从第 '+fromFloor+' 层出发，首层战败记为通过至第 '+(fromFloor-1)+' 层。','Starting at floor '+fromFloor+' means a first-floor loss counts as clearing through floor '+(fromFloor-1)+'.') }}</p>

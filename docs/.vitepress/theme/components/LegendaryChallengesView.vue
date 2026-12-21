@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import OfficialMegaRaidTips from './OfficialMegaRaidTips.vue';
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vitepress';
 import { QUOTA_LIMIT, matchesQuota, selectQuotaSquads, quotaKeyFor } from '../../../../shared/challenge-quotas.mjs';
 import { compareRecommendation, variantLineup } from '../../../../shared/challenge-recommendations.mjs';
@@ -337,6 +337,7 @@ const memberConstraints = reactive<Partial<Record<number, MemberConstraints>>>({
 // 每张阵容卡片手动选中的变体序号（key 为 squad.compKey）
 const selectedVariantIdx = reactive<Record<string, number>>({});
 let restoreRouteHook: (() => void) | undefined;
+const challengeResolved = ref(false);
 
 function selectChallengeFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -421,6 +422,7 @@ function revealActiveBoss() {
 
 onMounted(() => {
   selectChallengeFromUrl();
+  challengeResolved.value = true;
   // VitePress reuses the page instance when only its query string changes.
   const pagePath = router.route.data.relativePath;
   const previous = router.onAfterRouteChange;
@@ -599,6 +601,26 @@ watch([currentLeague, currentMegaRaid, currentChapterMegaRaid, selectedDiff, cur
 });
 
 const heroBoss = computed(() => currentChapterMegaRaid.value ?? currentMegaRaid.value ?? (isBoss.value ? currentBoss.value : null));
+// Resolve the client-side challenge link before loading local Box controls.
+const BoxTeamPanel = defineAsyncComponent(() => import('./BoxTeamPanel.vue'));
+const EliteBoxSettings = defineAsyncComponent(() => import('./EliteBoxSettings.vue'));
+const EliteBoxResult = defineAsyncComponent(() => import('./EliteBoxResult.vue'));
+const teamSource = ref<'public' | 'box'>('public');
+const eliteTarget = computed(() => {
+  const tier = Number(selectedDiff.value);
+  if (!Number.isInteger(tier) || tier < 1 || tier > 5) return null;
+  const boss = currentMegaRaid.value ?? (isBoss.value && currentBoss.value?.hasElite ? currentBoss.value : null);
+  if (!boss) return null;
+  // The public archive uses the opponent id. The Box rules for this build
+  // provide only Speed Forme for the shared Deoxys zone.
+  if (isDeoxys(boss.foeId)) return boss.foeId === 38603 ? { id: 386, tier } : null;
+  return { id: boss.foeId, tier };
+});
+const entry = ref<{ ready: boolean; night: boolean; context: Record<string, unknown> }>();
+watch([teamSource, () => eliteTarget.value?.id], ([, id]) => {
+  if (!id) teamSource.value = 'public';
+  entry.value = undefined;
+});
 const challengeKey = computed(() => currentLeague.value?.region ?? heroBoss.value?.foeId);
 const challengeName = computed(() => {
   const league = currentLeague.value;
@@ -1492,7 +1514,7 @@ const UNIVERSAL_GROUPS = computed(() => [
             <summary>{{ t('官方推荐宝可梦', 'Official Pokémon picks') }}</summary>
             <OfficialMegaRaidTips :boss-id="currentMegaRaid.foeId" />
           </details>
-          <strong v-if="currentMegaRaid" class="pc-meta">{{ t('本站实测阵容', 'Our tested teams') }}</strong>
+          <strong v-if="currentMegaRaid && teamSource === 'public'" class="pc-meta">{{ t('本站实测阵容', 'Our tested teams') }}</strong>
           <div class="diff-tabs" :class="{ 'league-diffs': !isBoss }" role="group" :aria-label="t('切换挑战难度', 'Select Difficulty')">
             <button
               v-for="d in diffOptions"
@@ -1511,6 +1533,27 @@ const UNIVERSAL_GROUPS = computed(() => [
             </button>
           </div>
 
+          <BoxTeamPanel
+            v-if="challengeResolved && eliteTarget"
+            v-model:source="teamSource"
+            mode="elite"
+            :target="entry?.ready ? eliteTarget : null"
+            :context="entry?.context"
+            :night="entry?.night"
+          >
+            <template #settings="{ box, revision }">
+              <EliteBoxSettings
+                :key="eliteTarget.id + ':' + revision"
+                :target="eliteTarget" :box="box" :revision="revision"
+                @change="entry = $event"
+              />
+            </template>
+            <template #result="{ report, box, revision }">
+              <EliteBoxResult :report="report" :box="box" :revision="revision" />
+            </template>
+          </BoxTeamPanel>
+
+          <div v-show="teamSource === 'public'" class="lc-public-recommendations">
           <!-- 无独立精英的特殊形态提示 -->
           <div v-if="isBoss && currentBoss && !currentBoss.hasElite && currentBoss.noEliteReason" class="no-elite-note">
             <span>{{ trNoEliteReason(currentBoss.noEliteReason) }}</span>
@@ -1901,6 +1944,7 @@ const UNIVERSAL_GROUPS = computed(() => [
               </div>
 
           </template>
+          </div>
         </div>
 
         <!-- 普通难度单队通刷参考 -->
@@ -1966,6 +2010,7 @@ const UNIVERSAL_GROUPS = computed(() => [
 .lc-wrap summary::marker, .lc-wrap summary:hover { color: var(--accent); }
 .lc-wrap .lc-freeze-alert p { margin: 0 0 6px; line-height: 1.55; }
 .lc-sheet { container-type: inline-size; }
+.lc-public-recommendations { display: contents; }
 .lc-sheet > .lc-rules { margin-bottom: 8px; }
 .lc-sheet > .lc-rules[open] { padding-bottom: 8px; border-bottom: 1px dashed var(--keyline); }
 

@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import data from '../../data/candy-guide.json';
 import { candyTier } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
 import TeamAvatarStrip from './TeamAvatarStrip.vue';
+import BoxTeamPanel from './BoxTeamPanel.vue';
+import CandyBoxSettings from './CandyBoxSettings.vue';
+import CandyBoxResult from './CandyBoxResult.vue';
+
+const source = ref<'public' | 'box'>('public');
+const boxSelection = shallowRef<{revision:number; date:string; today:string; theme:string; night:boolean}>();
+const request = shallowRef<{
+  target: { type: string; date: string; fromFloor: number } | null;
+  context: Record<string, unknown>;
+  night: boolean;
+}>();
+watch(source, () => { request.value = undefined; });
 
 const { t, tf, pokeName, typeName } = useLocale();
 const { trFlavor } = useDomainI18n();
@@ -36,7 +48,7 @@ function resetCopy() {
   clearTimeout(timer);
   copyState.value = 'idle';
 }
-watch([selected, candyTier], resetCopy);
+watch([selected, candyTier, source], resetCopy);
 onBeforeUnmount(resetCopy);
 
 async function copyTeam() {
@@ -55,7 +67,18 @@ async function copyTeam() {
 </script>
 
 <template>
-  <div class="cf-wrap">
+  <BoxTeamPanel v-model:source="source" mode="candy" :target="request?.target"
+    :context="request?.context" :night="request?.night">
+    <template #settings="{ box, revision }">
+      <CandyBoxSettings :key="revision" :box="box"
+        :selection="boxSelection?.revision === revision ? boxSelection : undefined"
+        @selection="boxSelection = { ...$event, revision }" @change="request = $event" />
+    </template>
+    <template #result="{ report }">
+      <CandyBoxResult :report="report" />
+    </template>
+  </BoxTeamPanel>
+  <div v-if="source === 'public'" class="cf-wrap">
     <div class="cf-head">
       <div aria-live="polite" aria-atomic="true">
         <strong class="cf-title">{{ title }}</strong>
