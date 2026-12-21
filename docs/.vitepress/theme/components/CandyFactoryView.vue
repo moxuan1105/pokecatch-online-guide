@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import data from '../../data/candy-guide.json';
-import { candyTier } from '../utils/pageContext';
+import { candyTier, candySource as source } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
 import TeamAvatarStrip from './TeamAvatarStrip.vue';
@@ -9,8 +9,8 @@ import BoxTeamPanel from './BoxTeamPanel.vue';
 import CandyBoxSettings from './CandyBoxSettings.vue';
 import CandyBoxResult from './CandyBoxResult.vue';
 
-const source = ref<'public' | 'box'>('public');
-const boxSelection = shallowRef<{revision:number; date:string; today:string; theme:string; night:boolean}>();
+onBeforeUnmount(() => { source.value = 'public'; });
+const boxSelection = shallowRef<{revision:number; theme:string}>();
 const request = shallowRef<{
   target: { type: string; date: string; fromFloor: number } | null;
   context: Record<string, unknown>;

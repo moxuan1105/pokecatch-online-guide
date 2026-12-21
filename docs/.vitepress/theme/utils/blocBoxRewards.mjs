@@ -20,6 +20,17 @@ export function blocCalendar(date){
   return {date,id,flavor:weekday===0||weekday===6?'all':flavors[Math.floor(roll()*5)]};
 }
 
+// Use the next matching rotation, including today, so the selected boss
+// and the reward table always describe the same encounter.
+export function nextBlocDay(date,id){
+  const start=Date.parse(date);
+  for(let i=0;i<=366;i++){
+    const day=blocCalendar(new Date(start+i*86400000).toISOString().slice(0,10));
+    if(day.id===id)return day;
+  }
+  return null;
+}
+
 export function lootTable({flavor,date}){
   const mixed=flavor==='all',steps=mixed?data.bloc.weekend:data.bloc.steps;
   const colors=Object.fromEntries(flavors.map(f=>[f,0]));

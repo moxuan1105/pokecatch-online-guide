@@ -2,15 +2,17 @@
 import {computed,ref,shallowRef,watch} from 'vue';
 import {withBase} from 'vitepress';
 import {useLocale} from '../utils/i18n';
+import {sideForSimulation} from '../utils/boxTeam/simulation.mjs';
 import {bookmark,parseBox} from '../utils/box.mjs';
 import {useBox} from '../utils/useBox';
 import {findMembers} from '../utils/winSearch.mjs';
 import {towerRoster} from '../utils/winStats.mjs';
 import meta from '../../data/meta.json';
+import targets from '../../data/win-targets.json';
 import index from '../../data/pokemon-index.json';
 import PokedexSprite from './PokedexSprite.vue';
 
-const {t,pokeName,localePath}=useLocale();
+const {t,tf,pokeName,regionName,localePath}=useLocale();
 const {box,members,error,save}=useBox();
 const raw=ref(''),preview=shallowRef(null),notice=ref(''),file=ref(null);
 const query=ref(''),filter=ref('all'),limit=ref(48);
@@ -18,6 +20,14 @@ const tower=computed(()=>towerRoster(members.value,1));
 const qualified=computed(()=>new Set(tower.value.eligible.map(row=>row.index)));
 const shiny=computed(()=>members.value.filter(m=>m.shiny).length);
 const towerLink=computed(()=>withBase(localePath('/tools/win-rate'))+'?mode=tower');
+const undergroundLink=computed(()=>withBase(localePath('/guide/underground')));
+// Preview the exact snapshot that would be saved. parseBox normalizes an
+// unknown destination to absence, while null explicitly means no link.
+const snapshot=computed(()=>preview.value??box.value);
+const side=computed(()=>sideForSimulation(snapshot.value,'sinnoh'));
+const needsInput=computed(()=>side.value===undefined||!snapshot.value.underground);
+const inTransit=computed(()=>snapshot.value.mons.filter(m=>m.source==='under').length);
+const highestStart=computed(()=>targets.underground.starts.filter(f=>f<=Math.max(1,snapshot.value.underground.best)).at(-1));
 const list=computed(()=>{
   const matches=query.value.trim()?new Set(findMembers(query.value).map(m=>m.id)):null;
   return members.value.map((m,i)=>({m,i})).filter(({m,i})=>
@@ -66,24 +76,44 @@ function backup(){
       <button v-if="box" @click="backup">{{ t('导出 Box','Export Box') }}</button>
       <button class="clear" @click="clear">{{ t('清除本机 Box','Clear local Box') }}</button>
     </div>
-    <div v-if="preview" class="preview" role="status">
-      <b>{{ t('已读取 '+preview.mons.length+' 只，其中异色 '+preview.mons.filter(m=>m.shiny).length+' 只。',preview.mons.length+' Pokémon found, including '+preview.mons.filter(m=>m.shiny).length+' shiny.') }}</b>
-      <div class="bar">
+    <div v-if="snapshot" class="dispatch" :class="{preview}" :role="preview?'status':undefined">
+      <b v-if="preview">{{ t('已读取 '+preview.mons.length+' 只，其中异色 '+preview.mons.filter(m=>m.shiny).length+' 只。',preview.mons.length+' Pokémon found, including '+preview.mons.filter(m=>m.shiny).length+' shiny.') }}</b>
+      <div class="heading">
+        <strong>{{ preview?t('导入预览 · 地下通道','Import preview · Underground'):t('本机 Box · 地下通道','Local Box · Underground') }}</strong>
+        <a v-if="!preview" :href="undergroundLink">{{ t('前往地下通道','Open Underground') }} →</a>
+      </div>
+      <dl>
+        <div>
+          <dt>{{ t('地下配队地区','Underground roster') }}</dt>
+          <dd v-if="side===undefined" class="manual">{{ t('未记录，需手选','Not recorded · Select manually') }}</dd>
+          <dd v-else>{{ side==='sinnoh'?regionName('sinnoh'):side===null && snapshot.linkTo===null?t('无连接目标','No active link'):t('原有地区','Home side') }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('坑位与最高起层','Bays and highest start') }}</dt>
+          <dd v-if="!snapshot.underground" class="manual">{{ t('未记录，需手选两项','Not recorded · Select both manually') }}</dd>
+          <dd v-else>{{ tf('{n} 坑 · 最高起层 F{floor}','{n} open · Start up to F{floor}',{n:snapshot.underground.slots,floor:highestStart}) }}</dd>
+        </div>
+      </dl>
+      <p v-if="inTransit">{{ tf('导出时有 {n} 只在地下通道派遣中，全天模拟按开局前已归队计算。','{n} Pokémon were on Underground trips at export. The full-day plan assumes they return before it starts.',{n:inTransit}) }}</p>
+      <p v-if="snapshot.factoryIndices">{{ t('导出时糖果工厂正在进行，地下配队会排除工厂成员。','A Candy Factory run was active at export. Underground excludes its team.') }}</p>
+      <p v-else-if="snapshot.linkTo===undefined">{{ t('旧书签未记录工厂占用。工厂仍在运行时，请重新导出，以免地下通道重复派人。','Older bookmarks omit Factory assignments. If a run is active, export again to avoid assigning the same members to Underground.') }}</p>
+      <p v-if="needsInput" class="tip">{{ t('这份 Box 仍可使用。在地下通道切换到「我的 Box」后补选即可。想自动识别？请用下方的新书签替换旧书签，回游戏重新导出，再导入新文件。本站的「导出 Box」只备份已有信息。','You can keep this Box. Select My Box in Underground and fill in the missing settings. For automatic detection, replace your old bookmark with the one below, export again from the game, then import the new file. Export Box here only backs up existing data.') }}</p>
+      <div v-if="preview" class="bar">
         <button class="cta" @click="accept">{{ box?t('替换本机 Box','Replace local Box'):t('确认导入','Confirm import') }}</button>
         <button @click="preview=null">{{ t('取消','Cancel') }}</button>
       </div>
     </div>
     <p v-if="notice||error" role="status"><b>{{ error||notice }}</b></p>
     <details :open="!box" class="instructions">
-      <summary>{{ t('如何从游戏导出？','How do I export from the game?') }}</summary>
+      <summary>{{ t('如何更新书签并从游戏导出？','How do I update the bookmark and export from the game?') }}</summary>
       <p>{{ t('游戏 v'+meta.gameVersion+' 的设置中没有存档导出入口。电脑上可使用本站的只读书签。','Game v'+meta.gameVersion+' has no export option in Settings. On desktop, use this guide’s read-only bookmark.') }}</p>
       <ol>
-        <li>{{ t('把这个按钮拖到浏览器书签栏','Drag this button to your bookmarks bar') }}
+        <li>{{ t('旧书签不会自动更新。请移除旧的「导出我的 Box」书签，再把这个按钮拖到书签栏。','Bookmarks do not update automatically. Remove the old Export My Box bookmark, then drag this button to your bookmarks bar.') }}
           <a class="bookmark" draggable="true" :href="bookmark" @click.prevent="notice=t('请拖到书签栏，在游戏页点击该书签。','Drag to the bookmarks bar and click it on the game page.')">{{ t('导出我的 Box','Export My Box') }}</a></li>
         <li>{{ t('打开有存档的 pokecatch-online.app 游戏页，点击刚才的书签，下载 pokecatch-box.json。','Open your game at pokecatch-online.app and click the bookmark to download pokecatch-box.json.') }}</li>
-        <li>{{ t('回到本页选择文件，核对数量后确认导入。手机可导入电脑导出的同一文件。','Return here, choose the file and confirm the count. You can also import the file on mobile.') }}</li>
+        <li>{{ t('回到本页选择刚下载的文件，在预览中核对数量、地区和地下进度后确认导入或替换。手机可导入电脑导出的同一文件。','Choose the newly downloaded file here. Check the count, region and Underground progress in the preview before confirming or replacing your Box. You can import the same file on mobile.') }}</li>
       </ol>
-      <small>{{ t('书签仅提取宝可梦、派驻情况、异色图鉴和自动换人设置，不改写游戏。Box 文件只能用于攻略站，不能恢复游戏进度。','The bookmark reads Pokémon, assignments, shiny dex and auto-switch settings without changing the game. The Box file cannot restore game progress.') }}</small>
+      <small>{{ t('只读书签提取宝可梦、派遣与寄养、异色图鉴、自动换人、地区连接、地下进度和工厂占用，不改写游戏。Box 文件不能恢复游戏进度。','The read-only bookmark exports Pokémon, assignments, Day Care, shiny dex, auto-switch, region link, Underground progress and Factory occupancy. It leaves the game unchanged. The Box file cannot restore game progress.') }}</small>
     </details>
     <details>
       <summary>{{ t('已有 JSON 或无法使用书签','Paste JSON or import without a bookmark') }}</summary>
@@ -130,8 +160,17 @@ function backup(){
 .summary div {padding-left:8px;border-left:3px solid #68d8f1}
 .summary strong {font:750 30px/1.15 system-ui;display:block;color:#fff}
 .box-tool :is(a,button).cta {background:#ffda71;color:#193552;border-color:#ffda71;box-shadow:0 3px #be8430;text-align:center}
-.preview,details {background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:12px 0}
+.dispatch,details {background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:12px 0}
 .preview {border-color:var(--vp-c-brand-1)}
+.heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.preview .heading {margin-top:8px}
+.dispatch dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px;margin:8px 0}
+.dispatch dl div {background:var(--pc-surface);border-radius:7px;padding:8px 12px}
+.dispatch dt {font-size:13px;color:var(--vp-c-text-2)}
+.dispatch dd {margin:0;font-weight:650}
+.manual {color:var(--pc-warn)}
+.dispatch p {font-size:14px;margin:6px 0}
+.dispatch .tip {border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 .bar {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}
 .search {margin-top:22px}
 .search input {flex:1 1 190px;min-width:0}

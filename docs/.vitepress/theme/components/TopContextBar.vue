@@ -5,6 +5,7 @@ import chaptersData from '../../data/chapters.json';
 import { useLocale } from '../utils/i18n';
 import {
   candyTier,
+  candySource,
   casinoTab,
   challengeRegion,
   DEX_REGIONS,
@@ -106,7 +107,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-if="pageKind !== 'other' && (pageKind !== 'underground' || undergroundGuideMode !== 'push')"
+    v-if="pageKind !== 'other' && (pageKind !== 'underground' || undergroundGuideMode !== 'push') && (pageKind !== 'candy' || candySource === 'public')"
     class="top-ctx-bar"
     :style="{ top: stickyTop }"
     :aria-label="t('当前页面快捷切换', 'Page Quick Controls')"

@@ -37,36 +37,34 @@ async function render(component,props,lang='zh-CN'){
   return (await renderToString(app)).replace(/<!--.*?-->/g,'').replace(/ data-v-[a-f0-9]+/g,'').replace(/\s+/g,' ');
 }
 
-test('today requires confirmation, occupation even without identified slots prevents entry',async()=>{
+test('only the theme needs input, including for a new run after an active one',async()=>{
   const q=example();
-  let changed;
-  const onChange=value=>{changed=value;};
-  const today=await render(Settings,{box:q.box,onChange});
-  assert.equal(changed.target,null);
-  assert.equal(changed.context.unlocked,null);
-  assert.match(today,/今日挑战/);
-  assert.match(today,/data-candy="entry"/);
-  const busy=await render(Settings,{box:{...q.box,factoryIndices:[]},onChange},'en-US');
-  assert.equal(changed.context.factoryRunning,true);
-  assert.equal(changed.target,null);
-  assert.match(busy,/run is in progress/);
-  assert.doesNotMatch(busy,/data-candy="entry"/);
+  for(const box of [q.box,{...q.box,factoryIndices:[]}]){
+    let change;
+    const onChange=value=>{change=value;};
+    const html=await render(Settings,{box,onChange});
+    assert.equal(change.target,null);
+    assert.equal(change.context.simulation,true);
+    assert.match(html,/data-candy="type"/);
+    assert.doesNotMatch(html,/data-candy="(entry|time|date|assume)"|<input/);
+    const busy=await render(Settings,{box,selection:{theme:'water'},onChange},'en-US');
+    assert.equal(change.target.type,'water');
+    assert.equal(change.target.fromFloor,1);
+    assert.match(change.target.date,/^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(typeof change.night,'boolean');
+    assert.equal(change.context.snapshot,'new-day');
+    assert.equal(change.context.factoryRunning,false);
+    if(box.factoryIndices)assert.match(busy,/current run ends/);
+  }
 });
 
-test('a remounted Box keeps the plan but requires fresh entry confirmation',async()=>{
-  const selection={date:'2026-12-25',today:'2026-12-21',theme:'water',night:true};
+test('the theme survives remount while the date is automatic',async()=>{
   let change,restored;
-  const renderWith=data=>render(Settings,{box:example().box,selection:data,
+  await render(Settings,{box:example().box,selection:{theme:'water',date:'2000-01-01'},
     onChange:v=>{change=v;},onSelection:v=>{restored=v;}});
-  await renderWith(selection);
-  assert.equal(restored.theme,'water');
-  assert.equal(restored.date,selection.date);
-  assert.equal(change.night,true);
-  assert.equal(change.context.unlocked,null);
-  assert.equal(change.target,null);
-  await renderWith({...selection,today:'2000-01-01',date:'2000-01-01'});
-  assert.equal(restored.date,restored.today);
-  assert.equal(restored.theme,'');
+  assert.deepEqual(restored,{theme:'water'});
+  assert.equal(change.target.type,restored.theme);
+  assert.notEqual(change.target.date,'2000-01-01');
 });
 
 test('both water dates and switches use the selected payout and both opening formations',async()=>{

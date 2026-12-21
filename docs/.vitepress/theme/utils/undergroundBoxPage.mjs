@@ -1,28 +1,50 @@
 import targets from '../../data/win-targets.json' with {type:'json'};
-import {tripLimit} from './boxTeam/request.mjs';
+import {tripLimit,requestContext,capacity} from './boxTeam/request.mjs';
 
 export const starts=targets.underground.starts;
 const known=new Set(targets.underground.themes.map(row=>row.key));
+const importedLink=box=>box.linkTo===undefined||box.linkTo==='unknown'?'':box.linkTo==='sinnoh'?'sinnoh':'other';
 export function freshDay(box){
   const ug=box.underground;
   return {slots:ug?.slots??0,highest:ug?Math.max(1,ug.best):0,themes:['','','',''],
-    unlocked:false,link:box.linkTo===undefined?'':box.linkTo==='sinnoh'?'sinnoh':'other',
+    unlocked:false,link:importedLink(box),
     returned:false,released:false,night:false,resume:null};
 }
 
 export function conditions(form,box){
-  const {slots,highest,link,night,resume}=form;
+  const {slots,highest,night,resume}=form;
+  const imported=importedLink(box);
+  const link=imported||form.link;
   const visible=form.themes.slice(0,slots);
   const duplicate=visible.some((v,i)=>v&&visible.indexOf(v)!==i);
   const levels=starts.filter(x=>x<=highest);
   const maxTrips=tripLimit(slots);
   const mismatch=!!box.underground&&slots!==box.underground.extra+1;
-  const ready=slots&&levels.length&&link&&form.unlocked&&!duplicate&&!mismatch&&visible.every(v=>known.has(v));
-  const context={unlocked:form.unlocked,snapshot:'new-day',returnedBeforeStart:form.returned,
-    ...(box.linkTo===undefined&&link?{linkTo:link==='sinnoh'?'sinnoh':null}:{}),
+  const ready=slots&&levels.length&&link&&(form.simulation||form.unlocked)&&!duplicate&&!mismatch&&visible.every(v=>known.has(v));
+  const context={...(form.simulation?{simulation:true}:{unlocked:form.unlocked}),snapshot:'new-day',returnedBeforeStart:form.returned,
+    ...(!imported&&link?{linkTo:link==='sinnoh'?'sinnoh':null}:{}),
     ...(form.released?{factoryRunning:false}:{}),...(resume?{undergroundResume:resume}:{})};
   return {target:ready?{slots,maxTrips,starts:levels,themes:visible}:null,
-    context,night,levels,maxTrips,duplicate,mismatch};
+    context,night,levels,maxTrips,duplicate,mismatch,imported,link};
+}
+
+// Count the shared admission decisions once per member. While the player is
+// choosing caves, eligibility is known but a trip bound is not yet available.
+export function dispatchPreview(stock,{target,context,night}){
+  const scope=requestContext({mode:'underground',target,context,night},stock);
+  if(scope.status==='locked')return {issue:'locked'};
+  if(scope.status==='invalid')return {issue:'invalid'};
+  if(scope.missing.includes('linkTo'))return {issue:'link'};
+  if(scope.missing.includes('inCandy'))return {issue:'factory'};
+  const excluded={};
+  for(const {reason} of scope.eligibility){
+    if(reason)excluded[reason]=(excluded[reason]??0)+1;
+  }
+  const total=stock.members.length;
+  const pool=scope.status==='ready'?capacity(scope):null;
+  const available=pool?.available??(total-Object.values(excluded).reduce((a,b)=>a+b,0));
+  const issue=available<3?'members':!pool?'settings':pool.possible?null:'groups';
+  return {total,excluded,available,...pool,issue};
 }
 
 // A forecast can include an unoccupied bay used later. Only a matching,

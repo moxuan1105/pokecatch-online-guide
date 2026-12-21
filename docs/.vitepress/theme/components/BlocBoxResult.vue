@@ -86,6 +86,17 @@ const orderText = computed(() => plan.value.team.length === 10
       </div>
     </div>
 
+    <div class="section-heading">
+      <b>{{ t('出战顺序', 'Party order') }} · {{ plan.team.length }}/10</b>
+      <span>{{ tf('已比较 {n} 支有序队', '{n} lineups compared', { n: report.scout.orders }) }}</span>
+    </div>
+    <p class="order-note">{{ orderText }}</p>
+    <div class="roster">
+      <PokemonSlot v-for="(m, i) in plan.team" :key="m.key"
+        :slot-no="i + 1" :id="m.id" :name="pokeName(m.id)" :shiny="m.shiny"
+        :caption="'Lv.' + m.level + ' · R' + m.rank" variant="avatar" size="md" />
+    </div>
+
     <a v-if="changes.length" class="jump-edits" href="#bloc-edits">
       {{ t('以上收益已计入招式调整，查看操作 ↓', 'Estimates include move changes. See steps ↓') }}
     </a>
@@ -108,17 +119,6 @@ const orderText = computed(() => plan.value.team.length === 10
         <span>{{ tf('{b} 普通 · {r} 虹', '{b} regular · {r} rainbow', { b: row.blocks, r: row.rainbow }) }}</span>
       </div>
     </details>
-
-    <div class="section-heading">
-      <b>{{ t('出战顺序', 'Party order') }} · {{ plan.team.length }}/10</b>
-      <span>{{ tf('已比较 {n} 支有序队', '{n} lineups compared', { n: report.scout.orders }) }}</span>
-    </div>
-    <p class="order-note">{{ orderText }}</p>
-    <div class="roster">
-      <PokemonSlot v-for="(m, i) in plan.team" :key="m.key"
-        :slot-no="i + 1" :id="m.id" :name="pokeName(m.id)" :shiny="m.shiny"
-        :caption="'Lv.' + m.level + ' · R' + m.rank" variant="avatar" size="md" />
-    </div>
 
     <div v-if="changes.length" id="bloc-edits" class="edits">
       <b>{{ t('建议的招式调整', 'Suggested move changes') }}</b>

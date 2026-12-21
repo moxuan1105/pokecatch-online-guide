@@ -5,11 +5,14 @@ import {useLocale} from '../utils/i18n';
 import {useBox} from '../utils/useBox';
 import {useBoxRecommendations} from '../utils/boxTeam/useBoxRecommendations';
 import BoxTieNotice from './BoxTieNotice.vue';
+import BoxTeamArena from './BoxTeamArena.vue';
+import BoxDayCareNotice from './BoxDayCareNotice.vue';
 
 const props=defineProps({
   source:{type:String,default:'public'},
   mode:{type:String,required:true},
   target:Object,
+  dispatchPlan:String,
   context:{type:Object,default:()=>({})},
   night:{type:Boolean,default:undefined}
 });
@@ -29,6 +32,11 @@ const request=computed(()=>props.source==='box'&&box.value?{
 }:null);
 const {report,progress,generate,cancel}=useBoxRecommendations(request);
 const hasResult=computed(()=>['complete','partial'].includes(report.value?.status));
+const mainOrder=computed(()=>{
+  if(props.mode==='bloc')return report.value.recommended.order;
+  if(props.mode==='candy')return report.value.recommendation.order;
+  if(props.mode==='elite')return report.value.plans[0].order;
+});
 const phases={
   loading:['正在加载计算模块','Loading solver'],starting:['正在读取队伍条件','Checking requirements'],
   profile:['分析库存','Evaluating members'],scout:['初筛队伍','Screening teams'],
@@ -68,6 +76,12 @@ const reasons={
 const notice=computed(()=>{
   const r=report.value;
   if(!r||r.status==='complete')return '';
+  if(props.mode==='underground'){
+    if(r.reason==='NO_LEGAL_TEAM')return t('可用成员无法组成合法的三人队。请核对同队限制，补充可搭配的成员后重新导入。','No legal trio can be formed. Check team restrictions, add compatible members and reimport.');
+    if(r.reason==='BUDGET_EXHAUSTED')return r.status==='partial'
+      ?t('本次搜索只排出部分趟次，以下为可用计划。','This search found a partial schedule. The available trips are shown below.')
+      :t('本次搜索未找到可行排程。请核对当前洞窟和起层后重试。','This search found no schedule. Check the visible caves and starting floor, then retry.');
+  }
   if(r.status==='partial')return r.reason==='INSUFFICIENT_STOCK'
     ?t('可用成员不足，以下为能排出的部分计划。','There are too few eligible members for a full day. A partial plan follows.')
     :t('本次搜索只排出了部分计划，可尝试更深的搜索。','Only a partial plan was found. Try a deeper search.');
@@ -87,50 +101,64 @@ const notice=computed(()=>{
 
 <template>
   <section class="box-team-panel" :aria-label="t('配队推荐','Team recommendations')">
-    <div class="source" role="group" :aria-label="t('推荐来源','Recommendation source')">
-      <button type="button" :aria-pressed="source==='public'" @click="emit('update:source','public')">{{ t('大众推荐','Public teams') }}</button>
-      <button type="button" :aria-pressed="source==='box'" @click="emit('update:source','box')">
-        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 7h16v10H2zM2 7l3-4h10l3 4M7 10h6"/></svg>
-        {{ t('我的 Box','My Box') }}
-      </button>
+    <div class="panel-head">
+      <div class="source" role="group" :aria-label="t('推荐来源','Recommendation source')">
+        <button type="button" :aria-pressed="source==='public'" @click="emit('update:source','public')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.9 5.8 6.5 1-4.7 4.5 1.1 6.4L12 17.6l-5.8 3.1 1.1-6.4-4.7-4.5 6.5-1Z"/></svg>
+          {{ t('大众推荐','Public teams') }}
+        </button>
+        <button type="button" :aria-pressed="source==='box'" @click="emit('update:source','box')">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 7h16v10H2zM2 7l3-4h10l3 4M7 10h6"/></svg>
+          {{ t('我的 Box','My Box') }}
+        </button>
+      </div>
+      <div v-if="source==='box' && box" class="inventory">
+        <span>{{ t('已导入 '+box.mons.length+' 只',box.mons.length+' Pokémon imported') }}</span>
+        <a :href="boxPath">{{ t('管理 Box','Manage Box') }} →</a>
+      </div>
     </div>
     <div v-if="source==='box'" class="workspace">
-      <div class="inventory">
-        <strong v-if="box">{{ t('已导入 '+box.mons.length+' 只',box.mons.length+' Pokémon imported') }}</strong>
-        <strong v-else>{{ t('从自己的收藏中配队','Build a team from your collection') }}</strong>
-        <a :href="boxPath">{{ box?t('管理 Box','Manage Box'):t('导入 Box','Import Box') }} →</a>
-      </div>
       <div v-if="error" role="alert" class="message">{{ error }}</div>
-      <div v-else class="privacy">{{ box?t('根据当前个体配队，仅在本机计算，不改存档。','Uses your current Pokémon. Calculations stay on this device and leave your save unchanged.'):t('先导入 Box，再选择目标。收藏只保存在本机。','Import your Box, then choose a target. Your collection stays on this device.') }}</div>
+      <div v-if="!box" class="privacy">
+        {{ t('导入后即可在本机模拟配队。','Import your Box to simulate teams on this device.') }}
+        <a :href="boxPath">{{ t('导入 Box','Import Box') }} →</a>
+      </div>
       <template v-if="box">
-        <slot name="settings" :box="box" :revision="revision" />
-        <div class="actions">
-          <div class="quality" role="radiogroup" :aria-label="t('搜索深度','Search depth')">
-            <label v-for="([key,zh,en,n],index) in levels" :key="key">
-              <input v-model="quality" type="radio" :name="group" :value="key">
-              <span><i aria-hidden="true" :class="'bars-'+index"></i>{{ t(zh,en) }}</span>
-              <small>{{ t(n+' 场',n+' trials') }}</small>
-            </label>
+        <BoxTeamArena :mode="mode" :target="target" :night="night" :box="box" :dispatch-plan="dispatchPlan"
+          :report="hasResult ? report : null" />
+        <div class="setup">
+          <slot name="settings" :box="box" :revision="revision" />
+          <div class="actions">
+            <div class="quality" role="radiogroup" :aria-label="t('搜索深度','Search depth')">
+              <label v-for="([key,zh,en,n],index) in levels" :key="key">
+                <input v-model="quality" type="radio" :name="group" :value="key">
+                <span><i aria-hidden="true" :class="'bars-'+index"></i>{{ t(zh,en) }}</span>
+                <small>{{ t(n.toLocaleString('en-US')+' 场',n.toLocaleString('en-US')+' trials') }}</small>
+              </label>
+            </div>
+            <button type="button" class="run" :disabled="!progress&&!target" @click="progress?cancel():generate()">
+              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path :d="progress?'M4 4h12v12H4z':'M5 2l13 8-13 8z'"/></svg>
+              {{ progress?t('取消计算','Cancel'):t('生成推荐','Generate teams') }}
+            </button>
           </div>
-          <button type="button" class="run" :disabled="!progress&&!target" @click="progress?cancel():generate()">
-            {{ progress?t('取消计算','Cancel'):t('生成推荐','Generate teams') }}
-          </button>
+          <div v-if="progress" class="progress">
+            <span role="status">{{ phase }}</span>
+            <template v-if="progress.total">
+              <progress :aria-label="phase" :value="progress.done" :max="progress.total"></progress>
+              <span>{{ progress.done }} / {{ progress.total }}</span>
+            </template>
+            <template v-else>
+              <progress :aria-label="phase"></progress>
+              <span v-if="progress.computed!=null">{{ t('已算 '+progress.computed,progress.computed+' computed') }}</span>
+            </template>
+          </div>
+          <div v-if="notice" class="message" role="status">{{ notice }}</div>
         </div>
-        <div class="detail">{{ !target?t('请先选择完整的挑战目标。','Choose a target before generating.'):t('场次为每支入围队伍的独立复测次数。','Trial counts are per finalist in independent verification.') }}</div>
-        <div v-if="progress" class="progress">
-          <span role="status">{{ phase }}</span>
-          <template v-if="progress.total">
-            <progress :aria-label="phase" :value="progress.done" :max="progress.total"></progress>
-            <span>{{ progress.done }} / {{ progress.total }}</span>
-          </template>
-          <template v-else>
-            <progress :aria-label="phase"></progress>
-            <span v-if="progress.computed!=null">{{ t('已算 '+progress.computed,progress.computed+' computed') }}</span>
-          </template>
+        <div v-if="hasResult" class="output">
+          <BoxTieNotice v-if="report.tieImpact" :impact="report.tieImpact" :box="box" />
+          <BoxDayCareNotice v-if="mainOrder" :box="box" :order="mainOrder" />
+          <slot name="result" :report="report" :box="box" :revision="revision" />
         </div>
-        <div v-if="notice" class="message" role="status">{{ notice }}</div>
-        <BoxTieNotice v-if="hasResult && report.tieImpact" :impact="report.tieImpact" :box="box" />
-        <slot v-if="hasResult" name="result" :report="report" :box="box" :revision="revision" />
       </template>
     </div>
   </section>
@@ -138,44 +166,76 @@ const notice=computed(()=>{
 
 <style scoped>
 .box-team-panel {
-  --tone:var(--accent,var(--vp-c-brand-1));
   --surface:var(--pc-surface,var(--vp-c-bg));
   --line:var(--pc-border,var(--vp-c-divider));
+  --tone:#125883;
   --wash:color-mix(in srgb,var(--tone) 7%,var(--surface));
-  margin:16px 0;min-width:0;color:var(--vp-c-text-1);font-size:14px;line-height:1.5;
+  margin:14px 0 18px;min-width:0;font-size:14px;line-height:1.5;
+  font-variant-numeric:tabular-nums;color:var(--vp-c-text-1);container-type:inline-size;
 }
-.source,.actions,.inventory,.progress { display:flex;align-items:center;flex-wrap:wrap;gap:10px }
-.source { width:fit-content;max-width:100%;gap:3px;padding:4px;border-radius:9px;background:var(--vp-c-bg-soft);border:1px solid var(--line) }
-.source button,.run {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 15px;font:inherit;font-weight:650;border:0;border-radius:6px;cursor:pointer}
-.source button[aria-pressed=true],.run {color:white;background:var(--ink,#155782);box-shadow:0 2px 0 #102f5066}
-.source button[aria-pressed=false]:hover,.quality label:hover {background:var(--wash);color:var(--tone)}
-.workspace {border:1px solid var(--line);border-top:3px solid var(--tone);margin-top:12px;padding:16px;border-radius:9px;background:linear-gradient(var(--wash),transparent 105px),var(--surface);overflow-wrap:anywhere}
-.inventory {justify-content:space-between;gap:5px}
-.inventory strong {font-size:16px}
-.inventory a {color:var(--tone);font-weight:650}
-.privacy,.detail,.quality small {color:var(--vp-c-text-2);font-size:13px}
-.privacy {margin:4px 0 0}
-.privacy:not(:last-child) {margin-bottom:14px}
-.actions {margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.quality {flex:2 1 325px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
-.quality label {position:relative;border:1px solid var(--line);border-radius:7px;cursor:pointer;display:grid;text-align:center;padding:7px 0}
+:global(.dark .box-team-panel) {--tone:#86d7ff}
+.panel-head,.source,.actions,.inventory,.progress {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.panel-head {justify-content:space-between}
+.source {gap:6px;max-width:100%}
+.source button,.run {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;
+  background:var(--surface);color:inherit;font:inherit;font-weight:650;
+  min-height:42px;padding:7px 16px;border:1px solid var(--line);border-radius:8px;
+  transition:color .15s,background-color .15s,border-color .15s;
+}
+.source svg {color:var(--tone);flex:none;stroke-linejoin:round}
+.source button[aria-pressed=true],.run {
+  color:#fff;background:#125883;border-color:#125883;box-shadow:inset 0 -3px #0a3f66;
+}
+.source button[aria-pressed=true] svg,.run svg {color:#ffda79}
+.source button[aria-pressed=false]:hover,.quality label:hover {background:var(--wash);color:var(--tone);border-color:var(--tone)}
+.inventory {color:var(--vp-c-text-2);font-size:13px;gap:12px}
+.inventory a,.privacy a {color:var(--tone);font-weight:700;text-decoration:none}
+.inventory a:hover,.privacy a:hover {text-decoration:underline}
+.workspace {margin-top:10px;overflow-wrap:anywhere}
+.privacy,.setup,.output {border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px 16px}
+.privacy {color:var(--vp-c-text-2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.setup {border-top:0;border-radius:0 0 10px 10px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.setup :deep(select) {border-radius:6px;color:var(--vp-c-text-1);background-color:var(--surface);border-color:var(--pc-border-strong)}
+.setup :deep(select:focus-visible) {outline:2px solid var(--tone);outline-offset:2px}
+.actions {display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,23%);align-items:stretch;gap:14px}
+.quality {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.quality label {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:8px 2px;
+}
 .quality input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .quality label:has(:checked) {color:var(--tone);background:var(--wash);border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
-.quality span {display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650}
+.quality small {font-size:12px;color:var(--vp-c-text-2)}
+.quality span {display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
 .quality i {width:3px;height:6px;box-shadow:5px -3px 0 currentColor,10px -6px 0 currentColor;background:currentColor;margin:6px 10px 0 0}
 .quality .bars-0 {box-shadow:5px -3px 0 var(--line),10px -6px 0 var(--line)}
 .quality .bars-1 {box-shadow:5px -3px 0 currentColor,10px -6px 0 var(--line)}
-.run {min-height:44px;flex:1 1 140px;max-width:230px}
+.run {min-height:44px}
 .run:disabled {opacity:.55;cursor:not-allowed}
-.run:not(:disabled):hover {filter:brightness(1.12)}
+.run:not(:disabled):hover {background:#166a9b}
 .source button:focus-visible,.inventory a:focus-visible,.run:focus-visible,.quality label:has(:focus-visible) {outline:3px solid var(--tone);outline-offset:3px}
-.detail {margin-top:7px}
-.progress,.message {margin-top:12px;border-radius:6px;background:var(--wash);padding:10px 12px;color:var(--tone)}
+.progress,.message {border-radius:6px;background:var(--wash);padding:10px 12px;color:var(--tone)}
 .progress progress {min-width:70px;flex:1 1 96px;accent-color:var(--tone)}
-@media(max-width:640px){
-  .workspace {padding:12px}
-  .run {max-width:none;flex-basis:100%}
+.output {
+  --accent:var(--tone);--tint:var(--wash);--ink:#125883;
+  --keyline:color-mix(in srgb,var(--tone) 25%,var(--surface));
+  --vp-c-brand-1:var(--tone);--vp-c-brand-3:var(--ink);--vp-c-brand-soft:var(--wash);
+  margin-top:14px;border-top:3px solid var(--tone)
+}
+.output :deep(:is(.bloc-result,.candy-report,.eb-result,.ug-plans):first-child) {margin-top:0;padding-top:0;border-top:0}
+.output :deep(:is(.result-heading,.candy-report header,.eb-result header,.ug-head) strong) {font-size:17px;color:var(--tone)}
+@container(max-width:780px){
+  .quality label {flex-direction:column;gap:0;padding-block:6px}
+}
+@container(max-width:580px){
+  .source,.inventory {width:100%}
+  .source button {flex:1;white-space:nowrap;padding-inline:4px;font-size:13px;gap:5px}
+  .inventory {justify-content:space-between}
+  .setup,.output {padding:12px}
+  .actions {grid-template-columns:minmax(0,1fr);gap:9px}
+  .quality label {font-size:13px}
+  .quality small {font-size:11px}
   .quality i {display:none}
-  .source button {padding-inline:10px}
 }
 </style>

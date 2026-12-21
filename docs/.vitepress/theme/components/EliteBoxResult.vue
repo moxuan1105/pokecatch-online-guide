@@ -11,7 +11,7 @@ import dictionary from '../../data/en-dict.json';
 type Score = { n:number; wins:number; rate:number; interval:[number,number]; avgTurns:number };
 type Change = { key:string; disable?:string[]; restore?:string[] };
 type Plan = {
-  condition:{target:number; tier:number; autoSwitch:boolean};
+  condition:{target:number; tier:number; autoSwitch:boolean; night:boolean};
   order:string[]; opening:string[]; changes:Change[]; proposed:Change[];
   baseline:Score; adjusted?:Score; selected:Score; measuredGain:number;
   counts:{blocked:number; entered:number; losses:number; exits:number; throws:number; caught:number};
@@ -59,6 +59,7 @@ const editText=computed(()=>plan.value?.proposed.flatMap(change=>[
       </div>
     </header>
     <div class="eb-secondary eb-range">
+      <span>{{ plan.condition.night ? t('夜晚模拟','Night simulation') : t('白天模拟','Day simulation') }}</span>
       <span>{{ t('95% 置信区间','95% confidence interval') }} {{ pct(score.interval[0]) }}–{{ pct(score.interval[1]) }}</span>
       <span>{{ tf('平均 {n} 回合','{n} turns on average',{n:format(score.avgTurns)}) }}</span>
     </div>

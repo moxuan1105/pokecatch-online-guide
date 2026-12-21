@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { nodeSolver, example } from './box-bloc-example.mjs';
-import { blocCalendar, lootTable, rewards } from '../docs/.vitepress/theme/utils/blocBoxRewards.mjs';
+import { blocCalendar, nextBlocDay, lootTable, rewards } from '../docs/.vitepress/theme/utils/blocBoxRewards.mjs';
 import { requestContext, orderedTeam } from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import { simulateBatch } from '../docs/.vitepress/theme/utils/winRate.mjs';
 
@@ -43,21 +43,24 @@ async function solve(q) {
   return result;
 }
 
-test('the Paris date chooses the flavor, and mismatches offer both corrections', async () => {
+test('boss selection automatically uses today or the next matching Paris rotation', async () => {
   for (const [date, boss, name] of [['2026-12-20', 317, '周末全色'], ['2026-12-22', 214, '酸']]) {
     const day = blocCalendar(date);
     assert.equal(day.id, boss);
-    const html = await render(Target, { day, date, boss, unlocked: false, revision: 1 });
+    const html = await render(Target, { day, boss });
     assert.ok(html.includes(name));
-    assert.doesNotMatch(html, /class="notice mismatch"/);
+    assert.deepEqual(nextBlocDay(date, boss), day);
+    assert.doesNotMatch(html, /<input|class="notice mismatch"/);
   }
   const date = '2026-12-26', day = blocCalendar(date);
   assert.equal(day.id, 463);
-  const html = await render(Target, { day, date, boss: 317, unlocked: false, revision: 1 }, 'en-US');
-  assert.match(html, /Use Lickilicky/);
-  const next = html.match(/Keep Swalot · (\d{4}-\d\d-\d\d)/)[1];
-  assert.equal(blocCalendar(next).id, 317);
-  assert.ok(next > date);
+  const next = nextBlocDay(date, 317);
+  const html = await render(Target, { day:next, boss:317 }, 'en-US');
+  assert.equal(next.id,317);
+  assert.equal(next.date,'2027-01-13');
+  assert.ok(html.includes(next.date));
+  assert.equal(html.match(/<select/g).length,1);
+  assert.doesNotMatch(html, /<input|class="notice mismatch"/);
 });
 
 test('render both real reward distributions and ordered teams in both languages', async () => {

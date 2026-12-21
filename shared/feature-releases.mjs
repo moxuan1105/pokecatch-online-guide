@@ -53,6 +53,7 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.1.1','2026-12-21','旧 Box 会标出缺失的地下进度、地区归属和工厂占用信息。需要更新导出书签时，可直接查看重新导入的方法。','Older exports now flag missing Underground progress, region links and Factory assignments. Follow the import instructions to refresh your export bookmark when needed.'),
     entry('1.1.0','2026-12-21','一次导入可用于地下通道、宝可方块首领、糖果工厂和精英挑战配队。各攻略默认展示大众推荐。切换到「我的 Box」后可选择快速、标准或深度计算，结果在本机复用。','Import once for Underground, Pokéblock bosses, Candy Factory and Elite Challenges. Guides still open with public teams. Select My Box to run a quick, standard or deep search and reuse results locally.'),
     ...baseline('在本机导入和管理 Box，保留个体练度和禁用招式。','Import a Box locally with individual training levels and disabled moves.')
   ],
@@ -61,20 +62,28 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('1.2.2','2026-12-22','我的 Box 会把可从培育屋取回的成员计入可用数量和派遣方案。入选时，在对应趟次标出要取回的宝可梦及 Box 编号。','My Box now counts Pokémon in Day Care as available for expeditions. Each trip lists the names and Box numbers of any Pokémon to collect before sending the team.'),
+    entry('1.2.1','2026-12-21','修正旧 Box 因神奥地区归属而无法组队的问题。通常只需选择当前洞窟，按全天上限和在途成员已归队模拟。切换收益与省操作方案时，可预览各自的首队。','Fixed a Sinnoh region mismatch that could leave older Boxes without a team. Usually you only need to select the current caves. The plan assumes a full day with expedition members back. Preview the first team for each plan.'),
     entry('1.2.0','2026-12-21','切换到「我的 Box」，按已开启的坑洞和每日最大派遣次数安排全天队伍。可比较总收益优先和省操作优先两套方案，收益和回访次数均为估算。','Switch to My Box to plan a full day using your open slots and daily dispatch limit. Compare Yield first with Fewer visits. Rewards and visit counts are estimates.'),
     entry('1.1.0','2026-12-19','支持多个位置的替补选择与全天队伍冲突检查。','Choose replacements for multiple slots and check team conflicts across the day.'),
     entry('1.0.0','2026-12-13','按波次查看全天派遣队伍。','View daily expeditions by wave.')
   ],
   'guide/candy-factory':[
+    entry('1.1.2','2026-12-22','寄养中的宝可梦也能参加工厂配队。即使可用成员都在培育屋，也能生成推荐。入选后会提示取回。','My Box can now suggest a Factory team even when all eligible Pokémon are in Day Care. The lineup shows which Pokémon to collect.'),
+    entry('1.1.1','2026-12-21','我的 Box 只需选属性，自动按游戏日期和当前昼夜从第 1 层模拟新一趟。直接预览推荐队伍和每趟收益，可展开多人同速复核。','Choose a type in My Box to simulate a fresh run from floor 1. The game date and time of day are set automatically. Preview your team and rewards per run, and expand the Speed tie comparison for details.'),
     entry('1.1.0','2026-12-21','选择工厂主题和游戏日期后，用「我的 Box」规划从第 1 层开始的新一趟，查看队伍、招式调整和糖果收益。多人同速时可对比两种出手顺序的估算。','Choose the Factory type and game date. Use My Box to plan a new run from floor 1 and review the lineup, move changes and expected candy rewards. Compare two turn orders when several Pokémon tie for Speed.'),
     entry('1.0.1','2026-12-15','更新工厂的糖果奖励估算。','Updated candy reward estimates.'),
     entry('1.0.0','2026-12-14','提供 R0 和 R5 两档核心队伍。','Added core teams for R0 and R5.')
   ],
   'guide/legendary-challenges':[
+    entry('1.2.1','2026-12-22','我的 Box 会在目标地区的可用成员中考虑寄养的宝可梦。主队和备选队分别列出需要从培育屋取回的成员。','My Box now considers Pokémon in Day Care when they belong to the target region. The main and alternative teams each show which Pokémon to collect.'),
+    entry('1.2.0','2026-12-21','选定首领和难度，就能用我的 Box 预演尚未解锁的挑战。自动匹配限定昼夜，预览推荐首发与胜率，可展开多人同速复核。','Choose a boss and tier to try a challenge in My Box before unlocking it in the game. Day or night restrictions are matched automatically. Preview your lead and win rate, and expand Speed tie details.'),
     entry('1.1.0','2026-12-21','选定首领和难度后，可从「我的 Box」生成推荐，查看胜率、出场顺序与招式调整。多人同速时会复核主队和备选的表现。','Pick a boss and tier to generate a My Box team. Review its win rate, lineup and suggested move changes. When several Pokémon tie for Speed, compare the main team with an alternative.'),
     entry('1.0.1','2026-12-18','按捕捉队伍展示已实测的最低异色图鉴要求。','Show the lowest tested shiny Pokédex requirement for each capture team.')
   ],
   'guide/bloc-boss':[
+    entry('1.1.2','2026-12-22','我的 Box 选队和复测都会纳入寄养成员。推荐队伍中如有需要从培育屋取回的宝可梦，会显示名字和 Box 编号。','My Box now includes Pokémon in Day Care when selecting and retesting teams. The recommendation lists the names and Box numbers of any Pokémon to collect.'),
+    entry('1.1.1','2026-12-21','我的 Box 只需选首领，自动匹配最近一次轮换和口味。对战横幅展示推荐首发，收益和出战顺序优先显示。','Just pick a boss in My Box. The guide matches the next rotation and flavor, previews your lead against the boss and shows rewards and party order first.'),
     entry('1.1.0','2026-12-21','选择方块首领后，可用「我的 Box」按现有练度配队，查看预计方块收益、出场顺序与招式建议。大众推荐仍可使用。','Select a Pokéblock boss and use My Box to build a team at current training levels. Review expected rewards, lineup and move suggestions, or keep using public teams.'),
     entry('1.0.0','2026-12-14','按方块首领查看 R0 和 R5 核心阵容。','Compare R0 and R5 core teams for each Pokéblock boss.')
   ],

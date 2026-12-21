@@ -200,7 +200,7 @@ export function createBlocSolver({workerFactory,events=globalThis.window}={}){
     input.box={format:'pc-box-1',mons:stock.members,autoSwitch:stock.autoSwitch,
       shinyDex:[...input.box.shinyDex]};
     input.target=scope.target;
-    input.context={unlocked:true};
+    input.context=context.simulation===true?{simulation:true}:{unlocked:true};
     const t0=performance.now(),profiles=[];
     for(const m of stock.members){
       if(scope.byKey.get(m.key))continue;

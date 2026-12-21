@@ -83,6 +83,17 @@ test('no access, no eligible member and no budget remain distinguishable',async 
   assert.deepEqual(r.pool.excluded,{DAYCARE:8,UNDERGROUND_BUSY:7});
 });
 
+test('Day Care pickup survives Pokéblock finalist verification without changing the saved roster',async t=>{
+  const s=setup(t),q=example();
+  q.box.mons=q.box.mons.slice(0,1);
+  q.box.mons[0].source='daycare';
+  const r=await s.start({...q,context:{simulation:true}}).result;
+  assert.equal(r.status,'complete');
+  assert.deepEqual(r.recommended.order,['12:0']);
+  assert.equal((await s.start(q).result).reason,'NO_LEGAL_TEAM');
+  assert.equal(q.box.mons[0].source,'daycare');
+});
+
 test('all ordered subsets of four, legal families and current forms only',()=>{
   function pool(mons){
     const q={...example(),box:pickBox({mons:mons.map(m=>({level:100,...m}))}),mode:'bloc'};

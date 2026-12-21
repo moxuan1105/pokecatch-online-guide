@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import blocData from '../../data/bloc-boss.json';
 import PokemonSlot from './PokemonSlot.vue';
 import BoxTeamPanel from './BoxTeamPanel.vue';
 import BlocBoxTarget from './BlocBoxTarget.vue';
 import BlocBoxResult from './BlocBoxResult.vue';
-import { blocCalendar } from '../utils/blocBoxRewards.mjs';
+import { blocCalendar, nextBlocDay } from '../utils/blocBoxRewards.mjs';
+import { useBoxClock } from '../utils/boxTeam/simulation.mjs';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
@@ -21,17 +22,18 @@ const tierKey = ref<PlanTierKey>('r5');
 const copiedKey = ref('');
 const failedKey = ref('');
 const source = ref<'public' | 'box'>('public');
-const date = ref('');
-const unlocked = ref(false);
-onMounted(() => {
-  date.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+const { date } = useBoxClock();
+const chosen = ref<number>();
+const boxBoss = computed({
+  get: () => chosen.value ?? blocCalendar(date.value).id,
+  set: (id: number) => { chosen.value = id; }
 });
-const day = computed(() => date.value && date.value.length === 10 ? blocCalendar(date.value) : null);
-const target = computed(() => day.value?.id === selectedBossId.value && unlocked.value ? day.value : null);
-const context = computed(() => unlocked.value ? { unlocked: true } : {});
+const target = computed(() => nextBlocDay(date.value, boxBoss.value));
+const context = { simulation: true };
 
 function selectBoss(id: number) {
   selectedBossId.value = id;
+  chosen.value = id;
 }
 
 const currentBoss = computed(
@@ -95,11 +97,8 @@ async function copyNames(key: string, label: string, ids: number[], names: strin
 <template>
   <div class="bb-wrap">
     <BoxTeamPanel v-model:source="source" mode="bloc" :target="target" :context="context" :night="false">
-      <template #settings="{ revision }">
-        <BlocBoxTarget
-          v-model:boss="selectedBossId" v-model:date="date" v-model:unlocked="unlocked"
-          :day="day" :revision="revision"
-        />
+      <template #settings>
+        <BlocBoxTarget v-model:boss="boxBoss" :day="target" />
       </template>
       <template #result="{ report }">
         <BlocBoxResult :report="report" />
