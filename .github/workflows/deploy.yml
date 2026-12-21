@@ -33,7 +33,9 @@ jobs:
           cache: npm
 
       - name: Include the latest verified daily raid archive
-        run: node scripts/update-daily-raids.mjs --load-archive
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/EEEEEEEEdison/pokecatch-online-guide.git data/daily-raids:refs/remotes/origin/data/daily-raids
+          node scripts/update-daily-raids.mjs --load-archive
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
