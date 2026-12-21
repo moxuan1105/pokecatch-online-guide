@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import chaptersData from '../../data/chapters.json';
-import pokedexFull from '../../data/pokedex-full.json';
-import { useDexProgress } from '../utils/dexProgress';
 import { getTypeTextColor } from '../utils/typeColor';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale, isMegaPokemon } from '../utils/i18n';
@@ -133,44 +131,6 @@ const regionMeta = ((chaptersData as { regionMeta?: Record<string, RegionMetaEnt
   RegionMetaEntry
 >;
 
-type DexEntry = {
-  id: number;
-  num: number;
-  cat?: string;
-  evoFrom?: { id: number } | null;
-};
-const dexEntries = ((pokedexFull as { list?: DexEntry[] }).list || []);
-const dexById = new Map(dexEntries.map(entry => [entry.id, entry]));
-function buildAvailableIds(id: number): number[] {
-  const ids: number[] = [];
-  const push = (value: number) => {
-    if (!ids.includes(value)) ids.push(value);
-  };
-  const entry = dexById.get(id);
-  push(id);
-  let cursor: DexEntry | undefined = entry;
-  if (entry?.cat === 'mega') {
-    push(entry.num);
-    cursor = dexById.get(entry.num);
-    if (cursor) push(cursor.id);
-  }
-  let guard = 0;
-  while (cursor?.evoFrom?.id != null && guard++ < 6) {
-    const prevId = cursor.evoFrom.id;
-    push(prevId);
-    cursor = dexById.get(prevId);
-  }
-  return ids;
-}
-const availableIdsById = new Map<number, number[]>();
-for (const entry of dexEntries) availableIdsById.set(entry.id, buildAvailableIds(entry.id));
-
-const caught = useDexProgress();
-function isCaughtAvailable(id: number) {
-  const ids = availableIdsById.get(id) || [id];
-  return ids.some(candidate => caught.value.has(candidate));
-}
-
 function monName(id: number) {
   return pokeName(id);
 }
@@ -206,7 +166,6 @@ function syncNarrow() {
 
 const allowHardMons = ref(false);
 const onlyEasyObtain = ref(false);
-const preferCaught = ref(false);
 const poolMode = computed<'easy' | 'full'>(() => (allowHardMons.value ? 'full' : 'easy'));
 
 const selectedStarters = ref<Record<string, number>>({});
@@ -254,7 +213,6 @@ onMounted(() => {
       }
       if (typeof parsed?.allowHardMons === 'boolean') allowHardMons.value = parsed.allowHardMons;
       if (typeof parsed?.onlyEasyObtain === 'boolean') onlyEasyObtain.value = parsed.onlyEasyObtain;
-      if (typeof parsed?.preferCaught === 'boolean') preferCaught.value = parsed.preferCaught;
     }
   } catch {
     // 忽略无存储权限环境
@@ -270,7 +228,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  [selectedStarters, selectedFossils, selectedSecondStarters, selectedSecondStarterMegas, allowHardMons, onlyEasyObtain, preferCaught],
+  [selectedStarters, selectedFossils, selectedSecondStarters, selectedSecondStarterMegas, allowHardMons, onlyEasyObtain],
   () => {
     try {
       localStorage.setItem(
@@ -281,8 +239,7 @@ watch(
           secondStarters: selectedSecondStarters.value,
           secondStarterMegas: selectedSecondStarterMegas.value,
           allowHardMons: allowHardMons.value,
-          onlyEasyObtain: onlyEasyObtain.value,
-          preferCaught: preferCaught.value
+          onlyEasyObtain: onlyEasyObtain.value
         })
       );
     } catch {
@@ -496,25 +453,13 @@ const leagueDefaultTeam = computed<TeamEntry | null>(() =>
   currentItem.value?.ch.isLeague ? currentItem.value?.br?.leagueDefaultTeam || null : null
 );
 
-function teamOwnedCount(tm: TeamEntry) {
-  return tm.ids.filter(id => isCaughtAvailable(id)).length;
-}
-function teamMissingNames(tm: TeamEntry) {
-  return tm.ids.filter(id => !isCaughtAvailable(id)).map(monName);
-}
-
 const allTeams = computed<TeamEntry[]>(() => {
   const raw = rawTeams.value;
-  const list = onlyEasyObtain.value ? raw.filter((t) => !t.hasSeasonOrWeather) : raw;
-  if (!preferCaught.value || !caught.value.size) return list;
-  return list
-    .map((tm, index) => ({ tm, index, owned: teamOwnedCount(tm) }))
-    .sort((a, b) => b.owned - a.owned || a.index - b.index)
-    .map(item => item.tm);
+  return onlyEasyObtain.value ? raw.filter((t) => !t.hasSeasonOrWeather) : raw;
 });
 
 watch(
-  [selectedChapterNo, currentBranchKey, onlyEasyObtain, preferCaught],
+  [selectedChapterNo, currentBranchKey, onlyEasyObtain],
   () => {
     if (leagueDefaultTeam.value) {
       activeTeamRank.value = 0;
@@ -548,15 +493,6 @@ const displayTeams = computed(() => {
 
 const activeRow = computed(() => displayTeams.value.find(row => row.tm === activeTeam.value));
 const alternatives = computed(() => displayTeams.value.filter(row => row.tm !== activeTeam.value));
-
-const activeCaughtCount = computed(() => (activeTeam.value ? teamOwnedCount(activeTeam.value) : 0));
-const activeMissingNames = computed(() => (activeTeam.value ? teamMissingNames(activeTeam.value) : []));
-const caughtHint = computed(() =>
-  t(
-    '按图鉴“已抓”标记统计，可进化得到的形态与超级进化的基础种也会计入。',
-    'Counts your Pokédex caught marks, including pre-evolutions and base species for Mega forms.'
-  )
-);
 
 function selectTeam(selKey: number) {
   activeTeamRank.value = selKey;
@@ -996,20 +932,12 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
                 : tf('单章方案 {n} 套', '{n} single-chapter teams', { n: rawTeams.length }) }}
             </span>
             <div v-if="rawTeams.length" class="scheme-filters">
-              <label class="ease-filter" :title="caughtHint">
-                <input v-model="preferCaught" type="checkbox" />
-                {{ t('优先已抓', 'Prefer caught') }}
-              </label>
               <label class="ease-filter">
                 <input v-model="onlyEasyObtain" type="checkbox" />
                 {{ t('仅无季节或天气限制', 'No season or weather restrictions') }}
               </label>
             </div>
           </div>
-          <span v-if="preferCaught && !caught.size && rawTeams.length" class="subtle caught-empty-hint">
-            {{ t('尚无已抓标记：点击队槽头像打开临时图鉴即可标记已抓，或到“图鉴”页勾选已抓宝可梦。', 'No caught marks yet: click a team slot portrait to mark caught in Quick Pokédex, or mark them on the Pokédex page.') }}
-          </span>
-
           <section v-if="activeRow" class="picked-team">
             <div class="scheme-head">
               <h3 ref="activeTeamHeading" tabindex="-1" aria-live="polite">
@@ -1027,12 +955,6 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
               <span v-if="firstBuddy">
                 {{ tf('首选伙伴：{name}', 'First buddy: {name}', { name: monName(firstBuddy) }) }}
                 <span class="subtle">{{ t('（♥ 表示伙伴顺位）', '(♥ marks buddy priority)') }}</span>
-              </span>
-              <span v-if="caught.size" class="caught-summary" :title="caughtHint">
-                {{ tf('已抓 {n}/{total}', 'Caught {n}/{total}', { n: activeCaughtCount, total: activeRow.tm.ids.length }) }}
-                <template v-if="preferCaught && activeMissingNames.length">
-                  · {{ tf('未抓：{names}', 'Missing: {names}', { names: activeMissingNames.join(isEn ? ', ' : '、') }) }}
-                </template>
               </span>
               <details v-if="restrictFullText(activeRow.tm)" :key="teamKey(activeRow.selKey)">
                 <summary>{{ t('查看获取条件', 'Acquisition details') }} · {{ restrictShortText(activeRow.tm) }}</summary>
@@ -1053,7 +975,6 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
                 :buddy-rank="activeBuddyPlan.ranks[idx]"
                 :buddy-tip="activeBuddyPlan.tips[idx]"
                 :show-buddy-skip="true"
-                :sub-text="preferCaught && caught.size ? (isCaughtAvailable(pid) ? t('✓ 已抓', '✓ Caught') : t('未抓', 'Uncaught')) : undefined"
                 variant="card"
               />
             </div>
@@ -1077,15 +998,6 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
                   <span v-if="restrictShortText(row.tm)" class="subtle" :title="restrictFullText(row.tm) || undefined">
                     {{ restrictShortText(row.tm) }}
                   </span>
-                  <span
-                    v-if="preferCaught && caught.size"
-                    class="subtle"
-                    :title="teamMissingNames(row.tm).length
-                      ? tf('未抓：{names}', 'Missing: {names}', { names: teamMissingNames(row.tm).join(isEn ? ', ' : '、') })
-                      : t('全部已抓', 'All caught')"
-                  >
-                    {{ tf('已抓 {n}/{total}', 'Caught {n}/{total}', { n: teamOwnedCount(row.tm), total: row.tm.ids.length }) }}
-                  </span>
                 </button>
                 <button type="button" class="pc-btn" @click="copyTeam(row.selKey, row.tm)">
                   {{ copiedKey === teamKey(row.selKey) ? t('已复制', 'Copied') : t('复制', 'Copy') }}
@@ -1095,7 +1007,7 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
               <TeamAvatarStrip
                 :ids="row.tm.ids"
                 :names="row.tm.ids.map(monName)"
-                :captions="row.tm.ids.map((id, i) => `Lv.${memberLevel(row.tm, i)}${preferCaught && caught.size && isCaughtAvailable(id) ? ' ✓' : ''}`)"
+                :captions="row.tm.ids.map((id, i) => `Lv.${memberLevel(row.tm, i)}`)"
                 :highlights="row.tm.ids.map((_, i) => row.tm.diff?.s?.[i] === 'new')"
                 :buddy-ranks="buddyPlanForTeam(row.tm).ranks"
                 :buddy-tips="buddyPlanForTeam(row.tm).tips"
@@ -1399,8 +1311,6 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
   margin-left: auto;
 }
 .scheme-filters .ease-filter { margin-left: 0; }
-.caught-empty-hint { display: block; margin: 0 0 6px; }
-.caught-summary { color: var(--pc-muted); font-weight: 600; }
 .ease-filter {
   display: inline-flex;
   align-items: center;
