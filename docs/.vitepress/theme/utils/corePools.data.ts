@@ -107,8 +107,9 @@ function indexElite(file: string, forms: Map<number, Form>, shiny: Record<string
 }
 
 export default {
-  watch: ['../../../guide/core-pokemon-pools.md', '../../data/legend-{challenges,elite-v1}.json',
-    '../../data/capture-union-v1.json', '../../data/capture-dex-101.json'],
+  watch: ['docs/guide/core-pokemon-pools.md', 'docs/.vitepress/data/legend-challenges.json',
+    'docs/.vitepress/data/legend-elite-v1.json', 'docs/.vitepress/data/capture-union-v1.json',
+    'docs/.vitepress/data/capture-dex-101.json'],
   load(files: string[]): CorePools {
     const file = files.find(f => f.endsWith('core-pokemon-pools.md'));
     const archive = files.find(f => f.endsWith('legend-elite-v1.json'))

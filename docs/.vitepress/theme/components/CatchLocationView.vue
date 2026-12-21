@@ -4,6 +4,7 @@ import pokedexFull from '../../data/pokedex-full.json';
 import chaptersData from '../../data/chapters.json';
 import { useLocale } from '../utils/i18n';
 import { pokemonSpriteUrl } from '../utils/sprite';
+import { openQuickDex } from '../utils/quickDex';
 
 const { isEn, t, tf, pokeName, typeName, regionName } = useLocale();
 
@@ -68,7 +69,7 @@ const phaseFilter = ref('any');
 const weatherFilter = ref('any');
 const onlyMatching = ref(false);
 const selectedId = ref(4);
-const familyShowAll = ref<Record<number, boolean>>({});
+const showAll = ref(false);
 const weatherKeys = [...new Set(dexList.flatMap((entry) =>
   (entry.encounterWindows || []).flatMap((window) => window.weather || [])
 ))].sort();
@@ -91,12 +92,6 @@ const matches = computed(() => {
     })
     .slice(0, 80);
 });
-
-watch(matches, (list) => {
-  if (list.length && !list.some((entry) => entry.id === selectedId.value)) {
-    selectedId.value = list[0].id;
-  }
-}, { immediate: true });
 
 const selected = computed(() => dexList.find((entry) => entry.id === selectedId.value) || matches.value[0] || null);
 const spriteUrl = (id: number) => pokemonSpriteUrl(id);
@@ -250,9 +245,7 @@ type FamilyMember = {
   condEn?: string;
 };
 
-const familyChain = computed<FamilyMember[]>(() => {
-  const current = selected.value;
-  if (!current) return [];
+function buildFamily(current: DexEntry): FamilyMember[] {
   const chain: FamilyMember[] = [];
   const seen = new Set<number>([current.id]);
 
@@ -287,52 +280,65 @@ const familyChain = computed<FamilyMember[]>(() => {
     }
   }
   return chain;
-});
+}
 
-type FamilyView = FamilyMember & {
-  candidates: WindowGroup[];
-  habitats: string[];
-  matchCount: number;
+const familyChain = computed<FamilyMember[]>(() => selected.value ? buildFamily(selected.value) : []);
+
+type LeftItem = {
+  entry: DexEntry;
+  role?: FamilyMember['role'];
+  cond?: string;
+  condEn?: string;
 };
 
-const familyViews = computed<FamilyView[]>(() => familyChain.value.map((member) => {
-  const candidates = candidatesFor(member.entry);
-  return {
-    ...member,
-    candidates,
-    habitats: habitatsFor(member.entry),
-    matchCount: candidates.filter(matchesCondition).length
-  };
-}));
+const leftItems = computed<LeftItem[]>(() => {
+  const q = query.value.trim().toLowerCase();
+  if (!q) {
+    return familyChain.value.map((member) => ({
+      entry: member.entry, role: member.role, cond: member.cond, condEn: member.condEn
+    }));
+  }
+  const seen = new Set<number>();
+  const items: LeftItem[] = [];
+  for (const mon of matches.value) {
+    for (const member of buildFamily(mon)) {
+      if (seen.has(member.entry.id)) continue;
+      seen.add(member.entry.id);
+      items.push({ entry: member.entry, role: member.role, cond: member.cond, condEn: member.condEn });
+      if (items.length >= 80) break;
+    }
+    if (items.length >= 80) break;
+  }
+  return items;
+});
 
-const totalFamilyMatchCount = computed(() =>
-  familyViews.value.reduce((sum, view) => sum + view.matchCount, 0)
-);
+watch(leftItems, (list) => {
+  if (list.length && !list.some((item) => item.entry.id === selectedId.value)) {
+    selectedId.value = list[0].entry.id;
+  }
+}, { immediate: true });
 
-function familyRoleText(role: FamilyMember['role']) {
+const candidates = computed(() => candidatesFor(selected.value));
+const habitatsExpanded = computed(() => selected.value ? habitatsFor(selected.value) : []);
+const matchCount = computed(() => candidates.value.filter(matchesCondition).length);
+const candidateListLength = computed(() => onlyMatching.value ? matchCount.value : candidates.value.length);
+const visibleCandidates = computed(() => {
+  const list = onlyMatching.value ? candidates.value.filter(matchesCondition) : candidates.value;
+  return showAll.value ? list : list.slice(0, 8);
+});
+
+function familyRoleText(role?: FamilyMember['role']) {
+  if (!role) return '';
   if (role === 'current') return t('当前选择', 'Selected');
   return role === 'pre' ? t('进化前', 'Pre-evolution') : t('进化后', 'Evolution');
 }
 
-function familyCondText(member: FamilyMember) {
+function familyCondText(member: Pick<FamilyMember, 'role' | 'cond' | 'condEn'>) {
   const cond = isEn.value ? member.condEn || member.cond : member.cond || member.condEn;
   if (!cond) return '';
   return member.role === 'pre'
     ? t(`进化至下一阶段：${cond}`, `Evolves to next stage: ${cond}`)
     : t(`由上一阶段进化：${cond}`, `Evolves from previous stage: ${cond}`);
-}
-
-function familyListLength(view: FamilyView) {
-  return onlyMatching.value ? view.matchCount : view.candidates.length;
-}
-
-function visibleFamilyCandidates(view: FamilyView) {
-  const list = onlyMatching.value ? view.candidates.filter(matchesCondition) : view.candidates;
-  return familyShowAll.value[view.entry.id] ? list : list.slice(0, 4);
-}
-
-function toggleFamilyShowAll(id: number) {
-  familyShowAll.value = { ...familyShowAll.value, [id]: !familyShowAll.value[id] };
 }
 </script>
 
@@ -374,26 +380,51 @@ function toggleFamilyShowAll(id: number) {
     </div>
 
     <div class="catch-layout">
-      <div class="catch-list" role="list" :aria-label="t('宝可梦列表', 'Pokémon list')">
-        <button
-          v-for="entry in matches"
-          :key="entry.id"
-          type="button"
-          role="listitem"
-          class="catch-mon"
-          :class="{ active: selectedId === entry.id }"
-          :aria-pressed="selectedId === entry.id"
-          @click="selectedId = entry.id; familyShowAll = {}"
-        >
-          <img :src="spriteUrl(entry.id)" :alt="pokeName(entry.id)" width="40" height="40" loading="lazy" />
-          <span class="catch-mon-name">{{ pokeName(entry.id) }}</span>
-          <small>#{{ entry.num }}</small>
-        </button>
-        <span v-if="!matches.length" class="catch-empty">{{ t('没有匹配的宝可梦。', 'No matching Pokémon.') }}</span>
+      <div class="catch-side">
+        <div class="catch-side-title">
+          {{ t('进化链形态', 'Evolution chain forms') }}
+          <span class="subtle">{{ tf('共 {n} 个', '{n} forms', { n: leftItems.length }) }}</span>
+        </div>
+        <div class="catch-list" role="list" :aria-label="t('进化链形态列表', 'Evolution chain forms')">
+          <button
+            v-for="item in leftItems"
+            :key="item.entry.id"
+            type="button"
+            role="listitem"
+            class="catch-mon"
+            :class="{ active: selectedId === item.entry.id }"
+            :aria-pressed="selectedId === item.entry.id"
+            :title="familyCondText(item)"
+            @click="selectedId = item.entry.id; showAll = false"
+          >
+            <img
+              :src="spriteUrl(item.entry.id)"
+              :alt="pokeName(item.entry.id, item.entry.nameZh)"
+              width="40"
+              height="40"
+              loading="lazy"
+            />
+            <span class="catch-mon-name">{{ pokeName(item.entry.id, item.entry.nameZh) }}</span>
+            <span class="catch-mon-meta">
+              <small>#{{ item.entry.num }}</small>
+              <small v-if="familyRoleText(item.role)" class="catch-mon-role">{{ familyRoleText(item.role) }}</small>
+            </span>
+          </button>
+          <span v-if="!leftItems.length" class="catch-empty">{{ t('没有匹配的进化链。', 'No matching evolution chains.') }}</span>
+        </div>
       </div>
 
       <section v-if="selected" class="catch-detail">
-        <header class="catch-head">
+        <header
+          class="catch-head"
+          role="button"
+          tabindex="0"
+          :aria-label="tf('查看{name}图鉴详情', 'Open Pokédex details for {name}', { name: pokeName(selected.id) })"
+          :title="t('点击查看图鉴详情', 'Click to open Pokédex details')"
+          @click="openQuickDex(selected.id)"
+          @keydown.enter.prevent="openQuickDex(selected.id)"
+          @keydown.space.prevent="openQuickDex(selected.id)"
+        >
           <img :src="spriteUrl(selected.id)" :alt="pokeName(selected.id)" width="72" height="72" />
           <div class="catch-head-copy">
             <h2>{{ pokeName(selected.id) }}</h2>
@@ -408,87 +439,53 @@ function toggleFamilyShowAll(id: number) {
             <span class="catch-rate">
               {{ tf('野外捕获率 {rate}%', 'Wild catch rate {rate}%', { rate: selected.catchPct ?? 0 }) }}
             </span>
+            <span class="catch-head-hint">{{ t('点击查看图鉴详情 →', 'Open Pokédex details →') }}</span>
           </div>
         </header>
 
         <h3>
-          {{ t('进化链位置推荐（含进化前 / 后）', 'Evolution chain locations (pre / post evolution)') }}
-          <span class="subtle">{{ tf('共 {n} 个形态', '{n} forms', { n: familyViews.length }) }}</span>
+          {{ t('推荐捕捉位置', 'Recommended catch locations') }}
           <span v-if="hasCondition" class="subtle">
-            {{ tf('符合当前条件 {n} 处', '{n} match current conditions', { n: totalFamilyMatchCount }) }}
+            {{ tf('符合当前条件 {n} 处', '{n} match current conditions', { n: matchCount }) }}
           </span>
         </h3>
-        <div v-if="familyViews.length" class="catch-family">
-          <article
-            v-for="view in familyViews"
-            :key="view.entry.id"
-            class="catch-family-card"
-            :class="{ current: view.role === 'current' }"
-          >
-            <header class="catch-family-head">
-              <img
-                :src="spriteUrl(view.entry.id)"
-                :alt="pokeName(view.entry.id, view.entry.nameZh)"
-                width="48"
-                height="48"
-                loading="lazy"
-              />
-              <div class="catch-family-copy">
-                <div class="catch-family-name">
-                  <strong>{{ pokeName(view.entry.id, view.entry.nameZh) }}</strong>
-                  <span class="pc-badge">{{ familyRoleText(view.role) }}</span>
-                  <span class="pc-badge">#{{ view.entry.num }}</span>
-                </div>
-                <div v-if="familyCondText(view)" class="catch-family-cond">{{ familyCondText(view) }}</div>
-              </div>
-            </header>
-
-            <h4>
-              {{ t('推荐捕捉位置', 'Recommended catch locations') }}
-              <span v-if="hasCondition" class="subtle">
-                {{ tf('符合当前条件 {n} 处', '{n} match current conditions', { n: view.matchCount }) }}
+        <ol v-if="candidates.length" class="catch-locations">
+          <li v-for="(window, index) in visibleCandidates" :key="window.key" class="catch-location">
+            <div class="catch-location-head">
+              <strong>{{ chapterLabel(window.chapter) }}</strong>
+              <span class="pc-badge">{{ sourceText(window) }}</span>
+              <span v-if="hasCondition && matchesCondition(window)" class="pc-badge pc-badge-ok">
+                {{ t('符合当前条件', 'Matches now') }}
               </span>
-            </h4>
-            <ol v-if="view.candidates.length" class="catch-locations">
-              <li v-for="(window, index) in visibleFamilyCandidates(view)" :key="window.key" class="catch-location">
-                <div class="catch-location-head">
-                  <strong>{{ chapterLabel(window.chapter) }}</strong>
-                  <span class="pc-badge">{{ sourceText(window) }}</span>
-                  <span v-if="hasCondition && matchesCondition(window)" class="pc-badge pc-badge-ok">
-                    {{ t('符合当前条件', 'Matches now') }}
-                  </span>
-                  <span v-else-if="index === 0 && !hasCondition" class="pc-badge pc-badge-ok">{{ t('最推荐', 'Best') }}</span>
-                </div>
-                <div class="catch-location-place">{{ windowLocation(window, view.entry) }}</div>
-                <div class="catch-conditions">
-                  <span v-if="window.method === 'evolved'">{{ t('需由进化型在野外出现', 'Wild evolved form') }}</span>
-                  <span v-if="phaseText(window)">{{ phaseText(window) }}</span>
-                  <span v-if="weatherText(window)">{{ weatherText(window) }}</span>
-                  <span v-if="rotationText(window)">{{ rotationText(window) }}</span>
-                  <span v-if="requireText(window)">{{ requireText(window) }}</span>
-                </div>
-              </li>
-            </ol>
-            <p v-else class="catch-empty">
-              {{ t('没有可刷出的野外记录，可参考下方图鉴来源。', 'No wild encounter records. See the Pokédex sources below.') }}
-            </p>
-            <button
-              v-if="familyListLength(view) > 4"
-              type="button"
-              class="pc-btn"
-              @click="toggleFamilyShowAll(view.entry.id)"
-            >
-              {{ familyShowAll[view.entry.id] ? t('收起位置', 'Show fewer') : tf('展开其余 {n} 处', 'Show {n} more', { n: familyListLength(view) - 4 }) }}
-            </button>
+              <span v-else-if="index === 0 && !hasCondition" class="pc-badge pc-badge-ok">{{ t('最推荐', 'Best') }}</span>
+            </div>
+            <div class="catch-location-place">{{ windowLocation(window) }}</div>
+            <div class="catch-conditions">
+              <span v-if="window.method === 'evolved'">{{ t('需由进化型在野外出现', 'Wild evolved form') }}</span>
+              <span v-if="phaseText(window)">{{ phaseText(window) }}</span>
+              <span v-if="weatherText(window)">{{ weatherText(window) }}</span>
+              <span v-if="rotationText(window)">{{ rotationText(window) }}</span>
+              <span v-if="requireText(window)">{{ requireText(window) }}</span>
+            </div>
+          </li>
+        </ol>
+        <p v-else class="catch-empty">
+          {{ t('没有可刷出的野外记录，可参考下方图鉴来源。', 'No wild encounter records. See the Pokédex sources below.') }}
+        </p>
+        <button
+          v-if="candidateListLength > 8"
+          type="button"
+          class="pc-btn"
+          @click="showAll = !showAll"
+        >
+          {{ showAll ? t('收起位置', 'Show fewer') : tf('展开其余 {n} 处', 'Show {n} more', { n: candidateListLength - 8 }) }}
+        </button>
 
-            <h4>{{ t('图鉴来源（章节号已展开）', 'Pokédex sources (chapter labels expanded)') }}</h4>
-            <ul class="catch-habitats">
-              <li v-for="(habitat, index) in view.habitats" :key="`${habitat}-${index}`">{{ habitat }}</li>
-            </ul>
-            <p v-if="!view.habitats.length" class="catch-empty">{{ t('暂无图鉴来源记录。', 'No Pokédex sources recorded.') }}</p>
-          </article>
-        </div>
-        <p v-else class="catch-empty">{{ t('暂无进化链记录。', 'No evolution chain records.') }}</p>
+        <h3>{{ t('图鉴来源（章节号已展开）', 'Pokédex sources (chapter labels expanded)') }}</h3>
+        <ul class="catch-habitats">
+          <li v-for="(habitat, index) in habitatsExpanded" :key="`${habitat}-${index}`">{{ habitat }}</li>
+        </ul>
+        <p v-if="!habitatsExpanded.length" class="catch-empty">{{ t('暂无图鉴来源记录。', 'No Pokédex sources recorded.') }}</p>
       </section>
     </div>
   </div>
@@ -510,9 +507,14 @@ function toggleFamilyShowAll(id: number) {
   color: var(--vp-c-text-1); font-size: var(--pc-fs-sm); text-decoration: none;
 }
 .catch-weather-link:hover { border-color: var(--accent); color: var(--accent); }
-.catch-detail h3 .subtle,
-.catch-detail h4 .subtle { margin-left: 8px; font-weight: 500; }
+.catch-detail h3 .subtle { margin-left: 8px; font-weight: 500; }
 .catch-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.catch-side { min-width: 0; }
+.catch-side-title {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline;
+  margin-bottom: 6px; font-weight: 700;
+}
+.catch-side-title .subtle { font-weight: 500; }
 .catch-list {
   display: flex; flex-direction: column; gap: 4px;
   max-height: 620px; overflow-y: auto; padding: 6px;
@@ -527,28 +529,24 @@ function toggleFamilyShowAll(id: number) {
 .catch-mon.active { border-color: var(--accent); background: var(--tint); font-weight: 700; }
 .catch-mon img { flex: none; image-rendering: pixelated; }
 .catch-mon-name { flex: 1 1 auto; min-width: 0; }
+.catch-mon-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .catch-mon small { color: var(--pc-muted); }
+.catch-mon-role { color: var(--accent); }
 .catch-detail { min-width: 0; padding: 16px; border: 1px solid var(--pc-border); border-radius: 8px; background: var(--pc-surface); }
-.catch-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.catch-head {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  border-radius: 8px; cursor: pointer; transition: background 0.15s ease;
+}
+.catch-head:hover,
+.catch-head:focus-visible { background: var(--vp-c-bg-soft); outline: none; }
+.catch-head:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .catch-head img { image-rendering: pixelated; }
 .catch-head-copy { min-width: 0; }
 .catch-head h2 { margin: 0 0 4px; font-size: var(--pc-fs-md); }
 .catch-types { display: flex; flex-wrap: wrap; gap: 4px; }
 .catch-rate { display: block; margin-top: 4px; color: var(--pc-muted); font-size: var(--pc-fs-sm); }
+.catch-head-hint { display: inline-block; margin-top: 4px; color: var(--accent); font-size: var(--pc-fs-sm); }
 .catch-detail h3 { margin: 18px 0 8px; font-size: var(--pc-fs-md); }
-.catch-family { display: grid; gap: 10px; }
-.catch-family-card {
-  padding: 10px 12px; border: 1px solid var(--pc-border); border-radius: 8px;
-  background: var(--vp-c-bg);
-}
-.catch-family-card.current { border-color: var(--accent); background: var(--tint); }
-.catch-family-head { display: flex; align-items: center; gap: 10px; }
-.catch-family-head img { flex: none; image-rendering: pixelated; }
-.catch-family-copy { min-width: 0; }
-.catch-family-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.catch-family-cond { margin-top: 3px; color: var(--pc-muted); font-size: var(--pc-fs-sm); }
-.catch-detail h4 { margin: 12px 0 6px; font-size: var(--pc-fs-sm); }
-.catch-family-card .catch-location { background: var(--vp-c-bg-soft); }
 .catch-locations { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: location; }
 .catch-location {
   position: relative; padding: 10px 12px 10px 44px;
