@@ -4,6 +4,7 @@ import { useRoute, withBase } from 'vitepress';
 import pokedexFull from '../../data/pokedex-full.json';
 import growth from '../../data/growth-route.json';
 import challengesData from '../../data/legend-challenges.json';
+import chaptersData from '../../data/chapters.json';
 import metaData from '../../data/meta.json';
 import { getTypeTextColor } from '../utils/typeColor';
 import { backQuickDex, closeQuickDex, openQuickDex, quickDexHistory, quickDexId } from '../utils/quickDex';
@@ -113,6 +114,19 @@ const monFlavor = (p: DexEntry) => (isEn.value ? p.flavorEn || p.flavorZh : p.fl
 const monFormNote = (p: DexEntry) => (isEn.value ? p.formNoteEn ?? p.formNote : p.formNote);
 const monHabitats = (p: DexEntry) => (isEn.value ? (p.habitatsEn?.length ? p.habitatsEn : p.habitats) : p.habitats);
 
+type ChapterInfo = { chapterNo: number; region: string; nameZh: string; nameEn?: string };
+const chapterMap = new Map<number, ChapterInfo>();
+for (const ch of (chaptersData as { chapters?: ChapterInfo[] }).chapters || []) chapterMap.set(ch.chapterNo, ch);
+
+function expandHabitat(habitat: string) {
+  const match = /^Ch\.(\d+)\s+(.*)$/.exec(habitat);
+  if (!match) return habitat;
+  const ch = chapterMap.get(Number(match[1]));
+  if (!ch) return habitat;
+  const name = isEn.value ? ch.nameEn || ch.nameZh : ch.nameZh;
+  return `${regionName(ch.region)} · Ch.${ch.chapterNo} ${name} · ${match[2]}`;
+}
+
 const allList = (pokedexFull as { list: DexEntry[] }).list || [];
 const byIdMap = new Map<number, DexEntry>(allList.map((p) => [p.id, p]));
 const challengeBossIdSet = new Set<number>(
@@ -176,9 +190,10 @@ const habitatGroups = computed(() => {
   const groups = new Map<HabitatRegion, Set<string>>();
   for (const habitat of sources.flatMap(monHabitats)) {
     const region = habitatRegion(habitat);
+    const label = expandHabitat(habitat);
     const habitats = groups.get(region);
-    if (habitats) habitats.add(habitat);
-    else groups.set(region, new Set([habitat]));
+    if (habitats) habitats.add(label);
+    else groups.set(region, new Set([label]));
   }
   return HABITAT_REGION_ORDER.flatMap((region) => {
     const habitats = groups.get(region);
