@@ -93,7 +93,11 @@ export default defineConfig({
           },
           {
             text: '实用工具',
-            items: [{ text: '我的 Box', link: '/tools/box' }, { text: '胜率模拟', link: '/tools/win-rate' }]
+            items: [
+              { text: '我的 Box', link: '/tools/box' },
+              { text: '胜率模拟', link: '/tools/win-rate' },
+              { text: '抓宠推荐位置', link: '/tools/catch-locations' }
+            ]
           },
           {
             text: '数据资料',
@@ -172,7 +176,11 @@ export default defineConfig({
           },
           {
             text: 'Tools',
-            items: [{ text: 'My Box', link: '/en/tools/box' }, { text: 'Win Rate Simulator', link: '/en/tools/win-rate' }]
+            items: [
+              { text: 'My Box', link: '/en/tools/box' },
+              { text: 'Win Rate Simulator', link: '/en/tools/win-rate' },
+              { text: 'Catch Locations', link: '/en/tools/catch-locations' }
+            ]
           },
           {
             text: 'Reference',
