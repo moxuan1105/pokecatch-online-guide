@@ -34,7 +34,7 @@ jobs:
 
       - name: Include the latest verified daily raid archive
         run: |
-          git fetch --no-tags --depth=1 https://github.com/EEEEEEEEdison/pokecatch-online-guide.git data/daily-raids:refs/remotes/origin/data/daily-raids
+          git fetch --no-tags --depth=1 "https://github.com/${{ github.repository }}.git" data/daily-raids:refs/remotes/origin/data/daily-raids
           node scripts/update-daily-raids.mjs --load-archive
 
       - name: Setup Pages
