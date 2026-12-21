@@ -127,6 +127,21 @@ function expandHabitat(habitat: string) {
   return `${regionName(ch.region)} · Ch.${ch.chapterNo} ${name} · ${match[2]}`;
 }
 
+function expandMegaSource(source: string) {
+  const match = /^Ch\.(\d+)\s+(.*)$/.exec(source);
+  if (!match) return source;
+  const ch = chapterMap.get(Number(match[1]));
+  if (!ch) return source;
+  const regionLabel = regionName(ch.region);
+  const name = isEn.value ? ch.nameEn || ch.nameZh : ch.nameZh;
+  let rest = match[2].trim();
+  if (rest.startsWith(regionLabel)) {
+    const after = rest.slice(regionLabel.length);
+    if (/^\s*·\s*/.test(after)) rest = after.replace(/^\s*·\s*/, '');
+  }
+  return `${regionLabel} · Ch.${ch.chapterNo} ${name}${rest ? ` · ${rest}` : ''}`;
+}
+
 const allList = (pokedexFull as { list: DexEntry[] }).list || [];
 const byIdMap = new Map<number, DexEntry>(allList.map((p) => [p.id, p]));
 const challengeBossIdSet = new Set<number>(
@@ -629,7 +644,7 @@ onUnmounted(() => {
               </div>
               <div v-if="!selectedMon.megaInfo.raid" class="qd-text"><strong>{{ isEn ? selectedMon.megaInfo.stoneEn : selectedMon.megaInfo.stoneZh }}</strong></div>
               <ul>
-                <li v-for="source in (isEn ? selectedMon.megaInfo.sourcesEn : selectedMon.megaInfo.sourcesZh)" :key="source">{{ source }}</li>
+                <li v-for="source in (isEn ? selectedMon.megaInfo.sourcesEn : selectedMon.megaInfo.sourcesZh)" :key="source">{{ expandMegaSource(source) }}</li>
               </ul>
             </div>
 
