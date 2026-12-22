@@ -117,6 +117,7 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('1.6.0','2026-12-22','我的 Box 开三坑或四坑时，选好首屏洞窟即可生成全天排程。先比较不重复用人的队伍组合，再按必定出现的洞窟分波。派齐本波，等全部结束并领完，再按洞名派下一波。保留总收益和省操作两种方案。','With three or four bays, select the opening caves in My Box to plan the day. The planner compares teams with no shared members and schedules only guaranteed caves. Send each wave together, collect all its teams, then match the next wave by cave name. Choose higher yield or fewer visits.'),
     entry('1.5.2','2026-12-22','带单趟队伍去模拟时，可分别修改两项口味加成的百分比，保留其他属性的原始精度。','Simulate a dispatch to adjust two taste bonuses independently by percentage. Untouched stats retain full precision.'),
     entry('1.5.1','2026-12-22','所选派遣直接载入完整的模拟界面。沿用洞窟和起始层，调整成员、图鉴加成或招式后再比较。','Open the selected trip in the full simulator. Keep the cavern and starting floor while comparing members, Dex bonuses or moves.'),
     entry('1.5.0','2026-12-22','从大众推荐或我的 Box 选择一趟派遣，带上洞窟、起始层和队伍去模拟，比较调整后的通过层数。','Choose a single trip from a public or My Box plan. Take its cavern, starting floor and team to the simulator to compare how far each lineup gets.'),
