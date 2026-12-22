@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { nodeSolver, example } from './box-bloc-example.mjs';
-import { blocCalendar, nextBlocDay, lootTable, rewards } from '../docs/.vitepress/theme/utils/blocBoxRewards.mjs';
+import { lootTable, rewards } from '../docs/.vitepress/theme/utils/blocBoxRewards.mjs';
 import { requestContext, orderedTeam } from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import { simulateBatch } from '../docs/.vitepress/theme/utils/winRate.mjs';
 
@@ -43,24 +43,39 @@ async function solve(q) {
   return result;
 }
 
-test('boss selection automatically uses today or the next matching Paris rotation', async () => {
-  for (const [date, boss, name] of [['2026-12-20', 317, '周末全色'], ['2026-12-22', 214, '酸']]) {
-    const day = blocCalendar(date);
-    assert.equal(day.id, boss);
-    const html = await render(Target, { day, boss });
-    assert.ok(html.includes(name));
-    assert.deepEqual(nextBlocDay(date, boss), day);
-    assert.doesNotMatch(html, /<input|class="notice mismatch"/);
+test('both languages offer the public boss cards and six manual flavors without a calendar', async () => {
+  for(const lang of ['zh-CN','en-US']){
+    const empty=await render(Target,{flavor:''},lang);
+    assert.equal(empty.match(/class="bb-boss-btn"/g).length,16);
+    assert.equal(empty.match(/type="radio"/g).length,6);
+    assert.doesNotMatch(empty,/aria-pressed="true"|<select| checked|type="date"/);
+    const picked=await render(Target,{boss:450,flavor:'all'},lang);
+    assert.equal(picked.match(/aria-pressed="true"/g).length,1);
+    assert.match(picked,/value="all" checked|checked[^>]*value="all"/);
+    assert.ok(picked.includes(lang==='en-US'?'Weekend mix':'周末全色'));
   }
-  const date = '2026-12-26', day = blocCalendar(date);
-  assert.equal(day.id, 463);
-  const next = nextBlocDay(date, 317);
-  const html = await render(Target, { day:next, boss:317 }, 'en-US');
-  assert.equal(next.id,317);
-  assert.equal(next.date,'2027-01-13');
-  assert.ok(html.includes(next.date));
-  assert.equal(html.match(/<select/g).length,1);
-  assert.doesNotMatch(html, /<input|class="notice mismatch"/);
+});
+
+test('manual boss and flavor reach the solver and changing flavor invalidates its result',async()=>{
+  const input={...example('2026-12-20'),context:{simulation:true}};
+  const manual=(flavor,id=450)=>({...input,target:{id,flavor}});
+  for(const flavor of ['atk','def','spa','spd','spe','all']){
+    const report=await solve(manual(flavor));
+    assert.deepEqual(report.target,{id:450,flavor});
+    assert.equal(report.final.cached,false);
+    const selected=report.recommended.selected;
+    if(flavor==='all'){
+      for(const value of Object.values(selected.colors))assert.ok(Math.abs(value-selected.blocks/5)<1e-8);
+    }else assert.equal(selected.colors[flavor],selected.blocks);
+    const html=await render(Result,{report});
+    assert.doesNotMatch(html,/undefined|\d{4}-\d{2}-\d{2}/);
+    assert.equal(html.includes('五种起始颜色'),flavor==='all');
+  }
+  assert.equal((await solve(manual('all'))).final.cached,true);
+  assert.equal((await solve(manual('all',143))).final.cached,false);
+  for(const q of [manual(''),manual('all',0),{...manual('atk'),context:{unlocked:true}},
+    {...input,target:{id:450,flavor:'spe',date:'2026-02-30'}}])
+    assert.equal((await solver.start(q).result).reason,'INVALID_TARGET');
 });
 
 test('render both real reward distributions and ordered teams in both languages', async () => {

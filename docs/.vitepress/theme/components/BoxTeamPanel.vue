@@ -1,9 +1,12 @@
 <script setup>
-import {computed,ref,useId} from 'vue';
+import {computed,onMounted,ref,useId,watch} from 'vue';
+import {readSetting,saveSetting,rememberFields,storageWarning} from '../utils/boxTeam/session';
 import {withBase} from 'vitepress';
 import {useLocale} from '../utils/i18n';
 import {useBox} from '../utils/useBox';
 import {useBoxRecommendations} from '../utils/boxTeam/useBoxRecommendations';
+import TeamSimulationLink from './TeamSimulationLink.vue';
+import {boxSimulation} from '../utils/boxTeam/simulationLink.mjs';
 import BoxTieNotice from './BoxTieNotice.vue';
 import BoxTeamArena from './BoxTeamArena.vue';
 import BoxDayCareNotice from './BoxDayCareNotice.vue';
@@ -12,6 +15,7 @@ const props=defineProps({
   source:{type:String,default:'public'},
   mode:{type:String,required:true},
   target:Object,
+  previewTarget:Object,
   dispatchPlan:String,
   context:{type:Object,default:()=>({})},
   night:{type:Boolean,default:undefined}
@@ -19,8 +23,15 @@ const props=defineProps({
 const emit=defineEmits(['update:source']);
 const {t,localePath}=useLocale();
 const {box,error,revision}=useBox();
+const memoryOnly=storageWarning();
 const boxPath=computed(()=>withBase(localePath('/tools/box')));
 const quality=ref('quick'),group=useId();
+rememberFields(props.mode,{quality});
+const sourceKey=props.mode+'/source';
+onMounted(()=>{
+  if(box.value&&readSetting(sourceKey)==='box')emit('update:source','box');
+});
+watch(()=>props.source,value=>saveSetting(sourceKey,value));
 const levels=[
   ['quick','快速','Quick',100],
   ['standard','标准','Standard',1000],
@@ -30,13 +41,14 @@ const request=computed(()=>props.source==='box'&&box.value?{
   mode:props.mode,target:props.target,context:props.context,night:props.night,
   box:box.value,revision:revision.value,quality:quality.value
 }:null);
-const {report,progress,generate,cancel}=useBoxRecommendations(request);
+const {report,progress,restored,generate,cancel}=useBoxRecommendations(request);
 const hasResult=computed(()=>['complete','partial'].includes(report.value?.status));
-const mainOrder=computed(()=>{
-  if(props.mode==='bloc')return report.value.recommended.order;
-  if(props.mode==='candy')return report.value.recommendation.order;
-  if(props.mode==='elite')return report.value.plans[0].order;
+const mainPlan=computed(()=>{
+  if(props.mode==='bloc')return report.value.recommended;
+  if(props.mode==='candy')return report.value.recommendation;
+  if(props.mode==='elite')return report.value.plans[0];
 });
+const simulation=computed(()=>mainPlan.value&&boxSimulation(request.value,mainPlan.value));
 const phases={
   loading:['正在加载计算模块','Loading solver'],starting:['正在读取队伍条件','Checking requirements'],
   profile:['分析库存','Evaluating members'],scout:['初筛队伍','Screening teams'],
@@ -112,19 +124,23 @@ const notice=computed(()=>{
           {{ t('我的 Box','My Box') }}
         </button>
       </div>
-      <div v-if="source==='box' && box" class="inventory">
-        <span>{{ t('已导入 '+box.mons.length+' 只',box.mons.length+' Pokémon imported') }}</span>
-        <a :href="boxPath">{{ t('管理 Box','Manage Box') }} →</a>
+      <div v-if="source==='box'" class="inventory">
+        <slot name="target-link" />
+        <strong v-if="box" role="status">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="7.5"/><path d="m5 9 3 3 5-6"/></svg>
+          {{ t('已导入 '+box.mons.length+' 只',box.mons.length+' Pokémon imported') }}
+        </strong>
+        <a v-if="box" :href="boxPath">{{ t('管理 Box','Manage Box') }} →</a>
       </div>
     </div>
     <div v-if="source==='box'" class="workspace">
       <div v-if="error" role="alert" class="message">{{ error }}</div>
       <div v-if="!box" class="privacy">
-        {{ t('导入后即可在本机模拟配队。','Import your Box to simulate teams on this device.') }}
+        <strong>{{ t('尚未导入 Box','No Box imported') }}</strong>
         <a :href="boxPath">{{ t('导入 Box','Import Box') }} →</a>
       </div>
       <template v-if="box">
-        <BoxTeamArena :mode="mode" :target="target" :night="night" :box="box" :dispatch-plan="dispatchPlan"
+        <BoxTeamArena :mode="mode" :target="target ?? previewTarget" :night="night" :box="box" :dispatch-plan="dispatchPlan"
           :report="hasResult ? report : null" />
         <div class="setup">
           <slot name="settings" :box="box" :revision="revision" />
@@ -138,7 +154,7 @@ const notice=computed(()=>{
             </div>
             <button type="button" class="run" :disabled="!progress&&!target" @click="progress?cancel():generate()">
               <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path :d="progress?'M4 4h12v12H4z':'M5 2l13 8-13 8z'"/></svg>
-              {{ progress?t('取消计算','Cancel'):t('生成推荐','Generate teams') }}
+              {{ progress?t('取消计算','Cancel'):hasResult?t('重新计算','Recalculate'):t('生成推荐','Generate teams') }}
             </button>
           </div>
           <div v-if="progress" class="progress">
@@ -155,8 +171,11 @@ const notice=computed(()=>{
           <div v-if="notice" class="message" role="status">{{ notice }}</div>
         </div>
         <div v-if="hasResult" class="output">
+          <div v-if="memoryOnly" class="message" role="status">{{ t('浏览器未能保存方案或设置，关闭后可能需要重算。','Could not save this plan or settings. You may need to recalculate after closing the page.') }}</div>
+          <div v-else-if="restored" class="restored" role="status">{{ t('已恢复上次方案','Previous result restored') }}</div>
           <BoxTieNotice v-if="report.tieImpact" :impact="report.tieImpact" :box="box" />
-          <BoxDayCareNotice v-if="mainOrder" :box="box" :order="mainOrder" />
+          <BoxDayCareNotice v-if="mainPlan" :box="box" :order="mainPlan.order" />
+          <TeamSimulationLink v-if="simulation" :request="simulation" class="simulate-plan" />
           <slot name="result" :report="report" :box="box" :revision="revision" />
         </div>
       </template>
@@ -190,12 +209,17 @@ const notice=computed(()=>{
 .source button[aria-pressed=true] svg,.run svg {color:#ffda79}
 .source button[aria-pressed=false]:hover,.quality label:hover {background:var(--wash);color:var(--tone);border-color:var(--tone)}
 .inventory {color:var(--vp-c-text-2);font-size:13px;gap:12px}
+.inventory strong {display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;background:#ddf5ec;color:#075c43;font-size:14px;font-weight:750}
+.dark .inventory strong {color:#99eccf;background:#123f37}
+.privacy strong {color:var(--vp-c-text-1)}
 .inventory a,.privacy a {color:var(--tone);font-weight:700;text-decoration:none}
 .inventory a:hover,.privacy a:hover {text-decoration:underline}
 .workspace {margin-top:10px;overflow-wrap:anywhere}
 .privacy,.setup,.output {border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px 16px}
 .privacy {color:var(--vp-c-text-2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
 .setup {border-top:0;border-radius:0 0 10px 10px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.simulate-plan {margin:0 0 10px}
+.restored {color:var(--tone);font-size:13px;margin-bottom:8px}
 .setup :deep(select) {border-radius:6px;color:var(--vp-c-text-1);background-color:var(--surface);border-color:var(--pc-border-strong)}
 .setup :deep(select:focus-visible) {outline:2px solid var(--tone);outline-offset:2px}
 .actions {display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,23%);align-items:stretch;gap:14px}

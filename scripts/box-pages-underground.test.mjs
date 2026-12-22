@@ -1,8 +1,52 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {example,nodeSolver} from './box-underground-example.mjs';
-import {freshDay,conditions,sections,commitWave,afterVisit} from '../docs/.vitepress/theme/utils/undergroundBoxPage.mjs';
+import {freshDay,conditions,sections,commitWave,afterVisit,tripMembers} from '../docs/.vitepress/theme/utils/undergroundBoxPage.mjs';
 import {capacity,requestContext} from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
+import {moveOptions} from '../docs/.vitepress/theme/utils/boxTeam/party.mjs';
+
+test('dispatch slots show complete final bans and only accepted restores, including on a recorded trip',()=>{
+  const box={mons:[
+    {id:1,level:100,ban:['tackle','vine-whip'],source:'daycare'},
+    {id:4,level:100,ban:['scratch']},
+    {id:7,level:100,ban:['tackle']}
+  ]};
+  const trip={order:['5:2','5:0','5:1'],changes:[
+    {key:'5:0',restore:['tackle']},{key:'5:2',disable:['bite']}
+  ],proposed:[{key:'5:1',restore:['scratch']}]};
+  const original=structuredClone(box);
+  for(const protectedTrip of [false,true]){
+    const members=tripMembers(box,{...trip,protected:protectedTrip});
+    assert.deepEqual(members.map(m=>m.id),[7,1,4]);
+    assert.equal(members[1].source,'daycare');
+    assert.deepEqual(members.map(m=>m.ban),[['bite','tackle'],['vine-whip'],['scratch']]);
+    assert.deepEqual(members.map(m=>m.restore),[[],['tackle'],[]]);
+  }
+  const restored=tripMembers(box,{...trip,changes:trip.proposed});
+  assert.deepEqual(restored[2].ban,[]);
+  assert.deepEqual(restored[2].restore,['scratch']);
+  assert.deepEqual(box,original);
+});
+
+test('a solver-approved Origin Pulse restore leaves the other imported bans on Primal Kyogre',async t=>{
+  const q=example(3,1);
+  q.box.underground.best=1;
+  [73821,1,4].forEach((id,i)=>Object.assign(q.box.mons[i],{id,level:i?10:100,rank:i?0:5,shiny:false}));
+  q.box.shinyDex=[];
+  const kyogre=q.box.mons[0];
+  kyogre.ban=moveOptions(kyogre).filter(k=>k!=='ancient-power');
+  q.target.themes=['volcanic'];
+  const solver=nodeSolver();
+  t.after(()=>solver.close());
+  const report=await solver.start(q).result;
+  for(const {trips} of [report.income,report.easy]){
+    const members=tripMembers(q.box,trips[0]);
+    const m=members.find(m=>m.id===73821);
+    assert.deepEqual(m.restore,['origin-pulse']);
+    assert.deepEqual(m.ban,kyogre.ban.filter(k=>k!=='origin-pulse').sort());
+    assert(members.filter(a=>a!==m).every(a=>!a.ban.length&&!a.restore.length));
+  }
+});
 
 function configure(q){
   const form=freshDay(q.box);
@@ -77,6 +121,8 @@ test('real solver retains a sent batch when one bay changes, protects both sets 
   for(const plan of [next.income,next.easy]){
     const s=sections(plan,f.themes,45);
     assert.deepEqual(s.protected.map(t=>t.order),a.trips.map(t=>t.order));
+    assert.deepEqual(s.protected.map(t=>t.meanFloor),a.trips.map(t=>t.meanFloor));
+    assert.ok(plan.trips.every(t=>t.meanFloor>=t.fromFloor-1 && t.trials===100));
     assert.equal(new Set(plan.trips.flatMap(t=>t.order)).size,3*plan.count);
     assert(s.current.every(t=>t.slot===0&&t.theme==='ancient'));
     assert(plan.trips.filter(t=>!t.protected&&t.slot===1).every(t=>t.conditional));

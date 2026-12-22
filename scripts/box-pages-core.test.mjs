@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createRenderer,ref,isProxy} from 'vue';
 import {useBoxRecommendations} from '../docs/.vitepress/theme/utils/boxTeam/useBoxRecommendations.js';
 import {sample} from './box-team-fixtures.mjs';
+import {boxKey} from '../docs/.vitepress/theme/utils/box.mjs';
+import {boxRevision,readSetting,saveSetting,storageWarning} from '../docs/.vitepress/theme/utils/boxTeam/session.js';
 
 function mount(t,defer){
   const request=ref(null),jobs=[];
@@ -40,6 +42,90 @@ function mount(t,defer){
   return {request,jobs,counts,unmount,...control};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('reload keeps the import identity and settings, replacing it invalidates both',t=>{
+  const values=new Map([[boxKey,JSON.stringify(sample('candy').box)]]);
+  function open(){
+    globalThis.window=Object.assign(new EventTarget(),{localStorage:{
+      getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)
+    }});
+  }
+  t.after(()=>{delete globalThis.window;});
+  open();
+  const rev=boxRevision();
+  saveSetting('candy/boxSelection',{revision:rev,theme:'water'});
+  open();
+  assert.equal(boxRevision(),rev);
+  assert.deepEqual(readSetting('candy/boxSelection'),{revision:rev,theme:'water'});
+  values.set(boxKey,JSON.stringify({...sample('candy').box,importId:42}));
+  open();
+  assert.equal(boxRevision(),42);
+  assert.equal(readSetting('candy/boxSelection'),undefined);
+});
+
+test('a denied database keeps completed reports in memory and shows a warning',async t=>{
+  const c=mount(t),q=sample('elite');
+  window.localStorage={getItem:key=>key===boxKey?JSON.stringify(q.box):null};
+  Object.defineProperty(window,'indexedDB',{get(){throw new DOMException('denied','SecurityError');}});
+  q.revision=boxRevision();
+  c.request.value=q;
+  const task=c.generate();
+  await tick();
+  const out={revision:q.revision,status:'complete',plans:[]};
+  c.jobs[0].resolve(out);
+  await task;
+  assert.equal(storageWarning().value,true);
+  c.request.value=null;
+  c.request.value=q;
+  assert.equal(c.report.value,out);
+  assert.equal(c.restored.value,true);
+});
+
+test('restore only finished reports with the exact same settings and Box',async t=>{
+  const c=mount(t);
+  const q={...sample('underground'),revision:boxRevision(),quality:'deep'};
+  c.request.value=q;
+  const run=c.generate();
+  await tick();
+  const out={status:'partial',income:{count:3}};
+  c.jobs[0].resolve(out);
+  await run;
+  c.request.value=null;
+  for(const change of [{quality:'quick'},{night:!q.night},{context:{simulation:true}},
+    {target:{...q.target,themes:['dark']}},{revision:q.revision+1}]){
+    c.request.value={...q,...change};
+    assert.equal(c.report.value,null);
+  }
+  c.request.value=structuredClone(q);
+  assert.equal(c.report.value,out);
+  assert.equal(c.restored.value,true);
+  assert.equal(c.jobs.length,1);
+  c.request.value=null;
+  saveSetting('underground/form',{revision:q.revision});
+  window.dispatchEvent(new Event(boxKey));
+  assert.equal(readSetting('underground/form'),undefined);
+  assert.equal(boxRevision(),q.revision+1);
+  c.request.value=q;
+  assert.equal(c.report.value,null);
+});
+
+test('a new import in another tab invalidates even while all panels are closed',async t=>{
+  const c=mount(t);
+  const q=sample('bloc');
+  c.request.value=q;
+  const task=c.generate();
+  await tick();
+  c.jobs[0].resolve({status:'complete'});
+  await task;
+  c.request.value=null;
+  window.dispatchEvent(Object.assign(new Event('storage'),{key:'other'}));
+  c.request.value=q;
+  assert.equal(c.restored.value,true);
+  c.request.value=null;
+  window.dispatchEvent(Object.assign(new Event('storage'),{key:boxKey}));
+  c.request.value=q;
+  assert.equal(c.report.value,null);
+});
 
 test('only the explicit action loads a solver and a cancelled import cannot start a job',async t=>{
   const pending=Promise.withResolvers();

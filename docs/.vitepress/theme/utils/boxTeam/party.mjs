@@ -17,7 +17,10 @@ export const speciesOf=m=>fixed(m.id)??'sp:'+m.id;
 const apart=[[643,64602],[644,64601]];
 export const teamApart=(a,b)=>apart.some(([x,y])=>a.id===x&&b.id===y||a.id===y&&b.id===x);
 
-export function partyIssue(mode,team){
+export function partyIssue(mode,team,encounter){
+  // Ordinary zones, roaming and chapter raids use the normal two-colour
+  // identity. League and first-clear/capture stages use Game.eliteTeam.
+  const elite=['elite','league','chroma','mega'].includes(mode==='elite'?encounter??mode:mode);
   const seen=new Set(),individuals=new Set();
   let legends=0;
   for(const [i,m] of team.entries()){
@@ -25,11 +28,11 @@ export function partyIssue(mode,team){
       if(individuals.has(m.key))return 'DUPLICATE_INDIVIDUAL';
       individuals.add(m.key);
     }
-    const key=mode==='elite'?speciesOf(m):beingOf(m);
+    const key=elite?speciesOf(m):beingOf(m);
     if(seen.has(key))return key==='mega'?'MEGA_LIMIT':'DUPLICATE_FAMILY';
     seen.add(key);
     if(team.slice(0,i).some(a=>teamApart(a,m)))return 'TEAM_APART';
-    if(mode==='elite'&&(dex[m.id].legendary||dex[m.id].mythical)&&++legends>1)return 'LEGEND_LIMIT';
+    if(elite&&(dex[m.id].legendary||dex[m.id].mythical)&&++legends>1)return 'LEGEND_LIMIT';
   }
   return null;
 }

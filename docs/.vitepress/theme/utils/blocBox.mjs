@@ -45,9 +45,11 @@ function readyScope(input){
     throw e;
   }
   if(!scope.stock)return scope;
-  const calendar=blocCalendar(scope.target.date);
-  if(calendar.id!==scope.target.id||calendar.flavor!==scope.target.flavor)
-    return {status:'invalid',reason:'CALENDAR_MISMATCH',calendar};
+  if(scope.target.date!==undefined){
+    const calendar=blocCalendar(scope.target.date);
+    if(calendar.id!==scope.target.id||calendar.flavor!==scope.target.flavor)
+      return {status:'invalid',reason:'CALENDAR_MISMATCH',calendar};
+  }
   if(scope.status==='pending')return {status:'pending',reason:'MISSING_CONTEXT',missing:scope.missing};
   return scope;
 }

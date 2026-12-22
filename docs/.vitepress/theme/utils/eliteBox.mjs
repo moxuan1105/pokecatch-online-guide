@@ -4,7 +4,7 @@ import {orderedTeam,version} from './boxTeam/request.mjs';
 import {createScheduler} from './boxTeam/scheduler.mjs';
 import {reviewTies} from './boxTeam/tieImpact.mjs';
 import {eliteScope} from './eliteBoxGate.mjs';
-import {limits,candidates,variations,opening} from './eliteBoxCandidates.mjs';
+import {limits,candidates,variations,battleDetails} from './eliteBoxCandidates.mjs';
 
 const pilotSeed=3001;
 const defaultSeeds={screen:13001,verify:23001};
@@ -151,7 +151,13 @@ export function createEliteSolver({workerFactory,events=globalThis.window}={}){
     const report=await job.final.result;
     if(active!==job)return cancelled;
     if(report.status!=='complete')return {...report,gate,pilot,coverage};
-    const plans=rankElite(report.plans).map(p=>({...p,opening:opening(scope,p)}));
+    const plans=rankElite(report.plans).map(p=>{
+      const details=battleDetails(scope,p);
+      // The simulator stops at victory. A conditional rate is known, but
+      // no ball trials or catches were observed in these encounters.
+      const counts=details.catchRate?{...p.counts,noBall:null,throws:null,caught:null}:p.counts;
+      return {...p,...details,counts};
+    });
     const pilotBest=Math.max(...rows.map(r=>r.original.wins));
     const reserves=rows.filter(r=>r.original.multiTieRuns&&r.original.wins>=pilotBest-1)
       .map(r=>({order:r.order,sample:r.original,changes:[]})).sort(pilotRank);

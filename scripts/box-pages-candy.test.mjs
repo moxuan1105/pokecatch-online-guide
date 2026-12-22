@@ -11,8 +11,9 @@ import {simulateBatch} from '../docs/.vitepress/theme/utils/winRate.mjs';
 import {summarize} from '../docs/.vitepress/theme/utils/boxTeam/statistics.mjs';
 import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
 import guide from '../docs/.vitepress/data/candy-guide.json' with {type:'json'};
+import dex from '../docs/.vitepress/data/pokemon-index.json' with {type:'json'};
 
-let server,Report,Settings;
+let server,Report,Settings,Payout;
 const solver=nodeSolver();
 before(async()=>{
   // Only the document locale comes from the test harness. Pass complete
@@ -29,6 +30,7 @@ before(async()=>{
   const load=async name=>(await server.ssrLoadModule('/docs/.vitepress/theme/components/'+name+'.vue')).default;
   Report=await load('CandyBoxResult');
   Settings=await load('CandyBoxSettings');
+  Payout=await load('CandyFactoryPayout');
 });
 after(async()=>{await solver.close();await server?.close();});
 async function render(component,props,lang='zh-CN'){
@@ -67,7 +69,17 @@ test('the theme survives remount while the date is automatic',async()=>{
   assert.notEqual(change.target.date,'2000-01-01');
 });
 
-test('both water dates and switches use the selected payout and both opening formations',async()=>{
+test('public estimates use the selected team, per-run amounts and its own sample size',async()=>{
+  for(const [type,tier,runs,rare,mean] of [['water','r0',6,'20','62.8'],['water','r5',6,'28.33','90.5'],['dark','r5',12,'27.08','89.58']]){
+    const team=guide.types.find(row=>row.type===type)[tier];
+    const html=await render(Payout,{candy:team.perRun,floors:team.avg,runs:team.sample?.trials??guide.trials,historical:true});
+    assert(html.includes('历史估算 · '+runs+' 场'));
+    assert(html.includes('data-reward="rare">'+rare+'</strong>颗'));
+    assert(html.includes('<strong>'+mean+'</strong>层'));
+  }
+});
+
+test('both water dates and switches show one input order with the actual move settings and payout',async()=>{
   for(const date of ['2026-12-25','2027-02-17'])for(const auto of [true,false]){
     const q=example(date,auto);
     const {r0,r5}=guide.types.find(x=>x.type==='water');
@@ -79,8 +91,17 @@ test('both water dates and switches use the selected payout and both opening for
     assert.match(zh,/本次搜索推荐/);
     assert(en.includes('Water · '+date));
     assert(en.includes(auto?'Auto-switch on':'Auto-switch off'));
-    assert(en.includes('Singles')&&en.includes('Doubles'));
-    assert.equal((en.match(/class="ps-avatar-idx"/g)??[]).length,team.length);
+    assert(en.includes('data-switch="'+(auto?'on':'off')+'"'));
+    assert(en.includes(selected.n+' simulated runs'));
+    assert.doesNotMatch(en,/Bench in party order|Reserve order|orders tested|verification runs| · (Day|Night)\b/);
+    const members=[...en.matchAll(/role="listitem"[^>]*>(.*?)<\/div>/g)].map(match=>match[1]);
+    assert.equal(members.length,team.length);
+    for(const [i,mon] of team.entries()){
+      assert(members[i].includes('class="ps-avatar-idx">'+(i+1)+'</span>'));
+      assert(members[i].includes(dex[mon.id].nameEn));
+      assert.equal(members[i].includes('data-action="disable"'),mon.ban.length>0);
+      if(mon.id===103)assert(members[i].includes('Disable Leaf Storm'));
+    }
     for(const k of ['rare','xl','big'])assert(zh.includes('data-reward="'+k+'">'+selected[k]+'<'));
     for(const f of [48,49,50]){
       assert(zh.includes('data-floor="'+f+'"'));
@@ -110,7 +131,36 @@ test('partial team, translated move, measured change and no fabricated reserves'
   assert.match(zh,/恢复 飞叶风暴/);
   assert.match(en,/Enable Leaf Storm/);
   assert.match(en,/1\/6/);
-  assert.equal((en.match(/<td>—<\/td>/g)??[]).length,2);
+  assert.match(en,/data-floor="10"/);
+  assert.doesNotMatch(en,/data-floor="50"/);
+  assert.equal((en.match(/role="listitem"/g)??[]).length,1);
+  assert.doesNotMatch(en,/Reserve order|Bench in party order|<td>—<\/td>/);
+  const disabled=en.match(/data-action="disable"[^>]*>Disable ([^<]+)/)[1];
+  assert.deepEqual(disabled.toLowerCase().split(' / ').map(move=>move.replaceAll(' ','-')),p.team[0].ban);
+  assert(!disabled.includes('Leaf Storm'));
   assert(en.includes('+'+p.delta.xl));
   assert(!en.includes('undefined'));
+});
+
+test('a rejected change shows neither a move instruction nor a gain comparison',async()=>{
+  const q=example();
+  q.box.mons=q.box.mons.slice(0,1);
+  const report=await solver.start(q).result;
+  const plan=report.recommendation;
+  assert(plan.proposed.length>0);
+  assert.deepEqual(plan.changes,[]);
+  assert.deepEqual(plan.team[0].ban,[]);
+  const html=await render(Report,{report});
+  assert.doesNotMatch(html,/data-action=|data-change=|仅作对照|保留当前禁招/);
+  assert(html.includes('data-reward="rare">'+plan.baseline.rare+'<'));
+});
+
+test('when no run earns candy, explain the first payout instead of showing distant floors',async()=>{
+  const q=example();
+  q.box.mons=[{...q.box.mons[0],id:25,level:1}];
+  const report=await solver.start(q).result;
+  assert.equal(report.recommendation.selected.xl,0);
+  const html=await render(Report,{report});
+  assert.match(html,/首次领奖需通过第 5 层/);
+  assert.doesNotMatch(html,/data-floor=|data-action=/);
 });

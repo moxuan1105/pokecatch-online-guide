@@ -6,7 +6,7 @@ const props = defineProps({ box: Object, order: Array });
 const { t, pokeName } = useLocale();
 const pickups = computed(() => props.order.map(key => Number(key.split(':')[1]))
   .filter(i => props.box.mons[i].source === 'daycare')
-  .map(i => pokeName(props.box.mons[i].id) + ' (#' + (i + 1) + ')'));
+  .map(i => pokeName(props.box.mons[i].id) + (props.box.mons[i].shiny ? ' ★' : '')));
 </script>
 
 <template>

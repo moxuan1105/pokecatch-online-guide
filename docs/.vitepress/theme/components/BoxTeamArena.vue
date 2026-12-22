@@ -1,23 +1,24 @@
 <script setup>
 import { computed } from 'vue';
 import { useLocale } from '../utils/i18n';
-import { available } from '../utils/winModes.mjs';
+import { challengeHeading } from '../utils/eliteBoxView.mjs';
 import { pokemonSpriteId, shinySpriteUrl } from '../utils/sprite';
 import { data as shinyFiles } from '../utils/shinySprites.data';
 import PokedexSprite from './PokedexSprite.vue';
 import SimArena from './SimArena.vue';
 
 const props = defineProps(['mode','target','night','box','report','dispatchPlan']);
-const { t, pokeName, typeName } = useLocale();
+const locale = useLocale();
+const { t, pokeName, typeName } = locale;
+const challenge = computed(() => props.mode === 'elite' && props.target ? challengeHeading(props.target,locale) : null);
 const shiny = new Set(shinyFiles);
 const foe = computed(() => {
   if (props.mode === 'bloc') return props.target?.id;
-  if (props.mode === 'elite') return available.elite.find(row => row.id === props.target?.id)?.eliteId;
+  if (props.mode === 'elite') return challenge.value?.foe;
 });
-const tier = ['', 'I', 'II', 'III', 'IV', 'V'];
 const title = computed(() => {
   if (foe.value) return pokeName(foe.value);
-  if (props.mode === 'elite') return t('精英挑战','Elite Challenges');
+  if (props.mode === 'elite') return challenge.value?.name ?? t('精英挑战','Elite Challenges');
   if (props.mode === 'bloc') return t('宝可方块首领','Pokéblock Boss');
   if (props.mode === 'candy') return props.target
     ? t(typeName(props.target.type) + '属性工厂', typeName(props.target.type) + ' Factory')
@@ -25,8 +26,8 @@ const title = computed(() => {
   return t('地下通道','Underground');
 });
 const subtitle = computed(() => {
-  if (props.mode === 'bloc') return t('宝可方块首领', 'Pokéblock Boss') + (foe.value ? ' · #' + foe.value : '');
-  if (props.mode === 'elite') return t('精英挑战','Elite') + (props.target ? ' · ' + tier[props.target.tier] : '');
+  if (props.mode === 'bloc' && foe.value) return t('宝可方块首领', 'Pokéblock Boss') + ' · #' + foe.value;
+  if (props.mode === 'elite') return challenge.value?.label ?? t('精英挑战','Elite');
   if (!props.report) return t('我的 Box · 成员预览','My Box · Preview');
   if (props.mode === 'candy') return t('推荐队伍','Recommended team');
   return props.dispatchPlan === 'easy' ? t('省操作优先 · 首队','Fewer visits · Team 1') : t('总收益优先 · 首队','Yield first · Team 1');
@@ -36,7 +37,7 @@ const party = computed(() => {
   const { report, mode, box } = props;
   if (!report) return foe.value || mode === 'elite' ? [] : box.mons.slice(0,3);
   if (mode === 'bloc') return report.recommended.team;
-  if (mode === 'elite') return report.plans[0].opening.map(member);
+  if (mode === 'elite') return report.plans[0].order.map(member);
   if (mode === 'candy') return report.recommendation.team;
   const first = report[props.dispatchPlan].trips[0];
   return first ? first.order.map(member) : [];

@@ -1,4 +1,5 @@
-import {onBeforeUnmount,onDeactivated,onMounted,shallowRef,toValue,watch} from 'vue';
+import {computed,onBeforeUnmount,onDeactivated,onMounted,shallowRef,toValue,watch} from 'vue';
+import {findReport,keepReport,storedReport} from './session.js';
 
 const loaders={
   underground:()=>import('../undergroundBoxSolver.mjs').then(m=>m.createUndergroundSolver),
@@ -10,9 +11,10 @@ const loaders={
 // A solver owns its samples. Keep it for reruns and quality upgrades within
 // the same import. Dynamic imports and cancelled jobs may settle out of order.
 export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
-  const report=shallowRef(null),progress=shallowRef(null);
-  let solver,active;
+  const report=shallowRef(null),progress=shallowRef(null),restored=shallowRef(false);
+  let solver,active,reading;
   function cancel(){
+    reading=undefined;
     const job=active;
     active=undefined;
     progress.value=null;
@@ -21,6 +23,7 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
   function reset(){
     cancel();
     report.value=null;
+    restored.value=false;
   }
   function release(){
     reset();
@@ -30,26 +33,47 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
 
   // useBox changes revision even on a byte-identical reimport. Only compare
   // the small settings here, so inline target objects do not clear results.
-  watch(()=>{
+  const signature=computed(()=>{
     const input=toValue(request);
     if(!input)return null;
     const {box,mode,revision,...settings}=input;
-    return [mode,revision,JSON.stringify(settings)];
-  },(next,prev)=>{
-    if(!next||!prev||next[0]!==prev[0]||next[1]!==prev[1])release();
-    else if(next[2]!==prev[2])reset();
-  },{flush:'sync'});
-  onMounted(()=>window.addEventListener('pagehide',release));
+    return {mode,revision,key:JSON.stringify([revision,settings])};
+  });
+  async function restore(next){
+    if(!next||!toValue(request).target)return;
+    const token=reading={};
+    const value=findReport(next.mode,next.key)??await storedReport(next.mode,next.key);
+    if(reading!==token)return;
+    report.value=value??null;
+    restored.value=!!value;
+  }
+  watch(signature,(next,prev)=>{
+    if(!next||next.mode!==prev?.mode||next.revision!==prev?.revision)release();
+    else if(next.key!==prev.key)reset();
+    else return;
+    restore(next);
+  },{flush:'sync',immediate:true});
+  function resume(event){
+    if(event.persisted)restore(signature.value);
+  }
+  onMounted(()=>{
+    window.addEventListener('pagehide',release);
+    window.addEventListener('pageshow',resume);
+  });
   onDeactivated(release);
   onBeforeUnmount(()=>{
     window.removeEventListener('pagehide',release);
+    window.removeEventListener('pageshow',resume);
     release();
   });
 
   async function generate(){
     const input=toValue(request);
     if(!input?.box||!input.target||active)return;
+    reading=undefined;
     report.value=null;
+    restored.value=false;
+    const {mode,key}=signature.value;
     const job=active={};
     progress.value={phase:'loading'};
     try{
@@ -64,7 +88,10 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
         if(active===job)progress.value=event;
       });
       const result=await job.handle.result;
-      if(active===job&&result.status!=='cancelled')report.value=result;
+      if(active===job&&result.status!=='cancelled'){
+        if(result.status==='complete'||result.status==='partial')await keepReport(mode,key,result);
+        if(active===job)report.value=result;
+      }
     }catch{
       if(active===job){
         report.value={status:'error',reason:solver?'COMPUTE_FAILED':'LOAD_FAILED'};
@@ -78,5 +105,5 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
       }
     }
   }
-  return {report,progress,generate,cancel};
+  return {report,progress,restored,generate,cancel};
 }

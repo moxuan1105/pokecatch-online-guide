@@ -411,6 +411,9 @@ function battle(group,model,side,rand,review,rotate){
     group.kind==='trainer'&&enemies.length>=2&&rand()<db.double?2:1);
   let front=enemies.slice(0,Math.min(max,3)),field=selectTeam(side,front,max,[],model);
   if(review)Object.assign(review,{slots:max,enemies});
+  // One Adventure.step opens a boss battle. Live queue entries each use
+  // one more step, including status skips. Counters and throws are inline.
+  let steps=1;
   let turns=0,calm=0;
   // The opening queue precedes the first turn and calm counter increment.
   const limit=db.rounds+1;
@@ -420,7 +423,9 @@ function battle(group,model,side,rand,review,rotate){
       const ruling=boundaryResult(model.mode,model.tier,side,enemies);
       if(review)review.finish={cause:turns>=limit?'limit':'stall'};
       if(ruling==='fled')return {turns,exited:true,knockouts:enemies.filter(m=>!alive(m)).length};
-      return {turns,loss:ruling==='defeat'?front[0]:null};
+      // The limit check takes its own step. Ranked timeouts reset the zone
+      // immediately, unlike a static wipe followed by zoneLoop.
+      return {turns,loss:ruling==='defeat'?front[0]:null,steps:steps+1,directDefeat:!!model.tier&&ruling==='defeat'};
     }
     if(turns)calm++;
     turns++;
@@ -428,6 +433,7 @@ function battle(group,model,side,rand,review,rotate){
     for(const a of queue){
       if(!field.length||!front.length)break;
       if(!a||!alive(a)||!(a.mon.enemy?front:field).includes(a))continue;
+      steps++;
       const hp=a.hp;
       const skipped=skippedBy(a,rand);
       if(rotate&&a.hp<hp)calm=0;
@@ -477,13 +483,14 @@ function battle(group,model,side,rand,review,rotate){
     }
     for(const f of front)if(f.lock>0)f.lock--;
   }
-  return {turns,loss:front[0]};
+  return {turns,loss:front[0],steps};
 }
 export function fight(model,rand,groups=model.groups,observe){
   const side=model.allies.map(fresh);
   const rotate=model.tower&&rotation(model,side);
   let exits=0,bossExits=0;
   let turns=0,stage=0,cleared=0,failure,stop,guardId,levelStop;
+  let timing;
   // Seeded battle entry also assigns opponent UIDs before the turn queue.
   if(model.zone||model.mode==='chapterRaid')rand();
   if(model.mode==='roam'){rand();rand();}
@@ -521,6 +528,9 @@ export function fight(model,rand,groups=model.groups,observe){
       missedActions:{},allyCrits:0,foeCrits:0,misses:0
     };
     const result=battle(group,model,lineup,rand,review,rotate);
+    if(model.boss&&model.mode!=='raid'&&(model.catchRate||model.mode==='chapterRaid')){
+      timing={steps:result.steps,directDefeat:!!result.directDefeat};
+    }
     observe?.(group,result,review);
     turns+=result.turns;
     if(result.loss){
@@ -537,6 +547,6 @@ export function fight(model,rand,groups=model.groups,observe){
     cleared+=result.knockouts??group.team.length;
     if(group.end)stage++;
   }
-  return {win:failure==null&&!levelStop,levelStop,ready:rotate?side.map(m=>!!m.ready):undefined,
+  return {...timing,win:failure==null&&!levelStop,levelStop,ready:rotate?side.map(m=>!!m.ready):undefined,
     exits,...(rotate?{bossExits}:{}),turns,damage:side.map(a=>a.damage),alive:side.map(alive),stage,cleared,failure,stop,guardId};
 }

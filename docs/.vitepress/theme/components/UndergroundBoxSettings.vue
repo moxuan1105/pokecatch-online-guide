@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
 import data from '../../data/underground-full.json';
@@ -30,8 +30,8 @@ const exclusions = computed(() => ({
 const pending = ref(saved?.pending ?? null);
 const collected = ref(saved?.collected ?? []);
 const elapsed = ref(saved?.elapsed ?? null);
-onBeforeUnmount(() => emit('remember',{revision:props.revision,form,pending:pending.value,
-  collected:collected.value,elapsed:elapsed.value}));
+watch([form,pending,collected,elapsed],()=>emit('remember',{revision:props.revision,form,pending:pending.value,
+  collected:collected.value,elapsed:elapsed.value}),{deep:true});
 const root = ref(null);
 const away = computed(() => props.box.mons.filter(m => m.source === 'under').length);
 const active = computed(() => pending.value?.trips.filter(row => row.claim > pending.value.now) ?? []);
@@ -48,7 +48,10 @@ function record(prefix) {
   pending.value = prefix;
   collected.value = [];
   elapsed.value = null;
-  root.value.scrollIntoView({block:'start'});
+  nextTick(() => {
+    root.value.querySelector('[data-collected]').focus({preventScroll:true});
+    root.value.scrollIntoView({block:'start'});
+  });
 }
 function toggle(i) {
   const was = collected.value.includes(i);
@@ -61,6 +64,7 @@ function applyVisit() {
   if (!canApply.value) return;
   form.resume = afterVisit(pending.value, collected.value, elapsed.value);
   pending.value = null;
+  nextTick(() => root.value.querySelector('[data-ug="resume"]').focus());
 }
 function restart() {
   pending.value = null;
@@ -71,6 +75,10 @@ defineExpose({record});
 
 <template>
   <div ref="root" class="ug-settings">
+    <div v-if="!frozen" class="ug-start">
+      <strong>{{ t('按坑位选择当前洞窟','Select the cave in each bay') }}</strong>
+      <span v-if="box.underground" data-ug="progress">{{ tf('已导入 {n} 坑 · 最高起层 F{f}',form.slots===1?'Imported 1 bay · Highest start F{f}':'Imported {n} bays · Highest start F{f}',{n:form.slots,f:state.levels.at(-1)}) }}</span>
+    </div>
     <div v-if="!frozen && (!box.underground || side === undefined)" class="ug-row">
       <label v-if="!box.underground">{{ t('已开坑位', 'Open bays') }}
         <select v-model.number="form.slots" data-ug="slots">
@@ -94,7 +102,7 @@ defineExpose({record});
       </label>
     </div>
     <div v-if="frozen" class="ug-record">
-      <strong>{{ tf('已派 {n} 趟，个体不再复用', '{n} trips sent. Members stay reserved.', {n:(pending || form.resume).trips.length}) }}</strong>
+      <strong>{{ tf('已派 {n} 趟，个体不再复用', 'Trips sent {n} · Members reserved', {n:(pending || form.resume).trips.length}) }}</strong>
       <button type="button" @click="restart">{{ t('清空本页排程', 'Reset this plan') }}</button>
     </div>
     <div v-if="pending" class="ug-return">
@@ -128,7 +136,7 @@ defineExpose({record});
       <template v-else>
         <div class="ug-count">
           <strong>{{ tf('可用 {n} / {total} 只','{n} of {total} available',{n:preview.available,total:preview.total}) }}</strong>
-          <span v-if="form.slots" class="ug-cap">{{ tf('每天最多 {n} 趟','Up to {n} trips a day',{n:state.maxTrips}) }}</span>
+          <span v-if="form.slots" class="ug-cap">{{ tf('按全天 {n} 趟规划，不扣今日已派次数','Plans all {n} daily trips, ignoring trips already sent today',{n:state.maxTrips}) }}</span>
           <span v-for="(n,reason) in preview.excluded" :key="reason" :data-exclusion="reason">{{ exclusions[reason] }} {{ n }}</span>
         </div>
         <p v-if="away || (!state.imported && box.factoryIndices === undefined)" class="ug-assumption">
@@ -143,20 +151,23 @@ defineExpose({record});
           <p v-if="preview.excluded.FACTORY_BUSY">{{ t('工厂结束后重新导入，可使用这些成员。','Reimport when the Factory run ends to include its members.') }}</p>
           <p v-if="preview.issue==='members' && preview.available===preview.total">{{ t('补齐可同队的成员后，请重新导出并导入 Box。','Add eligible members, then export and reimport your Box.') }}</p>
         </template>
-        <p v-if="preview.possible && preview.shortfall">{{ tf('按人数最多可派 {n} 趟，派满还差 {gap} 只。可尝试生成部分计划。','By headcount, up to {n} of {max} trips are possible. You need {gap} more for a full day. Try generating a partial plan.',{n:preview.tripUpperBound,max:state.maxTrips,gap:preview.shortfall}) }}</p>
+        <p v-if="preview.possible && preview.shortfall" data-ug="short">{{ tf('按人数最多可派 {n} 趟，派满还差 {gap} 只。可尝试生成部分计划。','By headcount, up to {n} of {max} trips are possible. You need {gap} more for a full day. Try generating a partial plan.',{n:preview.tripUpperBound,max:state.maxTrips,gap:preview.shortfall}) }}</p>
       </template>
     </div>
     <button v-if="pending" class="apply" type="button" data-ug="apply" :disabled="!canApply" @click="applyVisit">
       {{ t('确认归队和新主题，再点生成', 'Confirm returns and caves, then generate again') }}
     </button>
-    <p v-else-if="form.resume">{{ t('当前条件已更新，点击生成续排。已派趟次的收益仍为预估。', 'Conditions updated. Generate to replan. Previous trips still use estimated yields.') }}</p>
+    <p v-else-if="form.resume" tabindex="-1" data-ug="resume">{{ t('当前条件已更新，点击生成续排。已派趟次的收益仍为预估。', 'Conditions updated. Generate to replan. Previous trips still use estimated yields.') }}</p>
   </div>
 </template>
 
 <style scoped>
 .ug-settings { scroll-margin-top: 120px; font-size: 14px; line-height: 1.55; }
-.ug-record, .ug-row, .ug-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 9px 0; }
-.ug-record { justify-content: space-between; }
+.ug-record, .ug-row, .ug-confirm, .ug-start { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 9px 0; }
+.ug-record, .ug-start { justify-content: space-between; }
+.ug-start { margin-top:0; gap:3px 12px; }
+.ug-start span { font-size:13px; color:var(--vp-c-text-2); }
+.ug-settings :is(select,button,input):focus-visible { outline:3px solid var(--tone); outline-offset:2px; }
 .ug-settings p { color: var(--vp-c-text-2); margin: 6px 0; }
 .ug-cap, button { color: var(--vp-c-brand-1); font-weight: 600; }
 .ug-confirm label { display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 32px; }

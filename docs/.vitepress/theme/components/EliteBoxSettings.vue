@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useLocale } from '../utils/i18n';
-import { eliteScope, eliteNight } from '../utils/eliteBoxGate.mjs';
+import { challengeRegion, eliteScope, eliteNight } from '../utils/eliteBoxGate.mjs';
 import { sideForSimulation, useBoxClock } from '../utils/boxTeam/simulation.mjs';
-import { available } from '../utils/winModes.mjs';
+import { rememberFields } from '../utils/boxTeam/session';
 
 const props = defineProps<{
   box: {linkTo?: string | null; mons: unknown[]};
   revision: number | string;
-  target: {id: number; tier: number};
+  target: {id: number | string; tier: number};
 }>();
 const emit = defineEmits<{
   change: [value: {ready: boolean; night: boolean; context: Record<string, unknown>}];
@@ -16,9 +16,10 @@ const emit = defineEmits<{
 const { t, tf, regionName } = useLocale();
 const { night } = useBoxClock();
 const phase = computed(() => eliteNight(props.target.id, night.value));
-const region = computed(() => available.elite.find((row: {id:number}) => row.id === props.target.id)?.region);
+const region = computed(() => challengeRegion(props.target));
 const side = computed(() => sideForSimulation(props.box, region.value));
 const choice = ref('');
+rememberFields('elite/'+region.value,{choice});
 const context = computed(() => ({
   simulation: true,
   linkTo: side.value !== undefined ? side.value : choice.value === 'home' ? null : choice.value || undefined

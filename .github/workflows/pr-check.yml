@@ -38,4 +38,5 @@ jobs:
       - name: Build only, without deploying
         env:
           SITE_BASE: /${{ github.event.repository.name }}/
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build

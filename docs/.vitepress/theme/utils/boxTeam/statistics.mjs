@@ -33,7 +33,14 @@ export function summarize(condition,batches){
   const out={n,first,last:first+n-1,exits,avgTurns:turns/n,avgDamage:damage/n};
   const multiTieRuns=batches.reduce((sum,b)=>sum+(b.multiTieRuns??0),0);
   if(multiTieRuns)out.multiTieRuns=multiTieRuns;
-  if(mode==='elite')return {...out,wins,rate:wins/n,interval:interval(wins,n)};
+  if(mode==='elite'){
+    if(batches.every(b=>b.steps!==undefined)){
+      out.avgSteps=batches.reduce((sum,b)=>sum+b.steps,0)/n;
+      out.directDefeats=batches.reduce((sum,b)=>sum+b.directDefeats,0);
+      out.catchRate=batches[0].catchRate??0;
+    }
+    return {...out,wins,rate:wins/n,interval:interval(wins,n)};
+  }
   const rows=Object.entries(counts).map(([k,v])=>[Number(k),v]).sort((a,b)=>a[0]-b[0]);
   const at=index=>{
     let rank=0;

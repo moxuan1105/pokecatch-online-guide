@@ -87,13 +87,15 @@ test('slot-specific conditional case: fewer visits sacrifices revenue at 160 min
   assert.equal(drawTheme(1,['dark'],themes,themes),drawTheme(1,['dark']));
 });
 test('illegal edits or marginal improvements are not adopted',()=>{
-  const row={order:[],fromFloor:1},stats=f=>({counts:{[f]:100},n:100});
+  const row={order:[],fromFloor:1},stats=f=>({counts:{[f]:100},n:100,mean:f});
   const p={screen:{baseline:stats(90),adjusted:stats(110)},baseline:stats(105),
     adjusted:stats(100),proposed:[{key:'12:0',disable:['tackle']}]};
   assert.deepEqual(checkedRow(row,p,lootModel(),0).changes,[]);
+  assert.equal(checkedRow(row,p,lootModel(),0).meanFloor,105);
   p.adjusted=stats(120);
   assert.deepEqual(checkedRow(row,p,lootModel(),1e6).changes,[]);
   assert.deepEqual(checkedRow(row,p,lootModel(),0).changes,p.proposed);
+  assert.equal(checkedRow(row,p,lootModel(),0).meanFloor,120);
 });
 test('partial inventory, old context and budget exhaustion are distinct',async t=>{
   const solver=create(t),q=example(3,2);

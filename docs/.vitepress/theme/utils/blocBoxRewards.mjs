@@ -34,10 +34,13 @@ export function nextBlocDay(date,id){
 export function lootTable({flavor,date}){
   const mixed=flavor==='all',steps=mixed?data.bloc.weekend:data.bloc.steps;
   const colors=Object.fromEntries(flavors.map(f=>[f,0]));
-  let rainbow=0,blocks=0,cursor=hash('blocall|'+date)%5;
+  // Manual mixed runs have no date-based starting color. Average all five offsets.
+  const average=mixed&&date===undefined;
+  let rainbow=0,blocks=0,cursor=mixed&&!average?hash('blocall|'+date)%5:0;
   return steps.map(({g,rb},stage)=>{
-    for(let i=0;i<g;i++)colors[mixed?flavors[cursor++%5]:flavor]++;
     blocks+=g;
+    if(average)for(const f of flavors)colors[f]=blocks/flavors.length;
+    else for(let i=0;i<g;i++)colors[mixed?flavors[cursor++%5]:flavor]++;
     rainbow+=rb;
     return {stage,colors:{...colors},rainbow,blocks};
   });

@@ -1,5 +1,6 @@
 import {requestContext} from './boxTeam/request.mjs';
-import {available} from './winModes.mjs';
+import {challengeRow} from './eliteBoxTarget.mjs';
+export {challengeRegion} from './eliteBoxTarget.mjs';
 
 // The current compact export has neither zone progress nor the live event calendar.
 // Presence is an inventory fact. Unlock and best must refer to the selected zone.
@@ -28,9 +29,10 @@ export function eliteScope(input){
   }
   // Locked targets have no usable roster. Preserve the solver's public reason.
   if(!scope.stock)return scope.reason==='TARGET_NOT_OWNED'?{...scope,reason:'TARGET_NOT_HELD'}:scope;
-  const {id,tier}=target,boss=available.elite.find(m=>m.id===id);
+  const {id,encounter}=target,boss=challengeRow(target);
   const {stock,eligibility}=scope,best=context.eliteBest;
-  const requiredId=id===386?null:raidBase.get(id)??id;
+  const needsHolder=!encounter||encounter==='mega'||encounter==='chroma';
+  const requiredId=needsHolder&&id!==386?raidBase.get(id)??id:null;
   const holders=stock.members.filter(m=>m.id===requiredId).map(m=>m.key);
   const missing=new Set(scope.missing);
   const pool=stock.members.filter(m=>!scope.byKey.get(m.key));

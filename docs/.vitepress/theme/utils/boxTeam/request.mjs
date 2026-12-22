@@ -1,5 +1,6 @@
 import {parseBox,boxMembers} from '../box.mjs';
 import {available,modeLimit,sameBuild,tastePenalty} from '../winModes.mjs';
+import {challengeRegion,validChallenge} from '../eliteBoxTarget.mjs';
 import db from '../../../data/win-rules.json' with {type:'json'};
 import data from '../../../data/win-targets.json' with {type:'json'};
 import rules from '../../../data/box-rules.json' with {type:'json'};
@@ -23,7 +24,7 @@ export function inventory(revision,input){
 
 const day=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&
   Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
-function targetIssue(mode,t,ug){
+function targetIssue(mode,t,ug,simulation){
   if(!boxModes.includes(mode)||!t)return 'INVALID_TARGET';
   switch(mode){
     case 'underground': {
@@ -36,10 +37,9 @@ function targetIssue(mode,t,ug){
       return fits?null:'INVALID_TARGET';
     }
     case 'candy':return day(t.date)&&t.fromFloor===1&&data.types.includes(t.type)?null:'INVALID_TARGET';
-    case 'bloc':return day(t.date)&&data.bloc.bosses.includes(t.id)&&
+    case 'bloc':return ((simulation&&t.date===undefined)||day(t.date))&&data.bloc.bosses.includes(t.id)&&
       (t.flavor==='all'||Object.hasOwn(tastePenalty,t.flavor))?null:'INVALID_TARGET';
-    case 'elite':return Number.isInteger(t.tier)&&t.tier>=1&&t.tier<=5&&
-      available.elite.some(z=>z.id===t.id)?null:'INVALID_TARGET';
+    case 'elite':return validChallenge(t,simulation)?null:'INVALID_TARGET';
   }
 }
 
@@ -56,7 +56,7 @@ export function availability(m,mode,target,context,linkTo){
   if(mode==='candy'||mode==='bloc')return m.away?'REGION':'';
   if(mode==='underground'&&context.inCandy?.includes(m.key))return 'FACTORY_BUSY';
   if(linkTo===undefined||linkTo==='unknown')return 'UNKNOWN_REGION';
-  const region=mode==='underground'?'sinnoh':available.elite.find(z=>z.id===target.id).region;
+  const region=mode==='underground'?'sinnoh':challengeRegion(target);
   if(m.away!==(linkTo===region))return 'REGION';
   return '';
 }
@@ -95,13 +95,13 @@ export function requestContext(input,stock=inventory(input.revision,input.box)){
   const destination=stock.linkTo===undefined?context.linkTo:stock.linkTo;
   const linkTo=destination==='unknown'?undefined:destination;
   if(linkTo!=null&&!Object.hasOwn(rules.pools,linkTo))return invalid;
-  if(!missing.length&&targetIssue(mode,target,stock.underground))
+  const simulation=context.simulation===true;
+  if(!missing.length&&targetIssue(mode,target,stock.underground,simulation))
     return {status:'invalid',reason:'INVALID_TARGET'};
   if(unknown(night))missing.push('night');
   else if(typeof night!=='boolean')return invalid;
   // Guide simulations plan for a chosen encounter. Entry checks still apply
   // to actual runs, while both paths share the same roster and party rules.
-  const simulation=context.simulation===true;
   if(!simulation){
     if(context.unlocked===false)return {status:'locked',reason:'LOCKED'};
     if(context.unlocked!==true)missing.push('unlocked');
@@ -155,7 +155,7 @@ export function orderedTeam(scope,{order,changes=[],theme,fromFloor}){
     (mode==='underground'&&order.length!==3))return invalid('TEAM_SIZE');
   const baseline=order.map(k=>stock.byKey.get(k));
   if(baseline.some(m=>!m))return invalid('UNKNOWN_MEMBER');
-  const issue=partyIssue(mode,baseline);
+  const issue=partyIssue(mode,baseline,target.encounter);
   if(issue)return invalid(issue);
   for(const key of order){
     const reason=scope.byKey.get(key);
@@ -179,7 +179,10 @@ export function orderedTeam(scope,{order,changes=[],theme,fromFloor}){
     if(!target.themes.includes(q.target)||!target.starts.includes(q.fromFloor))return invalid('CLOSED_START');
   }else if(mode==='candy')Object.assign(q,{target:target.type,date:target.date,fromFloor:1});
   else if(mode==='bloc')Object.assign(q,{target:target.id,flavor:target.flavor,date:target.date});
-  else Object.assign(q,{target:target.id,tier:target.tier});
+  else{
+    Object.assign(q,{target:target.id,tier:target.tier});
+    for(const key of ['encounter','shinyFoe','forme'])if(target[key]!==undefined)q[key]=target[key];
+  }
   return {status:'ready',order:[...order],changes,baseline,team,condition:q};
 }
 export function inspectTeam(input){
