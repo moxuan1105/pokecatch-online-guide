@@ -14,9 +14,19 @@ import index from '../../data/pokemon-index.json';
 import PokedexSprite from './PokedexSprite.vue';
 
 const {t,tf,pokeName,regionName,localePath}=useLocale();
-const {box,members,error,save}=useBox();
+const {box,members,error,save,slots:boxSlots,activeSlot=ref(0),selectSlot=()=>{}}=useBox();
+const slots=boxSlots||ref([]);
+const slotCards=computed(()=>slots.value.map((slot,index)=>{
+  const mons=slot?.mons||[];
+  return {index,filled:Boolean(slot),count:mons.length,shiny:mons.filter(m=>m.shiny).length};
+}));
 const raw=ref(''),preview=shallowRef(null),notice=ref(''),file=ref(null),summary=ref(null);
 const query=ref(''),filter=ref('all'),limit=ref(48);
+function switchSlot(index){
+  if(index===activeSlot.value)return;
+  preview.value=null;notice.value='';
+  if(selectSlot(index)){query.value='';filter.value='all';}
+}
 const mobile=ref(false),copyState=ref(''),manualCopy=ref(null),address=ref(null);
 onMounted(()=>{
   mobile.value=window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
@@ -73,31 +83,54 @@ async function inspect(input){
 }
 function accept(){
   const ids=preview.value?preview.value.mons.map(m=>m.id):[];
+  const slot=activeSlot.value+1;
   if(save(preview.value)){
     mergeDexCaught(ids);
-    notice.value=t('已导入，并点亮图鉴大全中对应的已抓标记。','Imported and marked the matching Pokémon as caught in the Pokédex.');
+    notice.value=tf('已导入存档位 {slot}，并点亮图鉴大全中对应的已抓标记。','Imported into Slot {slot} and marked the matching Pokémon as caught in the Pokédex.',{slot});
     preview.value=null;query.value='';filter.value='all';
   }
   showSummary();
 }
 function clear(){
-  if(!confirm(t('清除此浏览器中的 Box 和配队方案？游戏存档不受影响。','Clear My Box and team plans in this browser? Your game save is unaffected.')))return;
-  if(save(null)){preview.value=null;notice.value=t('已清除本机 Box。','Local Box cleared.');}
+  const slot=activeSlot.value+1;
+  if(!confirm(tf('清除存档位 {slot} 中的 Box 和配队方案？其他存档位不受影响，游戏存档不受影响。','Clear the Box and team plans in Slot {slot}? Other slots and your game save are unaffected.',{slot})))return;
+  if(save(null)){preview.value=null;notice.value=tf('已清除存档位 {slot}。','Slot {slot} cleared.',{slot});}
 }
 function backup(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(box.value)],{type:'application/json'}));
-  a.download='pokecatch-box.json';a.click();
+  a.download=`pokecatch-box-slot-${activeSlot.value+1}.json`;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 </script>
 
 <template>
   <div class="box-tool">
+    <section class="slots" :aria-label="t('账号存档位','Account slots')">
+      <div class="slots-head">
+        <strong>{{ t('账号存档位','Account slots') }}</strong>
+        <small>{{ t('最多 5 个存档位，适合多账号分别保存；只保存在此浏览器。','Up to 5 slots for separate accounts; stored only in this browser.') }}</small>
+      </div>
+      <div class="slot-grid" role="group" :aria-label="t('选择账号存档位','Choose an account slot')">
+        <button
+          v-for="slot in slotCards"
+          :key="slot.index"
+          type="button"
+          class="slot"
+          :class="{active:activeSlot===slot.index,filled:slot.filled}"
+          :aria-pressed="activeSlot===slot.index"
+          @click="switchSlot(slot.index)"
+        >
+          <strong>{{ tf('存档位 {n}','Slot {n}',{n:slot.index+1}) }}</strong>
+          <small v-if="slot.filled">{{ tf('{n} 只','{n} Pokémon',{n:count(slot.count)}) }} · ★ {{ count(slot.shiny) }}</small>
+          <small v-else>{{ t('空位','Empty') }}</small>
+        </button>
+      </div>
+    </section>
     <div ref="summary" class="summary" tabindex="-1" :class="{pending:preview}">
       <div aria-live="polite" aria-atomic="true">
         <template v-if="snapshot">
-          <span class="state">{{ preview?t('预览 · 尚未保存','Preview · Not saved'):t('✓ 已导入','✓ Imported') }}</span> <strong>{{ count(displayed.length) }}</strong> {{ t('只宝可梦','Pokémon') }}
+          <span class="state">{{ preview?tf('存档位 {slot} · 预览 · 尚未保存','Slot {slot} · Preview · Not saved',{slot:activeSlot+1}):tf('存档位 {slot} · ✓ 已导入','Slot {slot} · ✓ Imported',{slot:activeSlot+1}) }}</span> <strong>{{ count(displayed.length) }}</strong> {{ t('只宝可梦','Pokémon') }}
           <div class="figures">
             <span>★ {{ t('异色','Shiny') }} <b>{{ count(shiny) }}</b></span>
             <span>{{ t('对战塔首层可上阵','Tower floor 1 eligible') }} <b>{{ count(qualified.size) }}</b></span>
@@ -111,15 +144,15 @@ function backup(){
       </div>
       <a v-if="box&&!preview" :href="towerLink" class="cta">{{ t('模拟对战塔','Simulate Tower') }} →</a>
       <button v-else-if="!preview" class="cta" @click="file.click()">{{ t('导入 JSON 文件','Import JSON file') }}</button>
-      <span v-else-if="box">{{ tf('确认后将替换本机的 {n} 只。','Confirm to replace the {n} Pokémon saved here.',{n:count(members.length)}) }}</span>
+      <span v-else-if="box">{{ tf('确认后将替换存档位 {slot} 当前的 {n} 只。','Confirm to replace the {n} Pokémon in Slot {slot}.',{n:count(members.length),slot:activeSlot+1}) }}</span>
     </div>
     <p v-if="notice||error" role="status" class="feedback">{{ error||notice }}</p>
-    <p class="privacy">{{ t('精简 Box 和配队方案只保存在此浏览器，不上传存档。每个玩法保留最近 3 组方案，条件相同时可在重开网页后恢复。重新导入或清空 Box 会移除旧方案。','Your reduced Box and team plans stay in this browser. Each mode keeps the last 3 plans for matching settings, even after reopening. Importing again or clearing My Box removes old plans.') }}</p>
+    <p class="privacy">{{ t('5 个存档位和精简 Box 只保存在此浏览器，不上传存档；每个存档位保存一份 Box。当前存档位的配队方案每个玩法保留最近 3 组，条件相同时可在重开网页后恢复。重新导入或清空当前存档位会移除旧方案。','Five slots and reduced Boxes stay in this browser and are never uploaded. Each slot keeps its own Box. Team plans for the current slot keep the last 3 per mode for matching settings, even after reopening. Importing into or clearing the current slot removes old plans.') }}</p>
     <input ref="file" type="file" accept=".json,application/json" hidden @change="event=>{if(event.target.files.length)inspect(event.target.files[0]);event.target.value=''}"/>
     <div v-if="!preview&&(box||error)" class="bar">
       <button @click="file.click()">{{ t('重新导入','Import again') }}</button>
       <button v-if="box" @click="backup">{{ t('导出 Box','Export Box') }}</button>
-      <button class="clear" @click="clear">{{ t('清除本机 Box','Clear local Box') }}</button>
+      <button class="clear" @click="clear">{{ t('清除当前存档位','Clear current slot') }}</button>
     </div>
     <div v-if="snapshot" class="dispatch" :class="{preview}">
       <div class="heading">
@@ -236,6 +269,17 @@ function backup(){
 .box-tool button:hover {border-color:var(--vp-c-brand-1)}
 .box-tool button:disabled {opacity:.5}
 .box-tool :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.slots {margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.slots-head {display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}
+.slots-head strong {font-size:15px}
+.slots-head small {color:var(--vp-c-text-2);font-size:13px}
+.slot-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.box-tool .slot {display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:58px;padding:8px 10px;text-align:left;background:var(--pc-surface);border-color:var(--line)}
+.box-tool .slot:hover {border-color:var(--vp-c-brand-1)}
+.box-tool .slot.active {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--tint)}
+.box-tool .slot.active strong {color:var(--accent)}
+.box-tool .slot strong {font-size:14px}
+.box-tool .slot small {color:var(--vp-c-text-2);font-size:12px}
 .box-tool .summary {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:14px;padding:18px 22px 21px;background:linear-gradient(120deg,#12385c,#176386);color:white;box-shadow:inset 0 -4px #10285055;scroll-margin-top:130px;font-variant-numeric:tabular-nums}
 .summary:focus {outline:none}
 .summary :is(.cta,button):focus-visible {outline-color:white}
@@ -273,6 +317,7 @@ article img {margin:0 auto;width:70px;height:64px;object-fit:contain;image-rende
 .gold {color:var(--pc-warn);font-weight:700}
 .more {display:block;margin:15px auto}
 @media(max-width:650px){
+  .slot-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .box-tool .summary {padding:15px 14px 19px;font-size:14px}
   .summary .intro {font-size:18px}
   .summary .cta {width:100%}
