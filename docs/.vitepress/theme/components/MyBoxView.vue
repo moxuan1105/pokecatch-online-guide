@@ -5,6 +5,7 @@ import {useLocale} from '../utils/i18n';
 import {sideForSimulation} from '../utils/boxTeam/simulation.mjs';
 import {bookmark,parseBox,boxMembers} from '../utils/box.mjs';
 import {useBox} from '../utils/useBox';
+import {mergeDexCaught} from '../utils/dexProgress';
 import {findMembers} from '../utils/winSearch.mjs';
 import {towerRoster} from '../utils/winStats.mjs';
 import meta from '../../data/meta.json';
@@ -71,7 +72,12 @@ async function inspect(input){
   showSummary();
 }
 function accept(){
-  if(save(preview.value)){preview.value=null;query.value='';filter.value='all';}
+  const ids=preview.value?preview.value.mons.map(m=>m.id):[];
+  if(save(preview.value)){
+    mergeDexCaught(ids);
+    notice.value=t('已导入，并点亮图鉴大全中对应的已抓标记。','Imported and marked the matching Pokémon as caught in the Pokédex.');
+    preview.value=null;query.value='';filter.value='all';
+  }
   showSummary();
 }
 function clear(){

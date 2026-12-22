@@ -77,6 +77,24 @@ export function toggleDexCaught(id: number) {
   setDexCaught([id], !caught.value.has(id));
 }
 
+// Mark additional ids as caught without dropping manual marks already stored.
+// Reading storage here keeps this correct even when the Pokédex view is not mounted.
+export function mergeDexCaught(ids: Iterable<number>) {
+  const next = new Set(caught.value);
+  const text = readDexStorage(STORAGE_KEY);
+  if (text !== null) {
+    try {
+      for (const id of parseIds(text)) next.add(id);
+    } catch {
+      // Keep the in-memory set when stored progress is unreadable.
+    }
+  }
+  for (const id of ids) {
+    if (guideIds.has(id)) next.add(id);
+  }
+  saveProgress(next);
+}
+
 export function exportDexProgress() {
   return JSON.stringify([...caught.value].sort((a, b) => a - b));
 }

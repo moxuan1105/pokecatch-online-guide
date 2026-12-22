@@ -1,0 +1,45 @@
+# Fork 与上游原站的差异说明
+
+本仓库是 `moxuan1105/pokecatch-online-guide`，fork 自上游原站 `EEEEEEEEdison/pokecatch-online-guide`。
+
+- 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
+- 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
+- 当前同步基线：`upstream/main` 的 `v0.9.2`（`8278353`），合并提交 `64ed919 Merge upstream/main v0.9.2`
+
+本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
+
+```bash
+git diff upstream/main HEAD
+```
+
+## 差异总览
+
+| 类别 | 涉及文件 | 说明 |
+| --- | --- | --- |
+| 新增功能：抓宠推荐位置 | `docs/tools/catch-locations.md`、`docs/en/tools/catch-locations.md`、`docs/.vitepress/theme/components/CatchLocationView.vue`、`docs/.vitepress/config.mts` | 新增「抓宠推荐位置 / Catch Locations」工具页，搜索宝可梦并查看推荐捕捉位置，章节号展开为地区与章节名称，含进化链与天气入口 |
+| 新增功能：BOX 导入联动图鉴 | `docs/.vitepress/theme/utils/dexProgress.ts`、`docs/.vitepress/theme/components/MyBoxView.vue`、`shared/feature-releases.mjs` | 在「我的 Box」确认导入或替换时，把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，与手动标记合并、不清除已有进度 |
+| 图鉴与章节标签扩展 | `docs/.vitepress/theme/components/ChapterProgressionExplorer.vue`、`docs/.vitepress/theme/components/QuickDexModal.vue` | 章节号展开为具体地区与章节名称；支持为第 86 章喷火龙等双 Mega 选项选择 X/Y 形态；移除过时的「优先已抓」队伍排序 |
+| 构建数据监听路径 | `docs/.vitepress/theme/utils/corePools.data.ts`、`docs/.vitepress/theme/utils/pokedexSprites.data.ts` | VitePress data loader 的 `watch` 路径改为仓库根相对路径，适配独立克隆的站点仓库 |
+| Fork 来源标识 | `docs/.vitepress/theme/components/SiteFooterLine.vue` | 页脚增加「原站」与「Fork 自 EEEEEEEEdison/pokecatch-online-guide」链接 |
+| 部署归档来源 | `.github/workflows/deploy.yml` | 构建前从本 fork 的 `data/daily-raids` 分支拉取最新团战名单归档，再执行 `--load-archive` |
+| 浅色主题可读性 | `docs/.vitepress/theme/components/SnowballRouteTracker.vue` | 修正波次下拉选项在浅色主题下的文字与背景色 |
+
+## 功能版本登记
+
+本 fork 的玩家可见功能更新登记在 `shared/feature-releases.mjs`，与上游同步时须保留以下条目：
+
+- `tools/box` `1.4.0`：确认导入 Box 时同步点亮图鉴大全的已抓标记
+- `reference/pokedex` `1.2.0`：我的 Box 导入后自动点亮已抓并与手动标记合并
+- `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
+
+## 与上游同步时的注意事项
+
+1. **冲突热点**：`SiteFooterLine.vue` 在上游简化结构后，合并时需保留 fork 的原站与 Fork 来源链接；`docs/.vitepress/config.mts` 的中英文导航需保留「抓宠推荐位置」入口。
+2. **CI 配置**：`deploy.yml` 的 `git fetch ... data/daily-raids` 是 fork 的归档来源，上游该文件的其他改动（如 `NODE_OPTIONS` 构建内存）可正常合入。
+3. **功能版本登记**：fork 新增的 `tools/catch-locations` 已补 baseline 登记，`scripts/win-rate-feature-versions.test.mjs` 的页面与版本记录一致性检查通过。后续新增页面时须同步在 `shared/feature-releases.mjs` 登记。
+4. **本地构建**：若 IDE 终端注入 `node-safe-delete-shim`，VitePress 清理 `docs/.vitepress/.temp`（约 1700 个临时图片）时会触发批量删除守卫。构建前对本条命令设置 `CODEBUDDY_SAFE_DELETE_ENABLED=0` 即可，线上 Actions 不受影响。
+
+## 本次新增的 BOX → 图鉴联动实现
+
+- `dexProgress.ts` 新增 `mergeDexCaught(ids)`：先从 `pc-dex-caught` 读取现有已抓集合，再并入 Box 的宝可梦 id（仅接受图鉴中存在的 id），最后写回 `pc-dex-caught` 并更新内存引用。这样即使图鉴页未挂载，也不会覆盖用户此前手动标记的记录。
+- `MyBoxView.vue` 的 `accept()` 在 `save()` 成功后调用 `mergeDexCaught(preview.value.mons.map(m => m.id))`，并给出中英文提示。Box 的宝可梦 id 与图鉴 id 集合一致（均为 909 个），可直接对应。

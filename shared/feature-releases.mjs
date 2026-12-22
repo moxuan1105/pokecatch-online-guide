@@ -97,12 +97,16 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.4.0','2026-12-22','确认导入 Box 时，会把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，保留此前手动标记的记录。','Confirming a Box import now marks its Pokémon as caught in the Pokédex while keeping any marks you added manually.'),
     entry('1.3.0','2026-12-22','手机上可复制完整的导出书签地址。若浏览器拒绝复制，可手动选取，并按安卓步骤在游戏页调用书签。','Copy the full export bookmark address on mobile or select it manually if clipboard access is blocked. Follow the Android steps to run the bookmark on the game page.'),
     entry('1.2.0','2026-12-22','配队方案保存在当前浏览器，每个玩法保留最近 3 组。重新导入或清空 Box 会同时移除旧方案。','This browser keeps the last three team plans per mode. Importing again or clearing My Box also removes your saved plans.'),
     entry('1.1.2','2026-12-22','区分待确认的文件和已导入的 Box，突出总数、异色数量、可上阵人数与自动替换设置。','Check whether an import is pending or saved, with clearer totals, shiny counts, available members and auto-switch settings.'),
     entry('1.1.1','2026-12-21','旧 Box 会标出缺失的地下进度、地区归属和工厂占用信息。需要更新导出书签时，可直接查看重新导入的方法。','Older exports now flag missing Underground progress, region links and Factory assignments. Follow the import instructions to refresh your export bookmark when needed.'),
     entry('1.1.0','2026-12-21','一次导入可用于地下通道、宝可方块首领、糖果工厂和精英挑战配队。各攻略默认展示大众推荐。切换到「我的 Box」后可选择快速、标准或深度计算，结果在本机复用。','Import once for Underground, Pokéblock bosses, Candy Factory and Elite Challenges. Guides still open with public teams. Select My Box to run a quick, standard or deep search and reuse results locally.'),
     ...baseline('在本机导入和管理 Box，保留个体练度和禁用招式。','Import a Box locally with individual training levels and disabled moves.')
+  ],
+  'tools/catch-locations':[
+    ...baseline('搜索宝可梦并查看推荐捕捉位置，章节号会展开为具体地区和章节名称，含进化链与天气入口。','Search Pokémon and see recommended catch locations, with chapter numbers expanded to region and chapter names, plus evolution chains and weather links.')
   ],
   'tools/win-rate':[
     entry('1.3.1','2026-12-22','带入队伍后，口味加成可直接按百分比调整。25 点物攻显示为 +20%，忌口特攻显示为 −20%。未修改的属性按原始精度计算。','Edit imported taste bonuses as percentages. For example, 25 Attack points show as +20%, and a Special Attack dislike shows as −20%. Unedited stats keep their full precision.'),
@@ -235,6 +239,7 @@ export const releases={
     ...baseline('查看超级进化条件和可用形态。','Check Mega Evolution requirements and available forms.')
   ],
   'reference/pokedex':[
+    entry('1.2.0','2026-12-22','在「我的 Box」确认导入后，Box 中的宝可梦会自动点亮为「已抓」，并与手动标记合并，不会清除已有进度。','After confirming a My Box import, its Pokémon are marked as caught automatically and merged with your manual marks without clearing existing progress.'),
     entry('1.1.0','2026-12-22','导入后区分新增标记和累计标记，编号说明可以按需展开。','After importing, check newly marked entries separately from the total. Expand the numbering guide when needed.'),
     ...baseline('检索宝可梦并查看个体资料。','Search the Pokédex and inspect Pokémon details.')
   ],
