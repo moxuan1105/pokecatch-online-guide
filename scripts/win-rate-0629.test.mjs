@@ -16,11 +16,12 @@ const party=(rank=0,bonus=null)=>[248,94,212,47,442,130].map(id=>({
 }));
 const config=(mode,target,extra={})=>({mode,target,team:party(),night:false,date:day,seed:630000,runs:100,...extra});
 
-test('Build, inherited moves, multi-hit power and opponent data match the 0.6.31 snapshot',()=>{
+test('Build, inherited moves, multi-hit power and opponent data match the 0.6.311 snapshot',()=>{
   for(const data of [targets,db,refs]){
-    assert.equal(data.version,'0.6.31');
-    assert.equal(data.build,'3414d6b575');
+    assert.equal(data.version,'0.6.311');
+    assert.equal(data.build,'3d4b31f6fd');
   }
+  assert.deepEqual([db.rageTeam,targets.raid.aura],[true,1]);
   assert.equal(Object.keys(db.stats).length,909);
   assert.equal(db.immunity.paralysis.length,54);
   assert.deepEqual(db.immunity.paralysis.toSorted((a,b)=>a-b),Object.keys(db.stats).map(Number).filter(id=>db.stats[id].types.includes('electric')));

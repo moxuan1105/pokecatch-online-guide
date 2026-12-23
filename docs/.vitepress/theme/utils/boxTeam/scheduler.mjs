@@ -86,7 +86,7 @@ export function createScheduler({workerFactory=makeWorker,events=globalThis.wind
     }
     if(!scope.stock)return stop(scope.status,scope.reason);
     const {stock,mode,target,night,autoSwitch}=scope;
-    const stamp=keyOf([version,revision,stock.members,stock.factory,stock.linkTo,stock.underground]);
+    const stamp=keyOf([version,revision,stock.members,stock.factory,stock.linkTo,stock.underground,scope.loans]);
     if(stamp!==snapshot){
       samples.clear();reports.clear();snapshot=stamp;
     }

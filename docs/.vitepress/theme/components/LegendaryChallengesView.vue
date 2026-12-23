@@ -1385,8 +1385,8 @@ const UNIVERSAL_GROUPS = computed(() => [
               'Opens on Tuesdays (Paris time) after clearing the Kalos League · Up to 1 Legendary or Mythical Pokémon and 1 Mega per team · Cross-region pool #1–#721 (including Mega forms)'
             ) }}</p>
             <p>{{ t(
-              '普通捕获成功后解锁精英 I。精英 I、II、IV、V 首通可获得对应属性的至尊宝石，精英 III 首通解锁边框。通关精英 V 后解锁异色捕获。超过当前精英阶的星级加成只计 10%。',
-              'A successful Normal Capture unlocks Elite I. First clears of Elite I, II, IV and V award type-specific Supreme Gems. Elite III unlocks a border and Elite V unlocks Shiny capture. Rank bonuses above the current Elite tier count at 10%.'
+              '普通捕获前需持有首领对应的基础形态，捕获成功后解锁精英 I。精英 I、II、IV、V 首通可获得对应属性的至尊宝石，精英 III 首通解锁边框。通关精英 V 后解锁异色捕获。超过当前精英阶的星级加成只计 10%。',
+              'You must own the base form of the boss to start Normal Capture. Catching it unlocks Elite I. First clears of Elite I, II, IV and V award type-specific Supreme Gems. Elite III unlocks a border and Elite V unlocks Shiny capture. Rank bonuses above the current Elite tier count at 10%.'
             ) }}</p>
           </details>
           <details v-else-if="isChapterMegaRaid" class="lc-rules mega-raid-rules">
@@ -1872,8 +1872,11 @@ const UNIVERSAL_GROUPS = computed(() => [
                 : t('精英 I–V 挑战切到后台会暂停，超过 15 分钟会退出。', 'Elite I–V battles pause in the background and end after 15 minutes.') }}</template>
           </p>
           <p v-if="isMegaRaid" class="lc-freeze-detail">
-            {{ t('普通捕获和异色捕获循环都能离线补算。精英 I–V 需保持前台，离开不超过 15 分钟可继续，超过 15 分钟则退出挑战。',
-              'Normal Capture and the Shiny capture loop both allow offline progress. Keep Elite I–V in the foreground. Return within 15 minutes to resume, or the challenge ends.') }}
+            {{ isMegaCapture || isChroma
+              ? t('离线最多补算最近 8 小时。巴黎时间周二结束后，已开打的一场可以结算，之后不再开新场。首领以当周公告为准。',
+                'Offline progress covers up to the last 8 hours. When Tuesday ends in Paris, a battle already in progress can finish, but no new battle can start. Check the weekly announcement for the boss.')
+              : t('离开不超过 15 分钟可在开放时段内继续，超过 15 分钟则退出挑战。',
+                'Return within 15 minutes while the raid is open to resume. After 15 minutes, the challenge ends.') }}
           </p>
           <template v-else-if="isChapterMegaRaid">
             <p class="lc-freeze-title">

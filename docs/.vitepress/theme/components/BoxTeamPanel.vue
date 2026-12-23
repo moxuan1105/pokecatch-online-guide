@@ -54,6 +54,7 @@ const phases={
   profile:['分析库存','Evaluating members'],scout:['初筛队伍','Screening teams'],
   promoted:['筛选入围队伍','Shortlisting teams'],runoff:['比较入围队伍','Comparing finalists'],
   shortlist:['筛选派遣队伍','Selecting expedition teams'],plan:['编排全天计划','Planning the day'],
+  borrow:['比较借位收益','Comparing loan options'],
   pilot:['试算候选队伍','Testing candidates'],swap:['调整队序','Testing orders'],
   edits:['比较招式调整','Testing move changes'],screen:['初筛复算','Rechecking candidates'],
   verify:['独立复测','Verifying teams'],ties:['复核多人同速','Checking multi-way speed ties']
@@ -89,6 +90,8 @@ const notice=computed(()=>{
   const r=report.value;
   if(!r||r.status==='complete')return '';
   if(props.mode==='underground'){
+    if(r.reason==='NO_BORROW_GAIN')return t('本次借位方案预计没有收益，请尝试降低起层。','The suggested loans yielded no rewards. Try a lower starting floor.');
+    if(r.reason==='WAIT_FOR_WAVE_OR_CAVES')return t('整波收齐后，补全当前洞窟再续排。','Collect the whole wave and enter all visible caves before replanning.');
     if(r.reason==='NO_LEGAL_TEAM')return t('可用成员无法组成合法的三人队。请核对同队限制，补充可搭配的成员后重新导入。','No legal trio can be formed. Check team restrictions, add compatible members and reimport.');
     if(r.reason==='BUDGET_EXHAUSTED')return r.status==='partial'
       ?t('本次搜索只排出部分趟次，以下为可用计划。','This search found a partial schedule. The available trips are shown below.')

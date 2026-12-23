@@ -114,10 +114,9 @@ test('first real quick plan includes paired retest, zero wins or automatic reord
         assert.equal(report.outcome, 'zero-wins');
         assert.equal(changes.length, 0);
         assert.equal(selected.wins, 0);
-        // The 0.6.31 Zapdos plan opens in formation order. Suicune
-        // still exercises an automatic change with the same six members.
-        if (id === 145) assert.deepEqual(opening, order);
-        else if (id === 245) assert.notDeepEqual(opening, order);
+        // Native opening order for these two 0.6.311 quick plans.
+        if (id === 145) assert.deepEqual(opening, ['21:4','21:7','21:6','21:2','21:0','21:3']);
+        else if (id === 245) assert.deepEqual(opening, ['21:4','21:3','21:2','21:7','21:5','21:6']);
         else assert.equal(adjusted.wins, 5);
       }
     }

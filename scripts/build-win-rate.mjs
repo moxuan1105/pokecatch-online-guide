@@ -163,7 +163,7 @@ const modes={scheduledLimit,shinyTargets,chapterRaids,regions,extraZones,events,
   bloc:{bst:b.BST,spread:b.SPREAD,spreadX:b.SPREAD_X,moves:b.MOVES,moveNames:blocMoves,bossScale:b.BOSS_K,teamScale:b.TEAM_K,size:b.TEAM,bosses:b.BOSSES,
     steps:blocSteps(b.STEPS),weekend:blocSteps(b.MULTI.STEPS),hp:b.HP_K,hit:b.HIT_S,seconds:b.RIPOSTE_S,boss:b.BOSS_S,special:b.SPECIAL_S,bonus:b.SPECIAL_X,like:b.LIKE},
   world:{id:493,hp:wb.hp,power:wb.power,burst:wb.burst,exp:w.RUN_EXP,min:w.MIN_S,max:w.MAX_S,dps:w.DPS,size:w.TEAM,seconds:w.RUN_S,base:w.REF,minHp:w.MIN_HP,catch:w.CATCH,spread:w.SPREAD},
-  raid:{bosses:raidBosses,size:r.MINE,lent:r.LENT,legends:r.LEGENDS,level:r.LEVEL,allies:r.ALLIES,catch:r.CATCH,pity:r.PITY,bots:r.BOTS,exclude:[...r.NO_BOSS,...r.NO_SPECIAL],boss:r.BOSS}
+  raid:{bosses:raidBosses,aura:r.AURA,size:r.MINE,lent:r.LENT,legends:r.LEGENDS,level:r.LEVEL,allies:r.ALLIES,catch:r.CATCH,pity:r.PITY,bots:r.BOTS,exclude:[...r.NO_BOSS,...r.NO_SPECIAL],boss:r.BOSS}
 };
 // Unown letters are outside FORMS.LIST. Older builds credit only A for the Shiny Dex.
 function shinyDexForms() {
@@ -197,7 +197,7 @@ write('win-rules', {
   gymScale:c.GYM_HP_MULT,gymExp:c.GYM_TEAM_EXP,double:c.DOUBLE_CHANCE,triple:c.TRIPLE,hitOdds:c.MULTI_HIT_ODDS,
   statusFx:c.STATUS_FX,bossStatus:c.BOSS_STATUS,resist:c.STATUS_RESIST,eliteResist:c.ELITE.RESIST,
   thaw:c.THAW_CHANCE,fullPara:c.FULL_PARA_CHANCE,confusion:c.CONFUSION_SELF_HIT,
-  rounds:c.MAX_ROUNDS,stall:c.STALL_ROUNDS,rage:c.LEGEND_ZONE.RAGE,burst:c.LEGEND_ZONE.BURST,chart:raw('types').typeChart, weather:Object.fromEntries(Object.entries(c.WEATHER.TYPES).map(([key, x]) => [key, x.damage || {}])),
+  rounds:c.MAX_ROUNDS,stall:c.STALL_ROUNDS,rage:c.LEGEND_ZONE.RAGE,rageTeam:c.LEGEND_ZONE.RAGE_TEAM,burst:c.LEGEND_ZONE.BURST,chart:raw('types').typeChart, weather:Object.fromEntries(Object.entries(c.WEATHER.TYPES).map(([key, x]) => [key, x.damage || {}])),
   crit:c.CRIT_CHANCE, critMult:c.CRIT_MULT, levelScale:c.HP_LEVEL_SCALE, maxHpScale:c.HP_LEVEL_MAX,
   hpBoost:c.HP_BOOST, gymDamage:c.GYM_DAMAGE,  perAlly:c.ENEMY_HP_PER_ALLY,
   statusChance:c.STATUS_MOVE_CHANCE, night:c.NIGHT_DAMAGE, elite:c.ELITE.BASE, hurt:c.ELITE.HURT,

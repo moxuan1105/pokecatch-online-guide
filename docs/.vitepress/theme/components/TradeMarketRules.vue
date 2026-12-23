@@ -39,6 +39,7 @@ const { t } = useLocale();
       <p>{{ t('城都、神奥、卡洛斯的联盟冠军徽章各给普通稀有度增加 1 次异色额度。当天每张异色挂单预留同档 1 次，哪怕没有判定机会。接受系统异色报价也要有剩余额度。', 'The Johto, Sinnoh and Kalos League Champion badges each add one Common Shiny trade. Each Shiny listing reserves one trade in its tier that day, even with no checks. System Shiny offers also require spare quota.') }}</p>
       <p>{{ t('同日成交只计 1 次。到期未成交或撤回不计次数。按巴黎当地午夜换日，随夏令时调整。昨天的挂单仍占位置，但不占今天的额度；跨日成交也不扣今天的次数。', 'A same-day match counts once. Expiry without a match and withdrawal count zero. Limits reset at Paris midnight, including daylight saving changes. Yesterday’s listing still occupies a slot but neither reserves nor spends today’s quota, even if it matches today.') }}</p>
       <p>{{ t('延迟查看时先补判，已到成交时间的挂单转入结算。目标失效或同日结算时额度不足，退回原个体和手续费，不计次数。退款回到原地区钱包。', 'Late checks are resolved before expiry. A listing already due to match goes to settlement. An invalid target or exhausted same-day quota returns the original Pokémon and refunds the original region’s wallet without counting a trade.') }}</p>
+      <p>{{ t('接受系统报价后若无法收货，原宝可梦会保留，手续费退回，异色额度不扣。重复个体转为家族经验仍算成交。若与玩家交换时显示待结算，请回到交换界面重试。', 'If delivery fails after you accept a system offer, you keep your Pokémon and get the fee back without spending a Shiny trade. A duplicate converted to family XP still counts as a trade. If a player trade is pending, retry it on the trade screen.') }}</p>
     </details>
     <details>
       <summary>{{ t('普通登记、地区联通与重复持有', 'Regular registration, linked regions and duplicates') }}</summary>
@@ -49,7 +50,7 @@ const { t } = useLocale();
   </section>
   <section>
     <h2>{{ t('系统报价与愿望单', 'System offers and wishlists') }}</h2>
-    <p>{{ t('同一小时共享行情，报价列表因人而异。系统按已开放地区、当前一侧、图鉴登记和可送出的宝可梦生成报价。接受异色报价时，按收到方的代表物种扣同档 1 次额度。', 'Everyone shares the hourly market, but offers vary by open regions, current side, Dex and available Pokémon. Accepting a Shiny offer spends quota in the incoming representative species’ tier.') }}</p>
+    <p>{{ t('同一小时共享行情，报价列表因人而异。系统按已开放地区、当前一侧、图鉴登记和可送出的宝可梦生成报价。系统异色报价成交后，按收到方的代表物种扣同档 1 次额度。', 'Everyone shares the hourly market, but offers vary by open regions, current side, Dex and available Pokémon. A completed system Shiny trade uses one trade in the incoming representative species’ tier.') }}</p>
     <details>
       <summary>{{ t('愿望单能指定形态吗？', 'Can a wish specify a form?') }}</summary>
       <p>{{ t('普通和异色各有 5 个愿望位置。本体愿望可匹配其他形态，指定形态只匹配该形态。彩粉蝶可选 18 种常规花纹，幻彩和球球花纹不能指定。', 'There are five wishes each for regular and Shiny Pokémon. A base wish can match other forms. A specific wish only matches that form. Vivillon has 18 eligible patterns, excluding Fancy and Poké Ball.') }}</p>

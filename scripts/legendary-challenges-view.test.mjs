@@ -312,6 +312,8 @@ test('capture evidence follows each build, and Elite I shows its own first-clear
   assert.doesNotMatch(zh, /置信区间|阵容来源：|筛选后最高|本轮独立复测最高/);
   assert.match(zh, /<summary[^>]*>游戏规则<\/summary>/);
   assert.match(zh, /普通捕获支持离线补算/);
+  assert.match(zh, /普通捕获前需持有首领对应的基础形态/);
+  assert.match(zh, /最近 8 小时。巴黎时间周二结束后，已开打的一场可以结算/);
   assert.match(zh, /每胜投 1 球，捕获率为 1%/);
   assert.match(zh, /超过 R1 的星级加成只计 10%，没有阶级光环/);
   assert.doesNotMatch(zh, /击败精英 I 后|重打 I 阶|精英 I 首通奖励|lc-recommendation/);
@@ -337,6 +339,8 @@ test('capture evidence follows each build, and Elite I shows its own first-clear
   assert.doesNotMatch(en, /Best matching (win|clear) rate|lc-peak/);
   assert.match(en, /Repeat battles: ≥80% clear rate/);
   assert.match(en, /Normal Capture supports offline progress/);
+  assert.match(en, /own the base form of the boss/);
+  assert.match(en, /last 8 hours.*Tuesday ends in Paris.*no new battle can start/);
   assert.match(en, /one throw per win, with a 1% catch chance/);
   assert.match(en, /above R1 count at 10%. There is no rank aura/);
   assert.doesNotMatch(en, /Team sources:|95% CI|confidence interval/);
@@ -362,11 +366,13 @@ test('capture evidence follows each build, and Elite I shows its own first-clear
   const firstZh = await html();
   assert.ok(firstZh.includes(`精英 I 首通奖励：${raid.eliteReward.zh}`));
   assert.match(firstZh, /精英 I–V 不支持离线补算/);
+  assert.doesNotMatch(firstZh, /离线最多补算最近 8 小时/);
   assert.doesNotMatch(firstZh, /捕获率为 1%|阵容来源|95% 置信区间/);
   vm.selectDifficulty('chroma');
   await vue.nextTick();
   const shiny = await html();
   assert.match(shiny, /异色捕获循环支持离线补算/);
+  assert.match(shiny, /离线最多补算最近 8 小时/);
   assert.doesNotMatch(shiny, /精英 I 首通奖励|普通捕获：每胜|阵容来源/);
 });
 

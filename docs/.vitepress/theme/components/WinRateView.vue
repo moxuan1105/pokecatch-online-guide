@@ -489,7 +489,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
               <small v-if="roster.duplicates||roster.low||roster.excluded" class="hint">
                 {{ [roster.duplicates&&t('同组只保留最强，合并 '+count(roster.duplicates)+' 只',count(roster.duplicates)+' duplicates removed, strongest kept'),
                   roster.low&&t('低于 Lv.'+roster.min+' 的有 '+count(roster.low)+' 只',count(roster.low)+' below Lv.'+roster.min),
-                  roster.excluded&&t('寄养或异地 '+count(roster.excluded)+' 只',count(roster.excluded)+' in Day Care or away')].filter(Boolean).join(' · ') }}
+                  roster.excluded&&t('未合流地区 '+count(roster.excluded)+' 只',count(roster.excluded)+' in an unmerged region')].filter(Boolean).join(' · ') }}
               </small>
               <details v-if="roster.eligible.length>maxTeam"><summary>{{ t('查看开局后备顺序','Opening reserves') }}</summary>
                 <small>{{ opening.slice(maxTeam).map(row=>pokeName(request.team[row.index].id)).join(' › ') }}</small>
