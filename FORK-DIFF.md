@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v0.9.2`（`8278353`），合并提交 `64ed919 Merge upstream/main v0.9.2`
+- 当前同步基线：`upstream/main` 的 `v0.10.1`（`e9a98f9`），合并提交 `d1aa10f Merge upstream/main v0.10.1`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
@@ -28,8 +28,8 @@ git diff upstream/main HEAD
 
 本 fork 的玩家可见功能更新登记在 `shared/feature-releases.mjs`，与上游同步时须保留以下条目：
 
-- `tools/box` `1.4.0`：确认导入 Box 时同步点亮图鉴大全的已抓标记
-- `reference/pokedex` `1.2.0`：我的 Box 导入后自动点亮已抓并与手动标记合并
+- `tools/box` `1.4.1`：确认导入 Box 时同步点亮图鉴大全的已抓标记
+- `reference/pokedex` `1.2.1`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 
 ## 与上游同步时的注意事项
