@@ -1,3 +1,4 @@
+import dex from '../../data/pokemon-index.json' with {type:'json'};
 import rules from '../../data/box-rules.json' with {type:'json'};
 import targets from '../../data/win-targets.json' with {type:'json'};
 import db from '../../data/win-rules.json' with {type:'json'};
@@ -7,9 +8,13 @@ export const boxKey='pokecatch-guide:box:v1';
 // Also runs inside the user's game tab as a bookmark. Keep it self-contained.
 // A game save never leaves that tab when using the bookmark.
 export function pickBox(s){
-  const mons=[];
+  const mons=[],factoryIndices=[];
+  const run=s.candy?.run;
   const stats=['atk','spa','def','spd','spe'];
   function add(m,source){
+    // Loan copies in an expedition never become owned when it returns.
+    if(m.lent)return;
+    if(source==='box'&&run&&m.uid!=null&&run.mons.some(entry=>entry.src===m.uid))factoryIndices.push(mons.length);
     const reg=m.reg==='kanto2'?'johto':m.reg||'kanto';
     const up={};
     for(const k of stats)if(m.taste?.up?.[k])up[k]=Number(m.taste.up[k]);
@@ -27,11 +32,7 @@ export function pickBox(s){
     extra:under.extra??0,slots:Math.max(1+(under.extra??0),under.slots?.length??0),
     best:under.best??0
   };
-  // A running factory stores the source UID. Keep only original Box offsets.
-  const run=s.candy?.run;
-  const factoryIndices=run&&s.mons.flatMap((m,i)=>
-    m.uid!=null&&run.mons.some(entry=>entry.src===m.uid)?[i]:[]);
-  return {format:'pc-box-1',mons,shinyDex,autoSwitch:s.autoSwitch!==false,
+  return {format:'pc-box-1',ownedOnly:true,mons,shinyDex,autoSwitch:s.autoSwitch!==false,
     linkTo:s.link?.to??null,...underground&&{underground},...run&&{factoryIndices}};
 }
 
@@ -72,6 +73,7 @@ export function parseBox(text){
     return {id,level,rank,shiny,source,away,up,h,ban:[...new Set(ban)]};
   });
   const result={format:box.format,autoSwitch:box.autoSwitch,shinyDex,mons};
+  if(box.ownedOnly===true)result.ownedOnly=true;
   if(box.factoryIndices!==undefined){
     check(Array.isArray(box.factoryIndices)&&box.factoryIndices.every(i=>
       Number.isInteger(i)&&mons[i]?.source==='box'));
@@ -90,7 +92,9 @@ export function parseBox(text){
 }
 
 export function boxMembers(box){
-  const got=new Set(box.shinyDex.flatMap(id=>[id,rules.forms[id]]));
+  // Game.shinyGot counts every Unown letter once for #201. Other alternate
+  // forms use FORMS.LIST, not the display number shared by event costumes.
+  const got=new Set(box.shinyDex.flatMap(id=>[id,dex[id]?.num===201?201:rules.forms[id]]));
   const bonuses={};
   for(const [region,pool] of Object.entries(rules.pools)){
     const n=pool.filter(id=>got.has(id)).length;

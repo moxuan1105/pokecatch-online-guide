@@ -96,7 +96,7 @@ function record() {
     </div>
     <p class="ug-note">
       <strong v-if="!fixed && plan.conditional">{{ t('后续洞窟仅为假设，全天收益按这一种情况估算。','Daily yield assumes one possible sequence of future caves.') }}</strong>
-      {{ t('收益和耗时为估算，晶洞折价不计入真碎片，稀有掉落可能改变收益排名。','Yield and times are estimates. Geode value is separate from shards. Rare drops may reverse the ranking.') }}
+      {{ t('按自有队伍估算收益和耗时，不含好友加成。晶洞折价不计入真碎片，稀有掉落可能改变收益排名。','Estimates use your own team and exclude friend bonuses. Times may vary. Geode value is separate from shards. Rare drops may reverse the ranking.') }}
     </p>
     <template v-for="{type,start,claim,wave,trips} in groups" :key="wave??type">
       <component :is="type==='wave'||type==='current'?'section':'details'" :data-section="type">

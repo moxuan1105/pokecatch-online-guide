@@ -141,6 +141,7 @@ defineExpose({record});
         </div>
         <p v-if="away || (!state.imported && box.factoryIndices === undefined)" class="ug-assumption">
           <template v-if="away">{{ tf('按开局前 {n} 只地下队员已归队模拟。','Assumes {n} expedition members return before the day starts.',{n:away}) }}</template>
+          <template v-if="away && !box.ownedOnly">{{ t('若导出时队里有借来的成员，请用新版书签重新导出并导入。','If a team included a borrowed member at export, use the updated bookmark and import a fresh Box.') }}</template>
           <template v-if="!state.imported && box.factoryIndices === undefined">{{ t('旧书签未记录工厂占用，按工厂已结束模拟。','Older bookmarks omit Factory assignments. This assumes the run has ended.') }}</template>
         </p>
         <p v-if="preview.issue==='members'">{{ tf('每趟需要 3 只，还差 {n} 只才能出发。','Each trip needs 3 members. You need {n} more to dispatch.',{n:3-preview.available}) }}</p>

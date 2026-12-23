@@ -52,10 +52,14 @@ async function render({ lang = 'zh-CN', now = null, pair = {}, picker } = {}) {
 test('中英文静态首屏无过时倒计时，收集工具链接保留语言和站点前缀', async () => {
   const zh = await render();
   const en = await render({ lang: 'en-US' });
-  assert.match(zh, /市场规则预览 0\.6\.292 · 34d9d7d808/);
+  assert.match(zh, /市场规则预览 0\.6\.31 · 3414d6b575/);
   assert.match(zh, /href="\/test\/guide\/shiny-trade"/);
   assert.match(en, /href="\/test\/en\/guide\/shiny-trade"/);
   assert.match(en, /Bulbasaur/);
+  assert.match(zh, /未知图腾各字母的普通登记互不替代/);
+  assert.match(en, /Unown letters require separate regular registrations/);
+  assert.match(zh, /彩粉蝶、粉蝶蛹和粉蝶虫一起退出优先池/);
+  assert.match(en, /skips Vivillon, Spewpa and Scatterbug/);
   assert.doesNotMatch(en, /[\u4e00-\u9fff]/);
   assert.doesNotMatch(zh + en, /role="timer"|SHINY_ASK|undefined|NaN/);
   for (const phrase of ['到期未成交', '巴黎当地午夜', '3 个挂单位置', '18 种常规花纹', '系统报价', '普通登记', '家族容量', '地区联通']) assert.ok(zh.includes(phrase), phrase);

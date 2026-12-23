@@ -1,5 +1,6 @@
 // Browser-safe reference data shared by the guide and the Pokédex generator.
 import previousMarket from '../shared/trade-market-029.json' with { type: 'json' };
+import market292 from '../shared/trade-market-0292.json' with { type: 'json' };
 import marketData from '../shared/trade-market-data.json' with { type: 'json' };
 import { marketBoardRules, playerOfferRules, shinyPlayerSteps } from './reference-trade.mjs';
 export { shinySystemRate, shinyAskPool, shinyPlayerEstimate } from './reference-trade.mjs';
@@ -76,11 +77,16 @@ const trade0292 = {
   ...trade029, sourceVersion: '0.6.292', build: '34d9d7d808',
   sha256: '34dfb8a4eba87dd27d7867a9cc76f1f2ac8f91eb69828ced0bff134444d98919'
 };
+const trade031 = {
+  ...trade029, sourceVersion: '0.6.31', build: '3414d6b575',
+  sha256: 'b82d7dc96753ce27c48ac7cf2aa835ca52eeb3adaf22f505b231b7c0f81ebb4a'
+};
 
-export const marketSnapshot = build => build === trade029.build ? previousMarket : marketData;
+export const marketSnapshot = build => build === trade029.build ? previousMarket :
+  build === trade0292.build ? market292 : marketData;
 
 export function hasGuideFixes({ gameVersion, build }) {
-  return [trade027, trade029, trade0292].some(r => r.sourceVersion === gameVersion && r.build === build);
+  return [trade027, trade029, trade0292, trade031].some(r => r.sourceVersion === gameVersion && r.build === build);
 }
 
 export function checkTradeSource(source) {
@@ -234,7 +240,7 @@ const tradeByBuild = new Map([worldTrade, trade247, trade026, trade026b, trade02
   return [rules.build, { worldTrade: rules, tradeSteps, systemOfferSteps, playerOfferSteps }];
 }));
 
-for (const worldTrade of [trade029, trade0292]) {
+for (const worldTrade of [trade029, trade0292, trade031]) {
   tradeByBuild.set(worldTrade.build, { worldTrade, tradeSteps: [], systemOfferSteps: [], playerOfferSteps: [] });
 }
 

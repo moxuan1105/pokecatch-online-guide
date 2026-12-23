@@ -1,5 +1,5 @@
 import db from '../../data/win-rules.json' with {type:'json'};
-import {statsOf,towerMinimum} from './winStats.mjs';
+import {statsOf,towerOrder} from './winStats.mjs';
 
 const moves=Object.fromEntries(Object.entries(db.moves).map(([key,m])=>[key,{...m,key}]));
 const fallback={...moves.struggle,typeless:true};
@@ -375,34 +375,35 @@ function retaliate(foe,field,group,model,rand){
     else foe.miss=false;
   }
 }
-// The game refreshes the eligible six during battle. Both the KO list and
-// the minimum level are monotonic, so a reserve needs to be scanned only once.
+// The same array is used by battle() through each knockout and refill.
 function rotation(model,side){
-  let cursor=0;
   const ready=[];
-  const {eligible}=model.tower;
   return floor=>{
-    const min=towerMinimum(floor);
-    for(let i=ready.length-1;i>=0;i--){
-      if(!alive(ready[i])||ready[i].mon.level<min)ready.splice(i,1);
-    }
-    while(ready.length<db.size&&cursor<eligible.length){
-      const {index,forms}=eligible[cursor++];
+    ready.length=0;
+    for(const {index,forms} of towerOrder(model.tower,floor)){
       const m=side[index];
-      if(m.mon.level<min)continue;
+      if(!alive(m))continue;
       m.forms=forms;
       m.ready=true;
       ready.push(m);
+      if(ready.length===db.size)break;
     }
     return ready;
   };
 }
-// Ordinary chapters use the full party. CandyRun.team() omits fainted members.
-// A trainer exit in these expeditions advances the node without a knockout.
+// Tower.team() and CandyRun.team() return the surviving line-up. The game
+// scales its maximum HP up to six slots before the strict comparison.
 export function boundaryResult(mode,tier,side,enemies){
-  const ratio=team=>team.reduce((s,a)=>s+Math.max(0,a.hp),0)/team.reduce((s,a)=>s+a.mon.max,0);
-  if(!tier&&ratio(mode==='candy'?side.filter(alive):side)>ratio(enemies))return 'victory';
-  return mode==='candy'||mode==='underground'||mode==='tower'?'fled':'defeat';
+  const climb=mode==='tower'||mode==='candy';
+  const ratio=(team,size=team.length)=>{
+    const max=team.reduce((s,a)=>s+a.mon.max,0);
+    const hp=team.reduce((s,a)=>s+Math.max(0,a.hp),0);
+    return hp/(max*Math.max(size,team.length)/Math.max(1,team.length)||1);
+  };
+  if(!tier&&ratio(climb?side.filter(alive):side,climb?db.size:0)>ratio(enemies))return 'victory';
+  // Only an Underground escape advances the simulated route. A normal
+  // wild escape remains a failed attempt with no catch roll.
+  return mode==='underground'?'fled':'defeat';
 }
 function battle(group,model,side,rand,review,rotate){
   const enemies=group.monsters.map(fresh);

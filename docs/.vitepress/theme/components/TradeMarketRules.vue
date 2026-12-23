@@ -43,7 +43,7 @@ const { t } = useLocale();
     <details>
       <summary>{{ t('普通登记、地区联通与重复持有', 'Regular registration, linked regions and duplicates') }}</summary>
       <p>{{ t('指定交换要同色、同稀有度，并满足图鉴地区、任务和形态限制。地区尚未联通时，送出个体要属于当前一侧，双方物种也要符合这一侧的野外条件。收藏中的宝可梦和最后一名队员可能无法送出。', 'A named trade needs matching Shiny status and rarity, an open Dex region and eligible quests and forms. Where regions are split, the offered Pokémon must belong to the current side and both species must qualify there in the wild. Favorites and the last party member may be blocked.') }}</p>
-      <p>{{ t('指定异色目标、添加异色愿望或接受指定系统异色前，必须登记过该形态或本体的普通版，不要求仍持有。只登记其他变体不算。传说、幻之、独有和超级形态受限，异色百变怪不能交换。进化形态不一律排除。', 'A named Shiny target, Shiny wish or named incoming system Shiny requires regular registration of that form or its base. You need not still own it. Another variant alone does not count. Legendary, Mythical, unique and Mega forms are restricted. Shiny Ditto is excluded, but evolved Pokémon are not all excluded.') }}</p>
+      <p>{{ t('指定异色目标、添加异色愿望或接受指定系统异色前，必须登记过该形态或本体的普通版，不要求仍持有。未知图腾各字母的普通登记互不替代。只登记某个彩粉蝶花纹也不能解锁其他花纹，本体 #666 除外。传说、幻之、独有和超级形态受限，异色百变怪不能交换。进化形态不一律排除。', 'A named Shiny target, Shiny wish or named incoming system Shiny requires regular registration of that form or its base. You need not still own it. Unown letters require separate regular registrations. For Vivillon, only the base pattern (#666) can stand in for another pattern. Legendary, Mythical, unique and Mega forms are restricted. Shiny Ditto is excluded, but evolved Pokémon are not all excluded.') }}</p>
       <p>{{ t('换入时先处理交换进化，再按进化后的形态、颜色、地区和家族容量判定能否保留。可以重复持有异色，超出容量可能转为家族经验，没有统一的重复上限。', 'Trade evolution happens first. The resulting form, Shiny status, region and family capacity determine whether you keep the Pokémon. Multiple Shinies are possible. Excess copies may become family XP; there is no universal limit.') }}</p>
     </details>
   </section>
@@ -68,6 +68,7 @@ const { t } = useLocale();
     <details>
       <summary>{{ t('任意异色与神秘交换有什么区别？', 'Any Shiny or a mystery trade?') }}</summary>
       <p>{{ t('非换形态的系统异色报价有 30% 的机会尝试索取任意异色，仍检查档位、当前一侧、排除项和最低价值。系统给出神秘目标时必须有符合普通登记、异色和地区条件的候选，否则不能接受，也不扣费。', 'A system Shiny offer that is not a form swap has a 30% chance to try requesting any Shiny. Tier, region side, exclusions and minimum value still apply. A system mystery reward needs an eligible, regularly registered Shiny candidate on the correct side. Otherwise acceptance is blocked before charging.') }}</p>
+      <p>{{ t('神秘异色报价按各自的代表物种筛选稀有度和地区。挑选神秘奖励时，持有任一异色彩粉蝶花纹会让彩粉蝶、粉蝶蛹和粉蝶虫一起退出优先池。仅有历史登记不影响优先池。主动挂单时，正在送出的异色也计入持有。', 'Rarity and region filters use each Mystery Shiny offer’s representative species. If you own any Shiny Vivillon pattern, the preferred mystery pool skips Vivillon, Spewpa and Scatterbug. Past Dex entries alone do not exclude a family. Your outgoing Shiny still counts when you post a listing.') }}</p>
       <p>{{ t('主动挂单选神秘目标时，先从同档开放地区的合资格本体里挑选，优先避开已持有的异色、相关进化阶段和未登记普通版的物种。优先池为空时放宽选择，不保证补缺、普通登记或同侧。', 'A mystery listing starts with eligible base species in open regions of the same tier. It tries to avoid owned Shinies, related evolution stages and species without regular registration. The fallback pool does not guarantee a missing entry, regular registration or the same side.') }}</p>
     </details>
   </section>
