@@ -23,8 +23,8 @@ export function useEliteEarnings(box,revision){
   const unavailable=storageWarning();
   const {night}=useBoxClock();
   const threshold=ref(50),region=ref('');
-  const workers=ref('auto'),maxWorkers=ref(1);
-  rememberFields(mode,{threshold,region,workers});
+  const workers=ref('auto'),maxWorkers=ref(1),quality=ref('quick');
+  rememberFields(mode,{threshold,region,workers,quality});
   function updateLimit(){
     maxWorkers.value=poolLimit(8);
     if(workers.value!=='auto')workers.value=poolLimit(workers.value);
@@ -57,7 +57,7 @@ export function useEliteEarnings(box,revision){
     state.restore(input.value);
   },{immediate:true}));
   const dispatch=()=>input.value&&{...input.value,workers:workers.value};
-  return {...state,calendar,workers,maxWorkers,unavailable,threshold,region,split,input,forme,total,
-    run:(rows,chroma=false)=>state.scan(dispatch(),rows,chroma),
+  return {...state,calendar,workers,maxWorkers,unavailable,threshold,region,split,input,forme,total,quality,
+    run:rows=>state.scan(dispatch(),rows,rows.flatMap(row=>row.captures),quality.value),
     recheck:(id,tier,quality)=>state.review(dispatch(),id,tier,quality)};
 }

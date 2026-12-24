@@ -17,6 +17,16 @@ export const captures=[...available.chroma,...available.zone.filter(z=>isGenesec
   .flatMap(({id,region,mega,roam})=>(id===386?forms:[id]).map(foe=>({
     id:foe,zone:id,region,kind:mega?'mega':isGenesectDrive(id)?'drive':roam?'roam':'boss'
   })));
+// Drives share Genesect's ladder. The four Deoxys encounters already share zone 386.
+export function groupCaptures(encounters){
+  const groups=new Map();
+  for(const row of encounters){
+    const id=row.kind==='drive'?649:row.zone;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(row);
+  }
+  return groups;
+}
 export function stageRequest({box,revision,linkTo,night,forme},foe,tier,quality='quick'){
   const id=isDeoxys(foe)?386:foe;
   return {mode:'elite',quality,revision,box,eliteMoveTrial:false,

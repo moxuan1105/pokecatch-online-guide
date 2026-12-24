@@ -6,6 +6,7 @@ const baseline=(zh,en)=>[{
 }];
 export const releases={
   'tools/elite-earnings':[
+    entry('1.2.0','2026-12-24','异色捕捉紧跟精英 V，多形态可展开切换。检测全部目标或单个目标时，每关可选快速 100 场、标准 1,000 场或深度 10,000 场。已完成同档或更高档的关卡会跳过。','Shiny capture now follows Tier V. Open it to switch forms. Scan all targets or one target with Quick (100 trials), Standard (1,000) or Deep (10,000) per battle. Stages already checked at this level or higher are skipped.'),
     entry('1.1.0','2026-12-24','新增异色捕捉，按图鉴登记情况筛选目标。全扫后可单独复核一关，选择快速、标准或深度计算，并设置计算线程上限。','Check Shiny catches and filter by Pokédex registration. After a scan, review one battle on Quick, Standard or Deep and set a worker limit.'),
     entry('1.0.0','2026-12-24','用我的 Box 检测 74 个精英目标的 370 个阶位，查看能连续推进到哪一阶、推荐编队和奖励记录。支持暂停和续算。','Check all 370 tiers across 74 Elite targets with My Box. See consecutive clears, suggested teams and recorded rewards. Pause and resume your scan.')
   ],
@@ -166,6 +167,7 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('1.10.1','2026-12-24','「我的 Box」与大众推荐统一队伍卡片。每队顶部显示起始层、预计到达层数、预计耗时和碎片等值。借员和招式调整标在队员旁，展开收益明细可查看真碎片和晶洞折价。','My Box now uses the same team cards as the public guide. See the start floor, estimated final floor, duration and shard value above each team. Guest and move instructions appear on the member cards. Open Yield details for shards and geode value.'),
     entry('1.10.0','2026-12-24','毕业队伍直接显示起始层、预计到达层数、耗时和碎片等值。保留两套日程，移除自选队员、缺员替补和单洞冲层筛选。按自己持有的宝可梦配队请用「我的 Box」。','See the start floor, estimated final floor, time and shard value for each endgame team. Both daily schedules remain. Use My Box for your own roster. Manual teams, substitutes and the single-cave push filter have been removed.'),
     entry('1.9.0','2026-12-24','选洞和查看队伍时可直接看属性。远古洞窟为龙、格斗、妖精。「我的 Box」计算时可以切到站内其他页面，返回后查看进度或结果。切到后台保留所选线程上限，刷新会中止未完成的计算。','Cave and team selections now show types. Ancient Cavern features Dragon, Fighting and Fairy. Leave My Box for another page on this site and return to check progress or results. Background tabs keep your worker limit. Reloading stops unfinished runs.'),
     entry('1.8.1','2026-12-24','加快「我的 Box」地下配队计算。搜索范围、复测场数和线程设置保持不变。','My Box now plans Underground teams faster with the same search scope, trial counts and worker settings.'),

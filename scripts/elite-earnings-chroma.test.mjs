@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pickBox,parseBox} from '../docs/.vitepress/theme/utils/box.mjs';
 import {eliteScope} from '../docs/.vitepress/theme/utils/eliteBoxGate.mjs';
-import {ladders,captures,progressFor,stageKey,stageRequest,captureProgress,captureSummary,
+import {ladders,captures,groupCaptures,progressFor,stageKey,stageRequest,captureProgress,captureSummary,
   captureCalendar,inWindow,meets,summarize} from '../docs/.vitepress/theme/utils/eliteEarnings.mjs';
-import {createEarningsRun,widths} from '../docs/.vitepress/theme/utils/eliteEarningsRun.mjs';
+import {createEarningsRun,widths,scanQueue} from '../docs/.vitepress/theme/utils/eliteEarningsRun.mjs';
 import {createRecommendationClient} from '../docs/.vitepress/theme/utils/boxTeam/recommendationClient.mjs';
 import {boxSimulation} from '../docs/.vitepress/theme/utils/boxTeam/simulationLink.mjs';
 import {teamSimulation} from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
@@ -115,10 +115,10 @@ test('Celebi I archived scores update continuous progress and rewards, including
 test('tier and shiny reviews survive cancellation and errors, quick resumes missing stages only',async()=>{
   const {session:s,jobs,finish}=harness();await s.restore(input);
   const two=[row(150),row(64901)];
-  const scan=s.scan(input,two,true);assert.deepEqual(jobs().map(j=>j.data.limit),[2,2]);
+  const scan=s.scan(input,[],two);assert.deepEqual(jobs().map(j=>j.data.limit),[2,2]);
   await finish(0,report(30,100));s.stop();await scan;await finish(1,report(100,100));
   assert.equal(s.captureCount.value,1);assert.equal(s.count.value,0);
-  const resumed=s.scan({...input,workers:1},two,true);
+  const resumed=s.scan({...input,workers:1},[],two);
   assert.equal(jobs()[2].data.request.target.id,64901);assert.equal(jobs()[2].data.limit,1);
   await finish(2,report(80,100));await resumed;
   const deep=s.review(input,150,0,'deep');assert.equal(jobs()[3].data.limit,4);
@@ -147,7 +147,7 @@ test('manual workers stay enabled across visibility changes for quick sweeps and
     const req={...input,workers:manual?2:'auto'};
     const {session:s,messages,jobs,finish}=harness({page});await s.restore(req);
     show(true);
-    const scan=s.scan(req,[row(150),row(386),row(38601),row(38602)],true);
+    const scan=s.scan(req,[],[row(150),row(386),row(38601),row(38602)]);
     show(false);await finish(1,report(1,100));
     assert.equal(jobs().length,manual?3:2);
     assert.equal(messages.filter(m=>m.data.type==='visibility').length,manual?0:2);
@@ -191,9 +191,49 @@ test('a hidden auto scan can finish or pause while another client waits for visi
   for(const cancel of [false,true]){
     const page=new EventTarget();page.hidden=true;
     const {session:s,finish,jobs}=harness({page});await s.restore(input);
-    const batch=s.scan({...input,workers:'auto'},[row(150),row(64901),row(64902)],true);
+    const batch=s.scan({...input,workers:'auto'},[],[row(150),row(64901),row(64902)]);
     await finish(0,report(1,100));assert.equal(jobs().length,2);
     if(cancel)s.stop();else{await finish(1,report(1,100));await finish(2,report(1,100));}
     await batch;assert.equal(s.captureCount.value,cancel?1:3);assert.equal(s.active.value,null);
   }
+});
+test('one target per ladder includes every distinct shiny form once, including drives and the rotating forms',()=>{
+  const groups=groupCaptures(captures);
+  assert.equal(groups.size,68);
+  assert.deepEqual(groups.get(386).map(c=>c.id),[386,38601,38602,38603]);
+  assert.deepEqual(groups.get(649).map(c=>c.id).sort(),[649,64901,64902,64903,64904]);
+  assert.equal(ladders.filter(r=>!groups.has(r.id)&&r.kind==='league').length,6);
+  const encounters=ladders.flatMap(r=>groups.get(r.id)??[]);
+  for(const q of ['quick','standard','deep']){
+    const queue=scanQueue(ladders,encounters,{},q);
+    assert.equal(queue.length,445);
+    assert.equal(new Set(queue.map(({id,tier})=>stageKey(id,tier))).size,445);
+    assert.equal(queue.filter(s=>s.tier===0).length,75);
+  }
+});
+test('upgrading a target runs only missing or lower quality battles and preserves deeper reviews on restore',async()=>{
+  const {session:s,jobs,finish}=harness();await s.restore(input);
+  const rows=ladders.filter(r=>r.id===150),forms=[row(150)];
+  const check=async(quality,n,expected)=>{
+    const start=jobs().length;
+    const run=s.scan(input,rows,forms,quality);
+    for(let i=0;i<expected.length;i++){
+      const {request}=jobs()[start+i].data;
+      assert.equal(request.quality,quality);
+      assert.equal(request.target.tier,expected[i]);
+      assert.equal(request.target.encounter,expected[i]===0?'chroma':undefined);
+      await finish(start+i,report(n/2,n));
+    }
+    await run;assert.equal(jobs().length,start+expected.length);
+  };
+  await check('quick',100,[1,2,3,4,5,0]);
+  const review=s.review(input,150,5,'deep');await finish(6,report(99,10000));await review;
+  await check('standard',1000,[1,2,3,4,0]);
+  const run=s.scan(input,rows,forms,'deep');await finish(12,report(20,10000));s.stop();await run;
+  s.reset();await s.restore(input);
+  assert.equal(s.results.value['150/0'].quality,'standard');
+  await check('deep',10000,[2,3,4,0]);
+  await check('quick',100,[]);await check('standard',1000,[]);
+  assert.equal(s.results.value['150/5'].selected.wins,99);
+  assert.equal(s.results.value['150/0'].selected.n,10000);
 });

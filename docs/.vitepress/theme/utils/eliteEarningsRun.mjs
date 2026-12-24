@@ -5,6 +5,13 @@ import {bestPlan,captures,ladders,stageKey,stageQueue,stageRequest,tiers} from '
 export const qualities=['quick','standard','deep'];
 export const mode='elite-earnings';
 export const total=ladders.length*tiers.length;
+export const meetsQuality=(plan,quality)=>qualities.indexOf(plan?.quality)>=qualities.indexOf(quality);
+export function scanQueue(rows,encounters,results,quality){
+  const completed=Object.fromEntries(Object.entries(results).filter(([,plan])=>meetsQuality(plan,quality)));
+  const queue=stageQueue(rows,completed);
+  for(const {id} of encounters)if(!completed[stageKey(id,0)])queue.push({id,tier:0});
+  return queue;
+}
 const scope=(input,quality)=>JSON.stringify(['earnings-2',input.revision,input.linkTo,input.night,input.forme,quality]);
 // Keep separate bounded stores so a late quick scan (even in a different
 // tab) cannot replace a completed review. The common store scopes by build.
@@ -87,15 +94,11 @@ export function createEarningsRun({read,write,clientFor,device,page=globalThis.d
     await Promise.all(clients.map(consume));
     if(active.value===run)stop();
   }
-  // Only reviews can request more than quick. They always dispatch one stage.
-  function scan(input,rows,chroma){
-    const queue=chroma?rows.filter(r=>!results.value[stageKey(r.id,0)]).map(({id})=>({id,tier:0})):
-      stageQueue(rows,results.value);
-    return execute(input,queue,'quick');
+  function scan(input,rows,encounters=[],quality='quick'){
+    return execute(input,scanQueue(rows,encounters,results.value,quality),quality);
   }
   function review(input,id,tier,quality){
-    const previous=results.value[stageKey(id,tier)]?.quality;
-    if(qualities.indexOf(quality)<=qualities.indexOf(previous))return;
+    if(meetsQuality(results.value[stageKey(id,tier)],quality))return;
     return execute(input,[{id,tier}],quality);
   }
   return {results,active,count,captureCount,loading,failure,stop,reset,restore,scan,review};
