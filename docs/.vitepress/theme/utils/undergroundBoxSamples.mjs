@@ -1,6 +1,35 @@
 import {batchQueue,createBlockPool} from './boxTeam/blockPool.mjs';
 import {summarize} from './boxTeam/statistics.mjs';
 
+// Each side has one input object shared by all of its seed ranges. Give
+// each worker a formation at a time. When the remaining formations are
+// already running, idle workers help with the longest remaining queue.
+function assignBlocks(tasks){
+  const phases=new Map();
+  for(const task of tasks.values()){
+    if(task.batch)continue;
+    if(!phases.has(task.phase))phases.set(task.phase,new Map());
+    const groups=phases.get(task.phase);
+    if(!groups.has(task.input))groups.set(task.input,{rows:[],next:0});
+    groups.get(task.input).rows.push(task);
+  }
+  const bySlot=new WeakMap();
+  return (slot,phase)=>{
+    const groups=phases.get(phase);
+    let group=bySlot.get(slot);
+    if(!group||group.next===group.rows.length){
+      for(const other of groups.values()){
+        if(!other.next){group=other;break;}
+        if(!group||other.rows.length-other.next>group.rows.length-group.next)group=other;
+      }
+      bySlot.set(slot,group);
+    }
+    const task=group.rows[group.next++];
+    if(group.next===group.rows.length)groups.delete(task.input);
+    return task;
+  };
+}
+
 // One solver, one import/rules snapshot. A panel is a contiguous prefix of
 // ranges() for one resolved formation. Retain whole teams instead of evicting
 // the first seeds while scanning the next loan. Deep uses 10 / 100 blocks.
@@ -36,7 +65,7 @@ export function createUndergroundSamples(workerFactory){
       });
       return {input,samples,tasks};
     });
-    const result=await pool.run({revision,tasks:queue.tasks},progress).result;
+    const result=await pool.run({revision,tasks:queue.tasks,take:assignBlocks(queue.tasks)},progress).result;
     if(result.status!=='complete')return result;
     const stats=rows.map(({input,samples,tasks})=>{
       const batches=tasks.map(t=>t.batch);
@@ -67,7 +96,7 @@ export function createUndergroundSamples(workerFactory){
         }
       }
     }
-    const job=pool.run({revision,tasks:queue.tasks},progress);
+    const job=pool.run({revision,tasks:queue.tasks,take:assignBlocks(queue.tasks)},progress);
     const result=await job.result;
     if(result.status!=='complete')return result;
     function totals(sides){

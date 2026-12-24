@@ -122,14 +122,15 @@ export function captureRates(rate,catchRate){
 }
 
 // Return integer sufficient statistics, not an average of batch percentiles.
-// One call owns one model and one team's matchup cache.
-export function simulateBatch(input,onProgress){
+// Models and trial streams are always new. A worker can retain the static
+// matchup table for the same Underground formation across adjacent blocks.
+export function simulateBatch(input,onProgress,formation){
   const {mode,runs,seed}=input;
   if(mode==='underground'&&input.team?.length!==modeLimit(mode))throw new RangeError('Invalid party');
   if(!boxModes.includes(mode)||!Number.isInteger(runs)||runs<1||runs>100||
     !Number.isInteger(seed)||seed<1||seed+runs-1>2147483647)throw new RangeError('Invalid sample');
   const model=createModel(input);
-  const climb=model.floors?climbGroups(model):null;
+  const climb=model.floors?climbGroups(model,formation):null;
   prepareGroups(model);
   const batch={seed,n:runs,wins:0,exits:0,damage:0,turns:0,counts:{}};
   // Opt in for paired evaluation. Keep normal batches and the legacy

@@ -15,6 +15,7 @@ const props = defineProps<{
   filtersActive: boolean;
   caughtFilter: 'all' | 'uncaught' | 'caught';
   caught: ReadonlySet<number>;
+  imageState: (id: number) => 'caught' | 'seen' | 'unknown' | undefined;
   matches: (id: number) => boolean;
   exactIds?: ReadonlySet<number>;
 }>();
@@ -236,7 +237,7 @@ function dexNumber(id: number) {
           :aria-label="tf('定位 {name}，{region}，{pos}', 'Locate {name}, {region}, {pos}', { name: monName(slot.id), region: slot.group.name, pos: coordinate(slot.index) })"
           @click="jumpToMatch(slot.id)"
         >
-          <PokedexSprite :mon-id="slot.id" width="42" height="42" alt="" />
+          <PokedexSprite :mon-id="slot.id" :data-box-dex="imageState(slot.id)" width="42" height="42" alt="" />
           <span>
             <strong>{{ monName(slot.id) }}</strong>
             <span>{{ slot.group.name }} · No.{{ dexNumber(slot.id) }}</span>
@@ -356,7 +357,7 @@ function dexNumber(id: number) {
               :aria-haspopup="fastMark ? undefined : 'dialog'"
               @click="selectTile(id, $event)"
             >
-              <PokedexSprite :mon-id="id" alt="" width="42" height="42" loading="lazy" decoding="async" />
+              <PokedexSprite :mon-id="id" :data-box-dex="imageState(id)" alt="" width="42" height="42" loading="lazy" decoding="async" />
               <span class="game-dex-no">No.{{ dexNumber(id) }}</span>
               <span class="game-dex-name">{{ monName(id) }}</span>
             </button>

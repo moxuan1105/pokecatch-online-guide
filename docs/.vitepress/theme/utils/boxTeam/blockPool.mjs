@@ -103,7 +103,7 @@ export function createBlockPool({workerFactory=spawn,events=globalThis.window,
   }
   function pump(job){
     while(job===active&&job.next<job.queue.length&&job.running<width()){
-      const task=job.queue[job.next];
+      let task=job.queue[job.next];
       // Paired binary replays depend on their linear controls. Finish the
       // current phase before advancing progress to the following phase.
       if(job.running&&job.phase!==task.phase)return;
@@ -130,6 +130,9 @@ export function createBlockPool({workerFactory=spawn,events=globalThis.window,
           slot=addWorker(workerFactory.fallback());
         }
       }
+      // Only the Underground pool opts in. Cached blocks and dependencies
+      // keep their original positions. Only ready work in this phase moves.
+      if(job.take)task=job.take(slot,task.phase);
       slot.task=task;job.next++;
       job.peak=Math.max(job.peak,++job.running);
       try{slot.worker.postMessage({jobId:job.id,revision:job.revision,block:task.block,input:{...task.input,...task.part}});}
@@ -138,17 +141,21 @@ export function createBlockPool({workerFactory=spawn,events=globalThis.window,
     if(job.running)return;
     finish(job,{status:'complete'});
   }
-  function run({revision:id,tasks,initial=false},progress=()=>{}){
+  function run({revision:id,tasks,initial=false,take},progress=()=>{}){
     if(disposed)throw Error('Pool disposed');
     cancel();
     if(revision!==id){clear();revision=id;}
     cap=limited?1:poolLimit(limit??workerFactory.limit,device);
     for(const slot of workers)if(workers.size>width())drop(slot);
     const queue=[...tasks.values()];
+    // A block completed ahead of its original queue position is not a cache
+    // hit. Freeze the phase markers for misses before dispatching any work.
+    const total=queue.reduce((n,t)=>n+t.part.runs,0);
+    if(take)for(const [i,t] of queue.entries())if(!t.batch)queue[i]={phase:t.phase};
     let resolve;
     const result=new Promise(done=>{resolve=done;});
-    const job=active={id:++serial,revision,phase:queue[0]?.phase,resolve,progress,queue,next:0,
-      total:queue.reduce((n,t)=>n+t.part.runs,0),computed:0,partial:0,reused:0,equivalent:0,running:0,peak:0};
+    const job=active={id:++serial,revision,phase:queue[0]?.phase,resolve,progress,queue,take,next:0,
+      total,computed:0,partial:0,reused:0,equivalent:0,running:0,peak:0};
     if(initial)notify(job);
     if(job===active)pump(job);
     return {jobId:job.id,result,cancel:()=>cancel(job.id)};

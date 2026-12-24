@@ -131,6 +131,7 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.5.0','2026-12-24','新版书签会保存普通图鉴的头像状态。从「我的 Box」可直接打开交换异色和图鉴大全。','The updated bookmark saves Pokédex portrait states. Open Shiny Trades or the Pokédex directly from My Box.'),
     entry('1.4.1','2026-12-24','确认导入 Box 时，会把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，保留此前手动标记的记录。','Confirming a Box import now marks its Pokémon as caught in the Pokédex while keeping any marks you added manually.'),
     entry('1.4.0','2026-12-24','四种玩法配队时，自有成员从全部招式开启开始评选。原有禁招仅用于提示需要调整的设置，导入的 Box 保持原样。','Team recommendations in all four modes start with all moves enabled for your own Pokémon. Imported restrictions help identify changes to make. Your saved Box stays intact.'),
     entry('1.3.3','2026-12-23','正在地下通道、培育屋或糖果工厂的自有成员也能参与配队模拟。原有 Box 可以继续使用，重算时会采用新规则。','Team simulations include your own Pokémon after an expedition, Day Care pickup or a Factory run. Keep your current Box and generate a new result.'),
@@ -160,6 +161,7 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('1.8.1','2026-12-24','加快「我的 Box」地下配队计算。搜索范围、复测场数和线程设置保持不变。','My Box now plans Underground teams faster with the same search scope, trial counts and worker settings.'),
     entry('1.8.0','2026-12-24','「我的 Box」可在高级设置中选择计算线程上限。初筛、试招和复测支持并行，比较借员时复用相同战斗并显示分轮进度。自有队员从全开招式起算，借位前会提示地区限制。','Choose a worker limit in Advanced settings. My Box runs screening, move trials and verification in parallel, reuses matching battles across guest comparisons and shows progress by round. Owned moves start enabled. The planner flags region restrictions before borrowing.'),
     entry('1.7.0','2026-12-23','「我的 Box」可开启「推荐好友借位」，选择亲密度后比较借一只和不借的全天收益与回访次数。请在游戏里确认好友能否借出。自有成员按已归队计算，续排保留已派队伍。','In My Box, turn on Suggest a guest and choose a friendship tier to compare daily yield and visits with and without one guest. Check availability in game. Plans assume your own Pokémon have returned and keep trips you already sent.'),
     entry('1.6.3','2026-12-23','我的 Box 续排按实际洞窟匹配坑位，保留已派成员。新版书签会提示出战和编队冲突。','Resumed My Box plans match visible caves to their bays and reserve dispatched members. The updated bookmark flags lineup conflicts.'),
@@ -233,6 +235,7 @@ export const releases={
     entry('1.0.0','2026-12-19','列出核心成员的出战形态、适用玩法与进阶要求。','Review forms, activities and rank requirements for core team members.')
   ],
   'guide/shiny-trade':[
+    entry('1.2.0','2026-12-24','可手动勾选或使用「我的 Box」。导入更新的 Box 后，同档推荐会按已登记异色自动更新，手动记录单独保留。','Choose manual marks or My Box. Import an updated Box to refresh same-tier picks from registered Shinies. Your manual list stays separate.'),
     entry('1.1.1','2026-12-23','未知图腾和彩粉蝶按物种计入异色图鉴，可用字母或花纹搜索。','Unown and Vivillon count once per species in the Shiny Dex. Search by letter or pattern.'),
     entry('1.1.0','2026-12-22','按稀有度核对手续费和日限，预览兑换前后图鉴数量与下一档加成。','Check fees and daily limits by rarity, then preview Pokédex counts and progress toward the next bonus.'),
     entry('1.0.0','2026-12-19','按稀有度和地区图鉴增量选择交换目标。','Choose trades by rarity and regional Pokédex gains.')
@@ -311,6 +314,7 @@ export const releases={
   ],
   'reference/pokedex':[
     entry('1.2.2','2026-12-24','在「我的 Box」确认导入后，Box 中的宝可梦会自动点亮为「已抓」，并与手动标记合并，不会清除已有进度。','After confirming a My Box import, its Pokémon are marked as caught automatically and merged with your manual marks without clearing existing progress.'),
+    entry('1.2.0','2026-12-24','导入新版书签生成的 Box 后，头像按游戏图鉴显示彩色、灰色或剪影。手动标记和统计保持不变。','Import a Box from the new bookmark to see color, gray or silhouetted portraits as in the game. Manual marks and totals stay unchanged.'),
     entry('1.1.2','2026-12-24','按 0.6.313 复核图鉴登记规则。代欧奇希斯和盖诺赛克特本体的异色捕获仍从首次获胜起每胜投一球。','Checked Dex registration rules for 0.6.313. Shiny encounters with Deoxys and base Genesect still grant a throw on every win, including the first.'),
     entry('1.1.1','2026-12-23','说明未知图腾各字母和彩粉蝶各花纹的登记与图鉴计数方式。','Clarified how Unown letters and Vivillon patterns count toward Pokédex completion.'),
     entry('1.1.0','2026-12-22','导入后区分新增标记和累计标记，编号说明可以按需展开。','After importing, check newly marked entries separately from the total. Expand the numbering guide when needed.'),

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { withBase } from 'vitepress';
 import pokedexFull from '../../data/pokedex-full.json';
 import layout from '../../data/pokedex-grid.json';
 import { buildDexSearch, type Acquisition, type DexNote, type ItemSource } from '../utils/pokedexSearch';
@@ -9,11 +10,15 @@ import { pokedexRegion } from '../utils/pageContext';
 import { closeQuickDex, openQuickDex, quickDexId } from '../utils/quickDex';
 import { formatDexNum, readDexStorage, useDexProgress, writeDexStorage } from '../utils/dexProgress';
 import { useLocale } from '../utils/i18n';
+import { useBox } from '../utils/useBox';
+import { dexImageState } from '../utils/pokedexBox.mjs';
 import PokedexSprite from './PokedexSprite.vue';
 import { RARITY_ORDER, rarityLabel, type RarityKey } from '../utils/rarity';
 import PokedexGameGrid from './PokedexGameGrid.vue';
 
-const { t, tf, isEn, pokeName, typeName, regionName } = useLocale();
+const { t, tf, isEn, pokeName, typeName, regionName, localePath } = useLocale();
+const { box } = useBox();
+const imageState = computed(() => dexImageState(box.value?.dexDisplay));
 
 type EvoLink = { id: number; nameZh: string; nameEn?: string; cond: string; condEn?: string; itemSource?: ItemSource };
 type MoveBrief = { lv: number; nameZh: string; nameEn?: string; type: string; typeZh: string; typeEn?: string; power: number };
@@ -454,8 +459,17 @@ function clearFilters() {
         </button>
       </div>
     </div>
+    <div v-if="box" class="dex-box-note">
+      <template v-if="box.dexDisplay">
+        {{ t('我的 Box · 彩色为已持有，灰色为见过或曾持有，剪影为未知。勾选和统计仍按手动标记。', 'My Box · Color means owned, gray means seen or previously owned, and silhouettes are unknown. Checkmarks and totals use manual marks.') }}
+      </template>
+      <a v-else :href="withBase(localePath('/tools/box'))">
+        {{ t('更新「我的 Box」书签并重新导入，即可显示图鉴头像状态。', 'Update the My Box bookmark and reimport to show Pokédex status on portraits.') }}
+      </a>
+    </div>
     <PokedexGameGrid
       v-if="view === 'grid'"
+      :image-state="imageState"
       :filters-active="filtersActive"
       :caught-filter="caughtFilter"
       :caught="caught"
@@ -502,7 +516,7 @@ function clearFilters() {
       >
         <div class="dc-top">
           <span class="dc-sprite">
-            <PokedexSprite :mon-id="p.id" alt="" width="54" height="54" loading="lazy" decoding="async" />
+            <PokedexSprite :mon-id="p.id" :data-box-dex="imageState(p.id)" alt="" width="54" height="54" loading="lazy" decoding="async" />
           </span>
           <div class="dc-info">
             <div class="dc-head">
@@ -556,6 +570,27 @@ function clearFilters() {
 .dex-wrap {
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
+}
+
+.dex-box-note {
+  margin-top: 10px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dex-wrap :deep(img[data-box-dex="seen"]) {
+  filter: grayscale(1) brightness(.75);
+  opacity: .5;
+}
+
+.dex-wrap :deep(img[data-box-dex="unknown"]) {
+  filter: brightness(0);
+  opacity: .35;
+}
+
+.dark .dex-wrap :deep(img[data-box-dex="unknown"]) {
+  filter: brightness(0) invert(1);
 }
 
 .dex-toolbar, .dex-search-row, .dex-status-bar, .dex-empty {

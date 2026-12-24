@@ -154,6 +154,11 @@ function backup(){
       <button v-if="box" @click="backup">{{ t('导出 Box','Export Box') }}</button>
       <button class="clear" @click="clear">{{ t('清除当前存档位','Clear current slot') }}</button>
     </div>
+    <div v-if="box&&!preview" class="dex-links">
+      <a :href="withBase(localePath('/guide/shiny-trade'))">{{ t('交换异色','Shiny trades') }} →</a>
+      <a :href="withBase(localePath('/reference/pokedex'))">{{ t('图鉴大全','Pokédex') }} →</a>
+      <span v-if="!box.dexDisplay">{{ t('旧版 Box 可同步异色。要显示普通图鉴明暗，请更新下方书签，从游戏重新导出并导入。','This Box supports Shiny trades. For Pokédex shading, update the bookmark below, export from the game and import again.') }}</span>
+    </div>
     <div v-if="snapshot" class="dispatch" :class="{preview}">
       <div class="heading">
         <strong>{{ preview?t('核对地下通道进度','Check Underground progress'):t('地下通道','Underground') }}</strong>
@@ -214,7 +219,7 @@ function backup(){
         </ol>
         <p>{{ t('iOS 尚未验证。也可以用电脑导出，再将文件传到手机导入。','iOS is untested. You can also export on a computer and transfer the file to your phone.') }}</p>
       </div>
-      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、异色图鉴、自动换人、地区连接、地下进度和工厂占用，不改写游戏。Box 文件不能恢复游戏进度。','The read-only bookmark exports owned Pokémon, assignments, Day Care, shiny dex, auto-switch, region link, Underground progress and Factory occupancy. It leaves the game unchanged. The Box file cannot restore game progress.') }}</small>
+      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、普通图鉴显示状态、异色登记、自动换人、地区连接、地下进度和工厂占用。游戏进度变化后请重新导出并导入。Box 文件不能恢复游戏进度。','The read-only bookmark exports owned Pokémon, assignments, Day Care, Pokédex display states, Shiny Dex entries, auto-switch, region link, Underground progress and Factory occupancy. Export and import again after your progress changes. The Box file cannot restore game progress.') }}</small>
     </details>
     <details v-if="!preview">
       <summary>{{ t('已有 JSON 或无法使用书签','Paste JSON or import without a bookmark') }}</summary>
@@ -292,6 +297,8 @@ function backup(){
 .figures b {color:white;margin-left:3px}
 .figures span:first-child {color:#ffe39a}
 .box-tool .privacy {color:var(--vp-c-text-2);font-size:13px}
+.dex-links {display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;font-size:14px;color:var(--vp-c-text-2)}
+.dex-links a {color:var(--accent);font-weight:650}
 .box-tool .feedback {font-weight:650;color:var(--pc-warn)}
 .box-tool :is(a,button).cta {background:#ffda71;color:#193552;border-color:#ffda71;box-shadow:0 3px #be8430;text-align:center}
 .dispatch,details {background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:12px 0}

@@ -1,5 +1,5 @@
 import {createRecommendationSolver} from './recommendations.mjs';
-import {computeBlock} from './computeBlock.mjs';
+import {createBlockComputer} from './computeBlock.mjs';
 import {poolLimit} from './blockPool.mjs';
 
 // This worker owns candidate generation, pilot battles and scheduling. It
@@ -15,6 +15,7 @@ function workerFactory(){
 // let the pool use the owner alone, even for a manually requested wide run.
 workerFactory.fallback=localSlot;
 function localSlot(){
+  const computeBlock=createBlockComputer();
   // Yield the event loop between blocks so finished sibling messages and
   // visibility changes cannot starve behind a chain of microtasks.
   const {port1,port2}=new MessageChannel();

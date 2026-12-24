@@ -27,6 +27,22 @@ export function pickBox(s){
   for(const slot of s.under?.slots??[])for(const m of slot.mons??[])add(m,'under');
   for(const item of s.pension?.mons??[])add(item.mon,'daycare');
   const shinyDex=Object.keys(s.dex??{}).filter(id=>s.dex[id]?.shiny).map(Number);
+  // Game.inDex also counts pending trades. They affect the picture only, never the roster.
+  let dexDisplay;
+  if(s.dex&&s.seen){
+    const held=new Set(mons.map(m=>m.id));
+    for(const entry of [s.tradeOut,s.tradeIn,...s.worldOuts??[],...s.mktOut??[]]){
+      if(entry?.mon)held.add(Number(entry.mon.id));
+    }
+    // The 17 plate forms of Arceus also satisfy ownership of a registered #493.
+    for(const id of held)if(id>=49301&&id<=49317)held.add(493);
+    const caught=[],seen=[];
+    for(const id of new Set([...Object.keys(s.dex),...Object.keys(s.seen)])){
+      if(s.dex[id]&&held.has(Number(id)))caught.push(Number(id));
+      else if(s.dex[id]||s.seen[id])seen.push(Number(id));
+    }
+    dexDisplay={caught,seen};
+  }
   // Project temporary assignments to owned offsets only. Never export game IDs or the send log.
   const under=s.under;
   const underground=under&&{
@@ -40,7 +56,7 @@ export function pickBox(s){
     const drafts=Array.from({length:underground.slots},(_,i)=>own(s.eventTeams?.['under:'+i]));
     if(road.length||raid.length||drafts.some(team=>team.length))underground.assignments={road,raid,drafts};
   }
-  return {format:'pc-box-1',ownedOnly:true,mons,shinyDex,autoSwitch:s.autoSwitch!==false,
+  return {format:'pc-box-1',ownedOnly:true,mons,shinyDex,...dexDisplay&&{dexDisplay},autoSwitch:s.autoSwitch!==false,
     linkTo:s.link?.to??null,...underground&&{underground},...run&&{factoryIndices}};
 }
 
@@ -65,12 +81,15 @@ export function parseBox(text){
   check(input && Array.isArray(input.mons) && (input.mons.length||input.under?.slots?.length||input.pension?.mons?.length));
   if(input.format===undefined){
     // Project raw saves only. A truncated export would lose its source and away flags.
-    check(!('shinyDex' in input)&&input.mons.every(m=>m&&typeof m==='object'&&!('source' in m||'away' in m)));
+    check(!('shinyDex' in input||'dexDisplay' in input)&&input.mons.every(m=>m&&typeof m==='object'&&!('source' in m||'away' in m)));
   }
   const box=input.format===undefined?pickBox(input):input;
-  check(box.format==='pc-box-1'&&Array.isArray(box.shinyDex)&&box.shinyDex.every(Number.isInteger)&&
-    typeof box.autoSwitch==='boolean'&&box.mons.length);
-  const shinyDex=[...new Set(box.shinyDex.filter(id=>Object.hasOwn(db.stats,id)))];
+  check(box.format==='pc-box-1'&&typeof box.autoSwitch==='boolean'&&box.mons.length);
+  const dexIds=ids=>{
+    check(Array.isArray(ids)&&ids.every(Number.isInteger));
+    return [...new Set(ids.filter(id=>Object.hasOwn(db.stats,id)))];
+  };
+  const shinyDex=dexIds(box.shinyDex);
   const mons=box.mons.map(({id,level,rank,shiny,source,away,up,h,ban})=>{
     check(Number.isInteger(id)&&Object.hasOwn(db.stats,id)&&int(level,100)&&level>0&&int(rank,db.maxRank)&&
       typeof shiny==='boolean'&&typeof away==='boolean'&&['box','under','daycare'].includes(source)&&
@@ -81,6 +100,12 @@ export function parseBox(text){
     return {id,level,rank,shiny,source,away,up,h,ban:[...new Set(ban)]};
   });
   const result={format:box.format,autoSwitch:box.autoSwitch,shinyDex,mons};
+  if(box.dexDisplay!==undefined){
+    const caught=dexIds(box.dexDisplay?.caught),seen=dexIds(box.dexDisplay?.seen);
+    const held=new Set(caught);
+    check(!seen.some(id=>held.has(id)));
+    result.dexDisplay={caught,seen};
+  }
   if(box.ownedOnly===true)result.ownedOnly=true;
   if(box.factoryIndices!==undefined){
     check(Array.isArray(box.factoryIndices)&&box.factoryIndices.every(i=>
