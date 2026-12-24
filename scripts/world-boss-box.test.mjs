@@ -88,7 +88,10 @@ test('capture recommendation is deterministic and matches an independent simulat
   assert.equal(new Set(first.team.map((m) => m.id)).size, 6);
   assert.ok(first.team.every((m) => ids.includes(m.id)));
   assert.deepEqual(first.team.map((m) => m.id), second.team.map((m) => m.id));
-  const check = simulate({ mode: 'worldCatch', target: wb.capture.boss.id, team: first.team, night: false, seed: 23001, runs: 100 });
+  const check = simulate({ mode: 'worldCatch', target: wb.capture.boss.id, team: first.team, night: false, seed: 23001, runs: 100, autoSwitch: true });
   assert.equal(first.stats.rate, check.rate);
   assert.equal(first.stats.avgTurns, check.avgTurns);
+  const off = recommendCaptureTeam(roster, { seed: 23001, runs: 100, poolLimit: 4, autoSwitch: false });
+  assert.equal(off.status, 'ready');
+  assert.ok(off.team.length > 0);
 });

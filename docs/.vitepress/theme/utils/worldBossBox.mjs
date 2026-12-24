@@ -202,7 +202,7 @@ function scoreBetter(next, previous) {
 
 // Greedily add the best compatible member using the same deterministic battle
 // model and seeds as the public capture tables.
-export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 24} = {}) {
+export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 24, autoSwitch = true} = {}) {
   if (!roster.length) return { status: 'empty', team: [], stats: null, seed, runs };
   const candidates = [...roster]
     .sort((a, b) => capturePotential(b) - capturePotential(a) || a.id - b.id || a.key.localeCompare(b.key))
@@ -221,7 +221,7 @@ export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimi
       let result;
       try {
         result = simulate({
-          mode: 'worldCatch', target: BOSS_ID, team, night: false, seed, runs
+          mode: 'worldCatch', target: BOSS_ID, team, night: false, seed, runs, autoSwitch
         });
       } catch {
         continue;

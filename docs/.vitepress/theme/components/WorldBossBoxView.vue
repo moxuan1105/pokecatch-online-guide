@@ -49,7 +49,9 @@ async function generateCapture() {
   await nextTick();
   await new Promise((resolve) => setTimeout(resolve, 30));
   try {
-    capture.value = recommendCaptureTeam(roster.value, { seed: 23001, runs: 100 });
+    capture.value = recommendCaptureTeam(roster.value, {
+      seed: 23001, runs: 100, autoSwitch: box.value.autoSwitch !== false
+    });
   } catch {
     captureError.value = t('本轮模拟未能完成，请重试。', 'Could not run the simulation. Try again.');
   } finally {
