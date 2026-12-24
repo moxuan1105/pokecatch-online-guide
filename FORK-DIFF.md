@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v0.12.1`（`9d25d0f`），合并提交 `96c8b11 Merge upstream/main v0.12.1`
+- 当前同步基线：`upstream/main` 的 `v0.14.0`（`5934971`），合并提交 `34c690a Merge upstream/main v0.14.0`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
@@ -38,8 +38,9 @@ git diff upstream/main HEAD
 2. **CI 配置**：`deploy.yml` 的 `git fetch ... data/daily-raids` 是 fork 的归档来源，上游该文件的其他改动（如 `NODE_OPTIONS` 构建内存）可正常合入。
 3. **功能版本登记**：fork 新增的 `tools/catch-locations` 已补 baseline 登记，`scripts/win-rate-feature-versions.test.mjs` 的页面与版本记录一致性检查通过。后续新增页面时须同步在 `shared/feature-releases.mjs` 登记。
 4. **本地构建**：若 IDE 终端注入 `node-safe-delete-shim`，VitePress 清理 `docs/.vitepress/.temp`（约 1700 个临时图片）时会触发批量删除守卫。构建前对本条命令设置 `CODEBUDDY_SAFE_DELETE_ENABLED=0` 即可，线上 Actions 不受影响。
+5. **Box 多存档位与外部写入**：`useBox.js` 的五存档位逻辑在读取 `boxSlotsKey` 后要把直接写入 `boxKey` 的变化同步回当前存档位，并容忍存档位初始化写入失败（如浏览器拒绝存储时仍能读取已有 Box），否则上游的异色交换来源切换与图鉴选择测试会失败。
 
 ## 本次新增的 BOX → 图鉴联动实现
 
-- `dexProgress.ts` 新增 `mergeDexCaught(ids)`：先从 `pc-dex-caught` 读取现有已抓集合，再并入 Box 的宝可梦 id（仅接受图鉴中存在的 id），最后写回 `pc-dex-caught` 并更新内存引用。这样即使图鉴页未挂载，也不会覆盖用户此前手动标记的记录。
+- `dexProgress.ts` 新增 `mergeDexCaught(ids)`：从 `pc-dex-caught` 读取现有普通已抓集合，并入 Box 的宝可梦 id（仅接受图鉴中存在的 id），再写回 `pc-dex-caught` 并更新普通图鉴内存标记。这样即使图鉴页未挂载，也不会覆盖用户此前手动标记的记录，也不影响异色图鉴标记。
 - `MyBoxView.vue` 的 `accept()` 在 `save()` 成功后调用 `mergeDexCaught(preview.value.mons.map(m => m.id))`，并给出中英文提示。Box 的宝可梦 id 与图鉴 id 集合一致（均为 909 个），可直接对应。
