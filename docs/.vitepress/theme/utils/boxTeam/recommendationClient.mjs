@@ -16,7 +16,10 @@ export function createRecommendationClient({workerFactory=spawn,events=globalThi
   }
   const clear=()=>stop();
   const storage=e=>{if(e.key===boxKey||e.key===null)clear();};
-  const visibility=()=>worker?.postMessage({type:'visibility',hidden:page.hidden});
+  // Underground runs across guide pages and tabs at the chosen device-safe cap.
+  const visibility=()=>{
+    if(mode!=='underground')worker?.postMessage({type:'visibility',hidden:page.hidden});
+  };
   const hooks=[[events,boxKey,clear],[events,'storage',storage],[events,'pagehide',clear],
     [page,'visibilitychange',visibility]];
   for(const [target,key,fn] of hooks)target?.addEventListener(key,fn);
@@ -40,7 +43,7 @@ export function createRecommendationClient({workerFactory=spawn,events=globalThi
           };
           current.onerror=current.onmessageerror=()=>{if(worker===current)stop('COMPUTE_FAILED');};
         }
-        worker.postMessage({id,request,device:hints,limit:requested,hidden:page?.hidden});
+        worker.postMessage({id,request,device:hints,limit:requested,hidden:mode!=='underground'&&page?.hidden});
       }catch{stop('WORKER_UNAVAILABLE');}
     });
     return {jobId:id,result,cancel:()=>{if(active?.id===id)clear();}};

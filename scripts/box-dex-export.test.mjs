@@ -31,6 +31,39 @@ test('bookmark, raw import and backup carry only display IDs, with trades separa
   assert.deepEqual(save,before);
 });
 
+test('one bookmark preserves both Dex palettes and Elite rewards on backup and reimport',async()=>{
+  const raw={...save,seenShiny:{15:true},mons:[{...mon(1),shiny:true}],
+    dex:{...save.dex,1:{shiny:true}},adv:{badges:['Forêt','Maître']},
+    elite:{150:{t:5,r:{t:2},got:{1:'gem',2:'gem',5:'frame'},team:[mon(1)]}},
+    eliteLeague:{kanto:{t:2,gems:{1:'ice',2:null}}}};
+  let file;
+  runInNewContext(decodeURIComponent(bookmark.slice('javascript:'.length)),{
+    location:{origin:'https://pokecatch-online.app'},Blob,setTimeout(){},
+    localStorage:{getItem:()=>JSON.stringify(raw)},URL:{createObjectURL(blob){file=blob;}},
+    document:{createElement:()=>({click(){}})}
+  });
+  const text=await file.text();assert.doesNotMatch(text,/private|firstAt|uid|badges|team|tradeOut/);
+  const box=parseBox(text);assert.deepEqual(box,read(raw));assert.deepEqual(read(box),box);
+  assert.deepEqual(box.dexDisplay.shiny,{caught:[1],seen:[10,15]});
+  assert.deepEqual(box.shinyDex,[1,10]);assert(box.dexDisplay.caught.includes(1));
+  assert.equal(box.eliteProgress.zones[150].best,2);
+  assert.equal(box.eliteProgress.zones[150].got[4],'frame');
+  assert.deepEqual(box.eliteProgress.leagues.kanto.gems.slice(0,2),['ice',null]);
+  const legacy={...box};delete legacy.eliteProgress;delete legacy.dexDisplay.shiny;
+  assert.deepEqual(boxMembers(read(legacy)),boxMembers(box));
+});
+
+test('shiny owners, sightings, trade escrow and past registrations remain separate',()=>{
+  const raw={...save,seenShiny:{1:true,10:true,25:true,30:false},tradeIn:{mon:{...mon(12),shiny:true}},
+    mons:[mon(1),{...mon(49301),shiny:true}],under:{slots:[{mons:[{...mon(25),shiny:true,lent:true}]}]}};
+  const box=read(raw);
+  assert.deepEqual(box.dexDisplay.shiny,{caught:[49301,12,493],seen:[10,1,25]});
+  assert.deepEqual(box.shinyDex,[10]);assert.deepEqual(read(box),box);
+  for(const shiny of [null,{caught:[1],seen:[1]},{caught:[],seen:['2']}]){
+    assert.throws(()=>read({...box,dexDisplay:{...box.dexDisplay,shiny}}),/Invalid Box/);
+  }
+});
+
 test('unknown legacy coverage is distinct from an explicitly empty Pokédex and does not change the roster',()=>{
   const full=pickBox(save),legacy={...full};
   delete legacy.dexDisplay;

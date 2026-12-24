@@ -1094,12 +1094,12 @@ const SECRETS: SecretItem[] = [
     method: [
       '每只宝可梦固定有 1 个喜欢的口味（对应能力 +10%）和 1 个讨厌的口味（对应能力 -20%），初始全部显示为「???」。',
       '喂食 1 颗「彩虹宝可方块」即可揭晓其喜恶口味；再次喂彩虹方块可重新随机抽取。',
-      '喂食对应颜色的宝可方块可将对应能力继续提升至最多 +20%（最多提升 2 项能力）。'
+      '喂食对应颜色的宝可方块可提高相应属性。最多提升 2 项属性，加成合计上限为 +20%。'
     ],
     methodEn: [
       'Each Pokémon has 1 Favorite flavor (+10% stat) and 1 Disliked flavor (-20% stat), initially hidden as "???".',
       'Feed 1 Rainbow Pokéblock to reveal them; feeding another rerolls them.',
-      'Feed matching-color Pokéblocks to boost up to 2 stats by up to +20% each.'
+      'Feed matching Pokéblocks to boost up to two stats. The combined bonus is capped at +20%.'
     ],
     note: '一旦把宝可梦与其他玩家在线交易，接收方的口味记录会重置回「???」。',
     noteEn: 'Trading a Pokémon online resets its discovered Taste record back to "???" for the recipient.',

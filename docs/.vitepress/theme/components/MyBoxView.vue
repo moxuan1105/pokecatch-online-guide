@@ -155,10 +155,12 @@ function backup(){
       <button class="clear" @click="clear">{{ t('清除当前存档位','Clear current slot') }}</button>
     </div>
     <div v-if="box&&!preview" class="dex-links">
+      <a :href="withBase(localePath('/tools/elite-earnings'))">{{ t('劳动所得','Elite Rewards') }} →</a>
       <a :href="withBase(localePath('/guide/shiny-trade'))">{{ t('交换异色','Shiny trades') }} →</a>
       <a :href="withBase(localePath('/reference/pokedex'))">{{ t('图鉴大全','Pokédex') }} →</a>
-      <span v-if="!box.dexDisplay">{{ t('旧版 Box 可同步异色。要显示普通图鉴明暗，请更新下方书签，从游戏重新导出并导入。','This Box supports Shiny trades. For Pokédex shading, update the bookmark below, export from the game and import again.') }}</span>
+      <span v-if="!box.dexDisplay?.shiny || !box.eliteProgress">{{ t('旧 Box 可继续使用。要补齐图鉴明暗和精英奖励记录，请更新下方书签，从游戏重新导出并导入。','You can keep using this Box. For full Pokédex shading and Elite reward history, update the bookmark below and import a fresh export from the game.') }}</span>
     </div>
+    <small v-if="snapshot?.eliteProgress">{{ t('已读取精英通关和奖励记录。','Elite clears and rewards included.') }}</small>
     <div v-if="snapshot" class="dispatch" :class="{preview}">
       <div class="heading">
         <strong>{{ preview?t('核对地下通道进度','Check Underground progress'):t('地下通道','Underground') }}</strong>
@@ -219,7 +221,9 @@ function backup(){
         </ol>
         <p>{{ t('iOS 尚未验证。也可以用电脑导出，再将文件传到手机导入。','iOS is untested. You can also export on a computer and transfer the file to your phone.') }}</p>
       </div>
-      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、普通图鉴显示状态、异色登记、自动换人、地区连接、地下进度和工厂占用。游戏进度变化后请重新导出并导入。Box 文件不能恢复游戏进度。','The read-only bookmark exports owned Pokémon, assignments, Day Care, Pokédex display states, Shiny Dex entries, auto-switch, region link, Underground progress and Factory occupancy. Export and import again after your progress changes. The Box file cannot restore game progress.') }}</small>
+
+      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、普通与异色图鉴显示状态、异色登记、自动换人、地区连接、精英通关和奖励、地下进度及工厂占用。游戏进度变化后请重新导出并导入。Box 文件不能恢复游戏进度。','The read-only bookmark exports owned Pokémon, assignments, Day Care, normal and Shiny Pokédex display states, Shiny Dex entries, auto-switch, region link, Elite clears and rewards, Underground progress and Factory occupancy. Export and import again after your progress changes. The Box file cannot restore game progress.') }}</small>
+
     </details>
     <details v-if="!preview">
       <summary>{{ t('已有 JSON 或无法使用书签','Paste JSON or import without a bookmark') }}</summary>

@@ -32,7 +32,7 @@ const legacyBoard = shinySystemOffers && !tradeMarket;
 const legacyListing = shinyPlayerOffers && !tradeMarket;
 const source = { sourceVersion: version, build, sha256 };
 special.checkTradeSource(source);
-const { worldTrade } = tradeInfoFor(version, build);
+const { worldTrade } = tradeInfoFor(version, build, sha256);
 // Both 0.6.26 builds introduced the extended pity tables. Keep the expected
 // generation independent of the generated guide and the trade mechanics.
 const modern = !['293b5bb7e4', 'c3fc96bd86'].includes(build);

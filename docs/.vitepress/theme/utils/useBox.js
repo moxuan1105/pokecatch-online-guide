@@ -32,7 +32,20 @@ function readSlotState(){
   if(!initialized){
     const legacy=localStorage.getItem(boxKey);
     if(legacy)state.slots[0]=normalizeSlotBox(JSON.parse(legacy));
-    localStorage.setItem(boxSlotsKey,JSON.stringify({version:1,...state}));
+    try{localStorage.setItem(boxSlotsKey,JSON.stringify({version:1,...state}));}catch{}
+  }else{
+    // Other tabs, bookmark tools and legacy pages write the active Box directly to boxKey.
+    const activeRaw=localStorage.getItem(boxKey);
+    let activeBox=null;
+    if(activeRaw){
+      const parsed=JSON.parse(activeRaw);
+      const box=parseBox(JSON.stringify(parsed));
+      activeBox=Number.isFinite(parsed?.importId)?{...box,importId:parsed.importId}:box;
+    }
+    if(JSON.stringify(state.slots[state.active])!==JSON.stringify(activeBox)){
+      state.slots[state.active]=activeBox;
+      try{localStorage.setItem(boxSlotsKey,JSON.stringify({version:1,...state}));}catch{}
+    }
   }
   return state;
 }

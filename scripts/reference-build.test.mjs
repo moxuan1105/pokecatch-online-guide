@@ -20,6 +20,13 @@ const v292 = { version: '0.6.292', build: '34d9d7d808', sha256: '34dfb8a4eba87dd
 const v31 = { version: '0.6.31', build: '3414d6b575', sha256: 'b82d7dc96753ce27c48ac7cf2aa835ca52eeb3adaf22f505b231b7c0f81ebb4a' };
 const v311 = { version: '0.6.311', build: '3d4b31f6fd', sha256: '6a18c941ea91839108b61f8265e666a5a07daf7dd65d783c345e4c0da5f42d57' };
 const v313 = { version: '0.6.313', build: '9e78ef7b17', sha256: 'ed54d3cde596c9e0a5de48061fb86935bd22705a10fcb1f356622d1901241d35' };
+const v313b = { ...v313, sha256: 'a96e0042545ac8c59bfdeeff892e53608acd6b16f5d583c1a91e30823ef021b5' };
+
+test('both 0.6.313 bundles retain their identity under the same Build', () => {
+  assert.notEqual(v313.sha256, v313b.sha256);
+  assert.deepEqual(referenceFeatures(v313b), referenceFeatures(v313));
+  assert.throws(() => referenceFeatures({ ...v313b, sha256: v313b.sha256.slice(0, 10) }), /Unknown reference/);
+});
 const target = {
   version: '0.6.29', build: '921f27e475',
   sha256: '3e8639af06550ec5b03af6c80d4e9af0a927f6b4a508e0dd8b318085b6e6d713'
@@ -63,8 +70,9 @@ test('offline bundle must match the engine, manifest and full digest', { skip: !
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const expected = { version: g.CONFIG.VERSION, build: manifest.build, sha256 };
   assert.equal(g.BUILD, manifest.build);
-  const known = [v26a, v26b, v27, target, v292, v31, v311, v313].find(entry => entry.build === manifest.build);
-  if (known) assert.deepEqual(expected, known);
+  const candidates = [v26a, v26b, v27, target, v292, v31, v311, v313, v313b].filter(entry => entry.build === manifest.build);
+  const known = candidates.find(entry => entry.sha256 === sha256);
+  if (candidates.length) assert.deepEqual(expected, known);
   const verified = verifyReferenceBuild(bytes, { ...manifest, version: g.CONFIG.VERSION });
   assert.deepEqual(verified, expected);
   assert.deepEqual(verifyReferenceBuild(bytes), expected);

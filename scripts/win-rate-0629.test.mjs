@@ -162,7 +162,9 @@ test('Local engine replay matches wins and every party member’s damage meter o
   skip:!existsSync(app)&&'requires the local game cache'
 },async t=>{
   const identity=verifyReferenceBuild(readFileSync(app),targets);
-  assert.equal(identity.sha256,db.sha256);
+  // The published data keeps its generation digest. Replay the second verified bundle too.
+  assert.equal(db.sha256,'ed54d3cde596c9e0a5de48061fb86935bd22705a10fcb1f356622d1901241d35');
+  assert.ok([db.sha256,'a96e0042545ac8c59bfdeeff892e53608acd6b16f5d583c1a91e30823ef021b5'].includes(identity.sha256));
   const {createEngine,setChapterRaidTrialProfile}=await import('../../sim/core/engine.mjs');
   const engine=await createEngine({autoUpdate:false});
   const {g}=engine;

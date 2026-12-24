@@ -94,6 +94,8 @@ const trade0313 = {
   sha256: 'ed54d3cde596c9e0a5de48061fb86935bd22705a10fcb1f356622d1901241d35'
 };
 const markets = [trade029, trade0292, trade031, trade0311, trade0313];
+// The second 0.6.313 bundle has the same market. Keep the published snapshot's original source.
+const trade0313b = { ...trade0313, sha256: 'a96e0042545ac8c59bfdeeff892e53608acd6b16f5d583c1a91e30823ef021b5' };
 const snapshots = new Map([previousMarket, market292, market31, market311, marketData].map(data => [data.build, data]));
 export const marketSnapshot = build => snapshots.get(build);
 
@@ -102,7 +104,8 @@ export function hasGuideFixes({ gameVersion, build }) {
 }
 
 export function checkTradeSource(source) {
-  const expected = tradeByBuild.get(source?.build)?.worldTrade;
+  const expected = source?.build === trade0313b.build && source.sha256 === trade0313b.sha256
+    ? trade0313b : tradeByBuild.get(source?.build)?.worldTrade;
   if (!expected || source.sourceVersion !== expected.sourceVersion || source.sha256 !== expected.sha256) {
     throw new Error('世界训练家交换：来源指纹不符，请重新核验版本、构建和 SHA-256。');
   }
@@ -256,7 +259,7 @@ for (const worldTrade of markets) {
   tradeByBuild.set(worldTrade.build, { worldTrade, tradeSteps: [], systemOfferSteps: [], playerOfferSteps: [] });
 }
 
-export function tradeInfoFor(version, build) {
+export function tradeInfoFor(version, build, sha256) {
   // Version-only callers keep the first verified snapshot (026a for 0.6.26).
   const info = [...tradeByBuild.values()].find(entry => entry.worldTrade.sourceVersion === version);
   if (!info) throw new Error(`世界训练家交换：请核对游戏版本 ${version}。`);
@@ -264,6 +267,10 @@ export function tradeInfoFor(version, build) {
   const exact = tradeByBuild.get(build);
   if (exact?.worldTrade.sourceVersion !== version) {
     throw new Error(`世界训练家交换：版本 ${version} 与构建 ${build} 不匹配。`);
+  }
+  if (sha256 !== undefined) {
+    checkTradeSource({sourceVersion:version,build,sha256});
+    if (sha256 === trade0313b.sha256) return {...exact,worldTrade:trade0313b};
   }
   return exact;
 }

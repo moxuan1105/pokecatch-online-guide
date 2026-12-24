@@ -160,7 +160,7 @@ if (meta.build !== dexReference.build || meta.gameVersion !== dexReference.versi
 }
 checkTradeSource({ ...dexReference, sourceVersion: dexReference.version });
 validateTradeEngine(g, dexReference.build);
-const { worldTrade } = tradeInfoFor(dexReference.version, dexReference.build);
+const { worldTrade } = tradeInfoFor(dexReference.version, dexReference.build, dexReference.sha256);
 // The home page and the market share one separately published snapshot. Never
 // overwrite it during reference sync, including when generating historical builds.
 if (referenceFeatures(dexReference).tradeMarket && !isDeepStrictEqual(buildTradeMarket(g), marketSnapshot(dexReference.build))) {

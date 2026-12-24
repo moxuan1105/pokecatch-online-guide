@@ -28,9 +28,8 @@ const {box,error,revision}=useBox();
 const memoryOnly=storageWarning();
 const boxPath=computed(()=>withBase(localePath('/tools/box')));
 const quality=ref('quick'),group=useId();
-// Scheduling is local to this page. Changing it must not invalidate a plan
-// or become part of a persisted recommendation request.
-const workerLimit=ref('auto'),maxWorkers=ref(1);
+// The thread limit belongs to this tab, outside the persisted plan key.
+const maxWorkers=ref(1);
 const workerChoices=computed(()=>[1,2,4,6,8].filter(n=>n<=maxWorkers.value));
 rememberFields(props.mode,{quality});
 const sourceKey=props.mode+'/source';
@@ -48,7 +47,7 @@ const request=computed(()=>props.source==='box'&&box.value?{
   mode:props.mode,target:props.target,context:props.context,night:props.night,
   box:box.value,revision:revision.value,quality:quality.value
 }:null);
-const {report,progress,restored,generate,cancel}=useBoxRecommendations(request);
+const {report,progress,restored,workerLimit,generate,cancel}=useBoxRecommendations(request,undefined,props.mode);
 const hasResult=computed(()=>['complete','partial'].includes(report.value?.status));
 const mainPlan=computed(()=>{
   if(props.mode==='bloc')return report.value.recommended;
@@ -164,7 +163,7 @@ const notice=computed(()=>{
                 <option v-for="n in workerChoices" :key="n" :value="n">{{ n }}</option>
               </select>
             </label>
-            <p>{{ t('更多线程会占用更多处理器和内存。边玩边算建议选自动，切到后台会降至单线程。','More workers use more CPU and memory. Use Auto while playing. Background tabs drop to one worker.') }}</p>
+            <p>{{ t('切到后台保留线程上限。更多线程会占用更多处理器和内存，边玩边算建议选自动。','The worker limit stays the same in background tabs. More workers use more CPU and memory. Use Auto while playing.') }}</p>
           </details>
           <div class="actions">
             <div class="quality" role="radiogroup" :aria-label="t('搜索深度','Search depth')">
@@ -203,6 +202,7 @@ const notice=computed(()=>{
               <span v-if="progress.computed!=null">{{ t('已算 '+progress.computed,progress.computed+' computed') }}</span>
             </template>
           </div>
+          <p v-if="mode==='underground' && progress" class="run-note">{{ t('可切换攻略页或标签页，返回后查看进度。刷新或关闭会中断计算，浏览器也可能暂停后台任务。','You can browse other guides or tabs and return to check progress. Reloading or closing stops the run. Your browser may pause background work.') }}</p>
           <div v-if="notice" class="message" role="status">{{ notice }}</div>
         </div>
         <div v-if="hasResult" class="output">
@@ -257,7 +257,8 @@ const notice=computed(()=>{
 .restored {color:var(--tone);font-size:13px;margin-bottom:8px}
 .setup :deep(select) {border-radius:6px;color:var(--vp-c-text-1);background-color:var(--surface);border-color:var(--pc-border-strong)}
 .setup :deep(select:focus-visible) {outline:2px solid var(--tone);outline-offset:2px}
-.worker-options {font-size:13px;color:var(--vp-c-text-2)}
+.worker-options,.run-note {font-size:13px;color:var(--vp-c-text-2)}
+.run-note {margin:0}
 .worker-options summary {width:fit-content;padding:4px 0;color:var(--tone);font-weight:650;cursor:pointer}
 .worker-options label {display:flex;align-items:center;gap:12px;margin:6px 0;color:var(--vp-c-text-1)}
 .worker-options select {appearance:auto;min-height:38px;padding:6px 10px;border:1px solid var(--line);font:inherit}

@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc';
 import { createSSRApp, shallowRef } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { dexImageState } from '../docs/.vitepress/theme/utils/pokedexBox.mjs';
+import { boxDex, dexCounts, dexImageState } from '../docs/.vitepress/theme/utils/pokedexBox.mjs';
 
 const display = { caught: [1, 47902, 20101, 70061, 73831, 90025], seen: [2, 479, 47901, 66604, 20127, 90225] };
 
@@ -64,13 +64,13 @@ const result = await build({
   } }]
 });
 const page = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
-async function render(box, view, lang, query = '') {
+async function render(box, view, lang, query = '', fromBox = !!box, shiny = false) {
   const app = createSSRApp(page.View);
   app.provide('lang', lang);
   app.provide('box', shallowRef(box));
   page.pokedexRegion.value = 'kanto';
   app.mixin({ created() {
-    if (this.$.type.__name === 'PokedexView') Object.assign(this.$.setupState, { view, query });
+    if (this.$.type.__name === 'PokedexView') Object.assign(this.$.setupState, { view, query, fromBox, shiny });
   } });
   return renderToString(app);
 }
@@ -82,11 +82,15 @@ test('grid, match portraits and cards use the same states while manual progress 
     for (const view of ['grid', 'cards']) {
       const empty = await render(null, view, lang);
       assert.doesNotMatch(empty, /dex-box-note|data-box-dex/);
-      const old = await render({ shinyDex: [1] }, view, lang);
+      const old = await render({ mons: [{id:1}], shinyDex: [1] }, view, lang);
       assert.doesNotMatch(old, /data-box-dex/);
       assert.ok(old.includes(en ? '/guide/en/tools/box' : '/guide/tools/box'));
-      const html = await render({ dexDisplay: display }, view, lang);
-      assert.ok(html.includes(en ? 'manual marks' : '手动标记'));
+      const sample = { mons: [{id:1}], dexDisplay: display, shinyDex:[1] };
+      const manual = await render(sample, view, lang, '', false);
+      assert.doesNotMatch(manual, /data-box-dex|dex-box-note/);
+      const html = await render(sample, view, lang);
+      assert.ok(html.includes(en ? 'Color means owned' : '彩色为持有'));
+      assert.doesNotMatch(html, /game-dex-mark|game-dex-progress-actions|Marked slots|已标格数/);
       const images = [...html.matchAll(/<img [^>]+>/g)].map(m => m[0]);
       for (const [id, state] of [[1, 'caught'], [2, 'seen'], [3, 'unknown']]) {
         assert.ok(images.some(img => img.includes('/pokemon/' + id + '.png') && img.includes('data-box-dex="' + state + '"')));
@@ -95,14 +99,44 @@ test('grid, match portraits and cards use the same states while manual progress 
       assert.match(html, /aria-haspopup="dialog"/);
       if (view === 'grid') {
         assert.match(html, /(?:基础收集|Base collected) 1 \/ 151/);
-        assert.match(html, /id="dex-grid-mon-3"[^>]*>[\s\S]*?class="game-dex-mark"[^>]*aria-pressed="true"/);
+        assert.match(manual, /id="dex-grid-mon-3"[^>]*>[\s\S]*?class="game-dex-mark"[^>]*aria-pressed="true"/);
       } else {
-        assert.equal(html.match(/class="dc-caught"/g)?.length, 1);
+        assert.equal(manual.match(/class="dc-caught"/g)?.length, 1);
+        // Mega Charizard X and the seasonal Pikachu are separate marked cards.
+        assert.equal(html.match(/class="dc-caught"/g)?.length, 3);
+        assert.equal(html.match(/class="dc-caught"/g)?.length, html.match(/data-box-dex="caught"/g)?.length);
       }
     }
   }
-  const matches = await render({ dexDisplay: display }, 'grid', 'en-US', '#2');
+  const matches = await render({ mons:[{id:1}], dexDisplay: display }, 'grid', 'en-US', '#2');
   const jumpList = matches.split('class="game-dex-results"')[1].split('</div>')[0];
   assert.match(jumpList, /<img [^>]*data-box-dex="seen"/);
   assert.equal(page.exportDexProgress(), '[3]');
+});
+
+test('Shiny forms and registrations use the bonus pools, not the held portraits', async () => {
+  const box = { mons:[{id:1}], shinyDex:[2,70061,20101,66601,66602,90025,150],
+    dexDisplay:{...display,shiny:{caught:[70061,20101],seen:[2,66602]}} };
+  const {counts,marks} = boxDex(box,true);
+  assert.deepEqual([counts.kanto.base,counts.kanto.total,counts.johto.base,counts.kalos.base],[2,146,1,1]);
+  assert.equal(marks.has(201),true);assert.equal(marks.has(6),false);assert.equal(marks.has(2),false);
+  assert.equal(boxDex({shinyDex:[]},true).counts.kanto.base,0);
+  assert.equal(boxDex({shinyDex:[]},false).counts,null);
+  assert.equal(boxDex({shinyDex:[1]},true).imageState(1),undefined);
+  assert.equal(dexCounts([1,1,70061,90025],false).kanto.base,1);
+  for(const view of ['grid','cards']){
+    const html=await render(box,view,'en-US','',true,true);
+    assert.ok(html.includes('shiny/2.png'));assert.doesNotMatch(html,/game-dex-mark/);
+    if(view==='grid')assert.ok(html.includes('Shiny registered 2 / 146'));
+  }
+});
+
+test('separate manual exports cannot overwrite the other palette',()=>{
+  page.clearDexProgress();page.clearDexProgress(true);
+  page.toggleDexCaught(4);page.toggleDexCaught(7,true);
+  const normal=page.exportDexProgress(),shiny=page.exportDexProgress(true);
+  assert.equal(normal,'[4]');assert.deepEqual(JSON.parse(shiny),{shiny:[7]});
+  assert.throws(()=>page.importDexProgress(shiny));assert.throws(()=>page.importDexProgress(normal,true));
+  page.clearDexProgress(true);page.importDexProgress(shiny,true);
+  assert.equal(page.exportDexProgress(),normal);assert.equal(page.exportDexProgress(true),shiny);
 });

@@ -12,7 +12,7 @@ import * as request from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import * as simulation from '../docs/.vitepress/theme/utils/undergroundSimulation.mjs';
 import {teamSimulation} from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
 import {sideForSimulation} from '../docs/.vitepress/theme/utils/boxTeam/simulation.mjs';
-import data from '../docs/.vitepress/data/underground-full.json' with {type:'json'};
+import * as themes from '../docs/.vitepress/theme/utils/undergroundThemes.mjs';
 
 // Compile the page itself. Only locale, clock and visual children are stubs.
 // The comparison amounts are synthetic contract examples, never solver expectations.
@@ -25,7 +25,8 @@ function component(name,en=false){
   const {code}=transformSync(content,{format:'cjs'});
   const t=(zh,english)=>en?english:zh;
   const locale={t,tf:(zh,english,vars)=>t(zh,english).replace(/\{(\w+)\}/g,(_,key)=>vars[key]),pokeName:id=>'P'+id};
-  const imports={vue,'vue/server-renderer':renderer,'../../data/underground-full.json':data,
+  const imports={vue,'vue/server-renderer':renderer,'../utils/undergroundThemes.mjs':themes,
+    './UndergroundCaveSelect.vue':()=>null,'./UndergroundTypes.vue':()=>null,
     '../utils/i18n':{useLocale:()=>locale},'../utils/domainI18n':{useDomainI18n:()=>({trUgTheme:name=>name})},
     '../utils/undergroundBoxPage.mjs':dispatch,'../utils/box.mjs':box,'../utils/boxTeam/request.mjs':request,
     '../utils/boxTeam/simulation.mjs':{sideForSimulation,useBoxClock:()=>({night:vue.ref(false)})},
