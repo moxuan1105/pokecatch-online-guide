@@ -52,7 +52,16 @@ async function render({ lang = 'zh-CN', now = null, pair = {}, picker } = {}) {
 test('中英文静态首屏无过时倒计时，收集工具链接保留语言和站点前缀', async () => {
   const zh = await render();
   const en = await render({ lang: 'en-US' });
-  assert.match(zh, /市场规则预览 0\.6\.31 · 3414d6b575/);
+  assert.match(zh, /市场规则预览 0\.6\.313 · 9e78ef7b17/);
+  assert.match(en, /Market rules preview 0\.6\.313 · 9e78ef7b17/);
+  assert.match(zh, /6%、13%、80%.*0\.9%、0\.9%、12%.*整单成交率/);
+  assert.match(en, /6%, 13% or 80%.*0\.9%, 0\.9% or 12%.*entire listing/);
+  assert.match(zh, /45%、23%、16%、23%.*取消神秘状态/);
+  assert.match(en, /45%, 23%, 16% and 23%.*removes mystery status/);
+  assert.match(zh, /收货时若原目标.*再选一次.*需求和计时/);
+  assert.match(en, /at delivery.*picks again once without changing demand or timing/);
+  assert.match(zh, /主动挂单目标失效.*收货失败.*退回原个体和手续费/);
+  assert.match(en, /delivery fails.*original Pokémon back.*refund/);
   assert.match(zh, /href="\/test\/guide\/shiny-trade"/);
   assert.match(en, /href="\/test\/en\/guide\/shiny-trade"/);
   assert.match(en, /Bulbasaur/);
@@ -63,6 +72,16 @@ test('中英文静态首屏无过时倒计时，收集工具链接保留语言�
   assert.doesNotMatch(en, /[\u4e00-\u9fff]/);
   assert.doesNotMatch(zh + en, /role="timer"|SHINY_ASK|undefined|NaN/);
   for (const phrase of ['到期未成交', '巴黎当地午夜', '3 个挂单位置', '18 种常规花纹', '系统报价', '普通登记', '家族容量', '地区联通']) assert.ok(zh.includes(phrase), phrase);
+});
+
+test('系统报价收货失败和重复转经验分开说明，玩家待结算提示重试', async () => {
+  const zh = await render(), en = await render({ lang: 'en-US' });
+  assert.match(zh, /系统异色报价成交后，按收到方的代表物种扣同档 1 次额度/);
+  assert.match(en, /A completed system Shiny trade uses one trade/);
+  assert.match(zh, /接受系统报价后若无法收货，原宝可梦会保留，手续费退回，异色额度不扣/);
+  assert.match(en, /accept a system offer, you keep your Pokémon and get the fee back without spending a Shiny trade/);
+  assert.match(zh, /重复个体转为家族经验仍算成交。若与玩家交换时显示待结算，请回到交换界面重试/);
+  assert.match(en, /duplicate converted to family XP still counts as a trade\. If a player trade is pending, retry/);
 });
 
 test('整点前后显示共享行情，限时黄金时段不重复，错误时间不显示虚构时刻', async () => {
@@ -89,7 +108,10 @@ test('四种需求和条件判定表：前次落空、跨小时换速、保底�
     if (wantId === 3) assert.doesNotMatch(html, /首次判定范围/);
     if (wantId === 4) assert.match(html, /<b>保底<\/b>/);
     if (wantId === 5) {
-      assert.match(html, /市场平稳 ×1<\/td><td>17%/);
+      assert.match(html, /市场平稳 ×1<\/td><td>13%/);
+      assert.match(html, /<td>0\.225%<\/td>/);
+      const english = await render({ now, lang: 'en-US', pair: { wantId } });
+      assert.match(english, /<td>13%<\/td>.*<td>0\.225%<\/td>/s);
       assert.match(html, /市场火爆 ×2\.5<\/td>/);
       assert.match(html, /阈值不是最终成交率/);
     }

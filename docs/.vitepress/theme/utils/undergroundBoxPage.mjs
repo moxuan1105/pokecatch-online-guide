@@ -1,6 +1,7 @@
 import targets from '../../data/win-targets.json' with {type:'json'};
 import {tripLimit,requestContext,capacity} from './boxTeam/request.mjs';
-import {editMoves} from './boxTeam/party.mjs';
+import {loanIssue} from './boxTeam/loans.mjs';
+import {dispatchMembers} from './undergroundBoxLoans.mjs';
 
 export const starts=targets.underground.starts;
 const known=new Set(targets.underground.themes.map(row=>row.key));
@@ -23,41 +24,48 @@ export function conditions(form,box){
   const mismatch=!!box.underground&&slots!==box.underground.extra+1;
   const ready=slots&&levels.length&&link&&(form.simulation||form.unlocked)&&!duplicate&&!mismatch&&visible.every(v=>known.has(v));
   const context={...(form.simulation?{simulation:true}:{unlocked:form.unlocked}),snapshot:'new-day',returnedBeforeStart:form.returned,
-    ...(slots>=3?{undergroundPlan:'fixed-waves-v2'}:{}),
+    ...(slots>=3?{undergroundPlan:'fixed-waves-v3'}:{}),
     ...(!imported&&link?{linkTo:link==='sinnoh'?'sinnoh':null}:{}),
     ...(form.released?{factoryRunning:false}:{}),...(resume?{undergroundResume:resume}:{})};
+  // Like the solver's hypothetical guest, assume the Leagues are cleared.
+  // A known link can still put every copy on the wrong side of Sinnoh.
+  const destination=box.linkTo===undefined?context.linkTo:box.linkTo;
+  const borrowBlocked=loanIssue({regionOk:true},context,destination)==='REGION';
   return {target:ready?{slots,maxTrips,starts:levels,themes:visible}:null,
-    context,night,levels,maxTrips,duplicate,mismatch,imported,link};
+    context,night,levels,maxTrips,duplicate,mismatch,imported,link,borrowBlocked};
 }
 
 // Count the shared admission decisions once per member. While the player is
 // choosing caves, eligibility is known but a trip bound is not yet available.
-export function dispatchPreview(stock,{target,context,night}){
-  const scope=requestContext({mode:'underground',target,context,night},stock);
+export function dispatchPreview(stock,{target,context,night,loans}){
+  const scope=requestContext({mode:'underground',target,context,night,loans},stock);
   if(scope.status==='locked')return {issue:'locked'};
   if(scope.status==='invalid')return {issue:'invalid'};
   if(scope.missing.includes('linkTo'))return {issue:'link'};
   if(scope.missing.includes('inCandy'))return {issue:'factory'};
   const excluded={};
-  for(const {reason} of scope.eligibility){
+  for(const {key,reason} of scope.eligibility){
+    if(!stock.byKey.has(key))continue;
     if(reason)excluded[reason]=(excluded[reason]??0)+1;
   }
   const total=stock.members.length;
   const pool=scope.status==='ready'?capacity(scope):null;
   const available=pool?.available??(total-Object.values(excluded).reduce((a,b)=>a+b,0));
-  const issue=available<3?'members':!pool?'settings':pool.possible?null:'groups';
+  const hasLoan=scope.loans?.some(m=>!scope.byKey.get(m.key));
+  const issue=available<(hasLoan?2:3)?'members':!pool?'settings':pool.possible?null:'groups';
   return {total,excluded,available,...pool,issue};
 }
 
 // Only accepted changes belong to the dispatched lineup. Keep the original
 // order and include disabled moves carried over from the import.
-export function tripMembers(box,trip){
-  return trip.order.map(key=>{
-    const index=Number(key.split(':')[1]),member=box.mons[index];
-    const change=trip.changes.find(c=>c.key===key);
-    const final=change?editMoves(member,change):member;
-    return {...final,index,restore:change?.restore??[]};
-  });
+export const tripMembers=dispatchMembers;
+
+// Only a currently visible cave has a known bay. Future waves can move between bays.
+export function dispatchNotes(box,trip,index,now){
+  const a=box.underground?.assignments;
+  if(!a||index===undefined||trip.protected||trip.conditional||trip.start!==now)return {};
+  const drafts=a.drafts.flatMap((team,i)=>i!==trip.slot&&team.includes(index)?[i+1]:[]);
+  return {road:a.road.includes(index),raid:a.raid.includes(index),drafts};
 }
 
 // A forecast can include an unoccupied bay used later. Only a matching,
@@ -76,7 +84,7 @@ export function sections(plan,visible,now){
 // Keep those individual reservations and the original caves for the solver.
 export function restoreDispatch(saved){
   const {form,pending,collected}=saved;
-  if(form.slots===4&&pending?.trips.length&&!collected?.length&&
+  if(form.slots>=3&&pending?.trips.length&&!collected?.length&&
     pending.trips.every(t=>t.wave===0&&t.claim>pending.now)){
     return {form:{...form,resume:pending}};
   }

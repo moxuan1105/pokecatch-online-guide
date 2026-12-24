@@ -1,16 +1,12 @@
 import {computed,onBeforeUnmount,onDeactivated,onMounted,shallowRef,toValue,watch} from 'vue';
 import {findReport,keepReport,storedReport} from './session.js';
+import {trackBorrowProgress} from './borrowProgress.mjs';
 
-const loaders={
-  underground:()=>import('../undergroundBoxSolver.mjs').then(m=>m.createUndergroundSolver),
-  bloc:()=>import('../blocBox.mjs').then(m=>m.createBlocSolver),
-  candy:()=>import('../candyBox.mjs').then(m=>m.createCandyBoxSolver),
-  elite:()=>import('../eliteBox.mjs').then(m=>m.createEliteSolver)
-};
+const loadWorker=()=>import('./recommendationClient.mjs').then(m=>m.createRecommendationClient);
 
 // A solver owns its samples. Keep it for reruns and quality upgrades within
 // the same import. Dynamic imports and cancelled jobs may settle out of order.
-export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
+export function useBoxRecommendations(request,load=loadWorker){
   const report=shallowRef(null),progress=shallowRef(null),restored=shallowRef(false);
   let solver,active,reading;
   function cancel(){
@@ -37,7 +33,9 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
     const input=toValue(request);
     if(!input)return null;
     const {box,mode,revision,...settings}=input;
-    return {mode,revision,key:JSON.stringify([revision,settings])};
+    // Older elite reports were shortlisted by total damage and lack win-only rounds.
+    const identity=mode==='elite'?[revision,settings,'elite-win-turns-1']:[revision,settings];
+    return {mode,revision,key:JSON.stringify(identity)};
   });
   async function restore(next){
     if(!next||!toValue(request).target)return;
@@ -67,7 +65,7 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
     release();
   });
 
-  async function generate(){
+  async function generate(workerLimit){
     const input=toValue(request);
     if(!input?.box||!input.target||active)return;
     reading=undefined;
@@ -85,8 +83,8 @@ export function useBoxRecommendations(request,load=mode=>loaders[mode]()){
       }
       progress.value={phase:'starting'};
       job.handle=solver.start(snapshot,event=>{
-        if(active===job)progress.value=event;
-      });
+        if(active===job)progress.value=trackBorrowProgress(snapshot,progress.value,event);
+      },workerLimit);
       const result=await job.handle.result;
       if(active===job&&result.status!=='cancelled'){
         // Publish the completed team immediately. keepReport updates the session

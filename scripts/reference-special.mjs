@@ -1,6 +1,8 @@
 // Browser-safe reference data shared by the guide and the Pokédex generator.
 import previousMarket from '../shared/trade-market-029.json' with { type: 'json' };
 import market292 from '../shared/trade-market-0292.json' with { type: 'json' };
+import market31 from '../shared/trade-market-031.json' with { type: 'json' };
+import market311 from '../shared/trade-market-0311.json' with { type: 'json' };
 import marketData from '../shared/trade-market-data.json' with { type: 'json' };
 import { marketBoardRules, playerOfferRules, shinyPlayerSteps } from './reference-trade.mjs';
 export { shinySystemRate, shinyAskPool, shinyPlayerEstimate } from './reference-trade.mjs';
@@ -69,7 +71,7 @@ const trade029 = {
   lifetime: { minutes: marketBoardRules.LIFE, max: marketBoardRules.LIFE_MAX },
   heldPreference: marketBoardRules.HELD, mystery: marketBoardRules.MYSTERY_SHARE,
   wishRate: marketBoardRules.WISH_RATE, shinyAccept: marketBoardRules.SHINY_ACCEPT,
-  shinyMin: marketData.rules.SHINY_MIN, shinyLife: marketData.rules.SHINY_LIFE,
+  shinyMin: previousMarket.rules.SHINY_MIN, shinyLife: previousMarket.rules.SHINY_LIFE,
   playerFee: playerOfferRules.playerFee
 };
 
@@ -82,11 +84,21 @@ const trade031 = {
   sha256: 'b82d7dc96753ce27c48ac7cf2aa835ca52eeb3adaf22f505b231b7c0f81ebb4a'
 };
 
-export const marketSnapshot = build => build === trade029.build ? previousMarket :
-  build === trade0292.build ? market292 : marketData;
+const trade0311 = {
+  ...trade029, sourceVersion: '0.6.311', build: '3d4b31f6fd',
+  sha256: '6a18c941ea91839108b61f8265e666a5a07daf7dd65d783c345e4c0da5f42d57'
+};
+
+const trade0313 = {
+  ...trade029, sourceVersion: '0.6.313', build: '9e78ef7b17',
+  sha256: 'ed54d3cde596c9e0a5de48061fb86935bd22705a10fcb1f356622d1901241d35'
+};
+const markets = [trade029, trade0292, trade031, trade0311, trade0313];
+const snapshots = new Map([previousMarket, market292, market31, market311, marketData].map(data => [data.build, data]));
+export const marketSnapshot = build => snapshots.get(build);
 
 export function hasGuideFixes({ gameVersion, build }) {
-  return [trade027, trade029, trade0292, trade031].some(r => r.sourceVersion === gameVersion && r.build === build);
+  return [trade027, ...markets].some(r => r.sourceVersion === gameVersion && r.build === build);
 }
 
 export function checkTradeSource(source) {
@@ -240,7 +252,7 @@ const tradeByBuild = new Map([worldTrade, trade247, trade026, trade026b, trade02
   return [rules.build, { worldTrade: rules, tradeSteps, systemOfferSteps, playerOfferSteps }];
 }));
 
-for (const worldTrade of [trade029, trade0292, trade031]) {
+for (const worldTrade of markets) {
   tradeByBuild.set(worldTrade.build, { worldTrade, tradeSteps: [], systemOfferSteps: [], playerOfferSteps: [] });
 }
 
@@ -291,8 +303,8 @@ function sameSetting(value, actual) {
 
 export function validateTradeEngine(g, build) {
   const { worldTrade } = tradeInfoFor(g.CONFIG?.VERSION, build);
-  const marketData = marketSnapshot(build);
-  if (worldTrade.tradeMarket && (marketData.version !== worldTrade.sourceVersion ||
+  const marketData = marketSnapshot(worldTrade.build);
+  if (worldTrade.tradeMarket && (marketData?.version !== worldTrade.sourceVersion ||
       marketData.build !== worldTrade.build || marketData.sha256 !== worldTrade.sha256)) {
     throw new Error('交易市场：共享快照与交换规则来源不符。');
   }
