@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { withBase } from 'vitepress';
 import worldBossData from '../../data/world-boss.json';
 import { worldBossPhase } from '../utils/pageContext';
 import PokemonSlot from './PokemonSlot.vue';
+import WorldBossBoxView from './WorldBossBoxView.vue';
+import { useBox } from '../utils/useBox';
+import { readSetting, saveSetting } from '../utils/boxTeam/session';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
@@ -10,8 +14,16 @@ import { getTypeTextColor } from '../utils/typeColor';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import metaData from '../../data/meta.json';
 
-const { isEn, t, tf, pokeName, typeName, regionName } = useLocale();
+const { isEn, t, tf, pokeName, typeName, regionName, localePath } = useLocale();
 const { trMove, trFlavor, trCat, trTierLabel, trCostText, trTerm } = useDomainI18n();
+const { box } = useBox();
+const sourceKey = 'worldboss/source';
+const wbSource = ref<'public' | 'box'>('public');
+onMounted(() => {
+  if (box.value && readSetting(sourceKey) === 'box') wbSource.value = 'box';
+});
+watch(wbSource, (value) => saveSetting(sourceKey, value));
+const wbBoxPath = computed(() => withBase(localePath('/tools/box')));
 
 type ShieldTierKey = 'r0' | 's0' | 'r1' | 'r2' | 'r5';
 type CaptureTierKey = 'r0' | 't20' | 'r2' | 'r5';
@@ -665,6 +677,21 @@ function copyCustomSplit() {
 
 <template>
   <div class="wb-wrap">
+    <div class="wb-source">
+      <div class="pc-seg" role="group" :aria-label="t('推荐来源', 'Recommendation source')">
+        <button type="button" class="pc-seg-btn" :class="{ active: wbSource === 'public' }" :aria-pressed="wbSource === 'public'" @click="wbSource = 'public'">
+          {{ t('大众推荐', 'Public teams') }}
+        </button>
+        <button type="button" class="pc-seg-btn" :class="{ active: wbSource === 'box' }" :aria-pressed="wbSource === 'box'" @click="wbSource = 'box'">
+          {{ t('我的 Box', 'My Box') }}
+        </button>
+      </div>
+      <div v-if="wbSource === 'box'" class="wb-source-info">
+        <strong v-if="box" role="status">{{ tf('已导入 {n} 只', '{n} Pokémon imported', { n: box.mons.length }) }}</strong>
+        <a :href="wbBoxPath">{{ box ? t('管理 Box', 'Manage Box') : t('导入 Box', 'Import Box') }} →</a>
+      </div>
+    </div>
+    <template v-if="wbSource === 'public'">
     <!-- ==================== 阶段 1：护盾输出战 ==================== -->
     <template v-if="worldBossPhase === 'shield'">
       <div class="wb-boss-hero">
@@ -1321,6 +1348,8 @@ function copyCustomSplit() {
         </div>
       </details>
     </template>
+    </template>
+    <WorldBossBoxView v-else :phase="worldBossPhase" />
   </div>
 </template>
 
@@ -1334,6 +1363,15 @@ function copyCustomSplit() {
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
 }
+.wb-source { display: flex; align-items: center; gap: 9px 12px; flex-wrap: wrap; margin: 14px 0 4px; }
+.wb-source-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--vp-c-text-2); }
+.wb-source-info strong {
+  display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 6px;
+  background: #ddf5ec; color: #075c43; font-weight: 750;
+}
+.dark .wb-source-info strong { color: #99eccf; background: #123f37; }
+.wb-source-info a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.wb-source-info a:hover { text-decoration: underline; }
 .wb-section { padding-block: 14px 20px; }
 .wb-section + .wb-section { border-top: 2px solid var(--keyline); }
 .wb-fold {

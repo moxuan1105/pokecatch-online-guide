@@ -293,6 +293,7 @@ export const releases={
     ...baseline('按属性比较宝可梦强度。','Compare Pokémon by type.')
   ],
   'guide/world-boss':[
+    entry('1.1.0','2026-12-24','可切换到「我的 Box」：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战可用固定种子模拟 100 场，从 Box 中逐只挑选胜率最高且回合更短的 6 人队。','Switch to My Box: plan the 18-member shield rounds from your Box’s actual levels, ranks and Shinies with rebalanced power, and simulate 100 capture battles to pick the best 6-member team from your Box.'),
     entry('1.0.1','2026-12-22','配队展示当前限制与训练条件，复制时保留所选配置。','See team constraints and training requirements, and keep the selected build when copying.'),
     ...baseline('查看世界首领的战斗建议。','Review World Boss battle recommendations.')
   ],

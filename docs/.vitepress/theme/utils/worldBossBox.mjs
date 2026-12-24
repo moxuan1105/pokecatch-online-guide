@@ -1,0 +1,238 @@
+import wb from '../../data/world-boss.json' with {type:'json'};
+import db from '../../data/win-rules.json' with {type:'json'};
+import pokedex from '../../data/pokemon-index.json' with {type:'json'};
+import {boxMembers} from './box.mjs';
+import {beingOf,partyIssue} from './boxTeam/party.mjs';
+import {simulate} from './winRate.mjs';
+
+const BOSS_ID = wb.capture.boss.id;
+const TEAM_APART = [[643, 64602], [644, 64601]];
+const captureSolo = new Map(wb.capture.counterPool.map((row) => [row.id, row.soloScore]));
+
+export const isLegendary = (id) => Boolean(pokedex[id]?.legendary || pokedex[id]?.mythical);
+export const isBoss = (id) => id === BOSS_ID || (id >= BOSS_ID * 100 && id <= BOSS_ID * 100 + 99);
+
+function teamConflict(a, b) {
+  return TEAM_APART.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+}
+
+function hasTeamConflict(ids) {
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      if (teamConflict(ids[i], ids[j])) return true;
+    }
+  }
+  return false;
+}
+
+// Shield power: (floor(2 * max(Atk, SpA) * level / 100) + 5) * Shiny * 1.15^rank.
+// Presets assume non-Shiny legendaries, matching the public shield tables.
+export function wbPower(member, stats = db.stats[member.id]) {
+  const base = stats.base;
+  const attack = Math.max(base.atk, base.spa);
+  const shiny = member.shiny && !isLegendary(member.id);
+  const multiplier = (shiny ? 1 + db.shinyFoe : 1) * db.rank ** member.rank;
+  return Math.floor((Math.floor(2 * attack * member.level / 100) + 5) * multiplier);
+}
+
+export function boxShieldMember(member) {
+  const stats = db.stats[member.id];
+  if (!stats?.base) return null;
+  return {
+    ...member,
+    maxOff: Math.max(stats.base.atk, stats.base.spa),
+    offStat: stats.base.atk >= stats.base.spa ? 'atk' : 'spa',
+    power: wbPower(member, stats)
+  };
+}
+
+export function teamDamage(powers, boost = 1, mechanics = wb.mechanics) {
+  const sum = powers.reduce((acc, value) => acc + value, 0);
+  if (!sum) return { sum: 0, dur: 0, dmg: 0, minDmg: 0, maxDmg: 0 };
+  const dur = Math.min(mechanics.maxS, Math.max(mechanics.minS,
+    mechanics.runS * (sum / mechanics.refPower) ** mechanics.runExp));
+  const hit = (factor) => powers.reduce((acc, p) => acc + Math.round(p * dur * boost * factor), 0);
+  return { sum, dur, dmg: hit(1), minDmg: hit(1 - mechanics.spread), maxDmg: hit(1 + mechanics.spread) };
+}
+
+// Partition up to 18 picks into up to 3 teams of at most 6 members.
+export function splitShieldTeams(picks, boost = 1, mechanics = wb.mechanics) {
+  if (!picks.length) return { teams: [], totalDmg: 0, greedyDmg: 0, gain: 0 };
+  const scored = picks
+    .map((p) => ({ ...p, pow: p.power ?? p.pow }))
+    .sort((a, b) => b.pow - a.pow || a.id - b.id);
+  const groups = [[], [], []];
+  for (const mon of scored) {
+    let placed = false;
+    for (let g = 0; g < 3; g++) {
+      if (groups[g].length < 6 && !groups[g].some((x) => teamConflict(x.id, mon.id))) {
+        groups[g].push(mon);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      const g = groups.findIndex((arr) => arr.length < 6);
+      if (g >= 0) groups[g].push(mon);
+    }
+  }
+  const evaluate = (arr) => {
+    let total = 0;
+    const stats = arr.map((g) => {
+      const stat = teamDamage(g.map((x) => x.pow), boost, mechanics);
+      total += stat.dmg;
+      return stat;
+    });
+    return { total, stats };
+  };
+  const greedy = evaluate(groups);
+  let best = groups.map((g) => [...g]);
+  let bestEval = evaluate(best);
+  let improved = true;
+  let iter = 0;
+  while (improved && iter < 80) {
+    improved = false;
+    iter++;
+    for (let g1 = 0; g1 < 3; g1++) {
+      for (let g2 = g1 + 1; g2 < 3; g2++) {
+        for (let i = 0; i < best[g1].length; i++) {
+          for (let j = 0; j < best[g2].length; j++) {
+            const a = best[g1][i];
+            const b = best[g2][j];
+            best[g1][i] = b;
+            best[g2][j] = a;
+            if (!hasTeamConflict(best[g1].map((x) => x.id)) && !hasTeamConflict(best[g2].map((x) => x.id))) {
+              const cur = evaluate(best);
+              if (cur.total > bestEval.total) {
+                bestEval = cur;
+                improved = true;
+                continue;
+              }
+            }
+            best[g1][i] = a;
+            best[g2][j] = b;
+          }
+        }
+      }
+    }
+    if (!improved && best[0].length && best[1].length && best[2].length) {
+      outer: for (let i = 0; i < best[0].length; i++) {
+        for (let j = 0; j < best[1].length; j++) {
+          for (let k = 0; k < best[2].length; k++) {
+            const a = best[0][i];
+            const b = best[1][j];
+            const c = best[2][k];
+            for (const [x, y, z] of [[c, a, b], [b, c, a]]) {
+              best[0][i] = x;
+              best[1][j] = y;
+              best[2][k] = z;
+              if (!hasTeamConflict(best[0].map((m) => m.id)) &&
+                  !hasTeamConflict(best[1].map((m) => m.id)) &&
+                  !hasTeamConflict(best[2].map((m) => m.id))) {
+                const cur = evaluate(best);
+                if (cur.total > bestEval.total) {
+                  bestEval = cur;
+                  improved = true;
+                  break outer;
+                }
+              }
+            }
+            best[0][i] = a;
+            best[1][j] = b;
+            best[2][k] = c;
+          }
+        }
+      }
+    }
+  }
+  const teams = best
+    .map((g, idx) => ({
+      members: [...g].sort((a, b) => b.pow - a.pow),
+      stat: bestEval.stats[idx]
+    }))
+    .filter((row) => row.members.length)
+    .sort((a, b) => b.stat.dmg - a.stat.dmg);
+  return { teams, totalDmg: bestEval.total, greedyDmg: greedy.total, gain: Math.max(0, bestEval.total - greedy.total) };
+}
+
+// Box members available on the Sinnoh side of the imported collection.
+export function worldBossRoster(box, linkTo, revision = 'box') {
+  if (!box || linkTo === undefined) return [];
+  const away = linkTo === 'sinnoh';
+  return boxMembers(box)
+    .map((member, index) => ({ ...member, key: revision + ':' + index }))
+    .filter((member) => !isBoss(member.id) && member.away === away);
+}
+
+export function buildShieldPlan(roster, boost = 1) {
+  const ranked = roster.filter((member) => !isBoss(member.id)).map(boxShieldMember).filter(Boolean);
+  ranked.sort((a, b) => b.power - a.power || b.maxOff - a.maxOff || a.id - b.id || a.key.localeCompare(b.key));
+  const seen = new Set();
+  const selected = [];
+  for (const member of ranked) {
+    if (selected.length >= 18) break;
+    const being = beingOf({ ...member, shiny: false });
+    if (seen.has(being)) continue;
+    seen.add(being);
+    selected.push(member);
+  }
+  return {
+    selected,
+    ...splitShieldTeams(selected, boost),
+    shortfall: Math.max(0, 18 - selected.length),
+    available: ranked.length
+  };
+}
+
+function capturePotential(member) {
+  const base = db.stats[member.id].base;
+  const offense = Math.max(base.atk, base.spa);
+  const bulk = (base.hp / 2 + base.def + base.spd) / 2.5;
+  const score = captureSolo.get(member.id) ?? offense * 15 + bulk * 8;
+  const shiny = member.shiny && !isLegendary(member.id);
+  return score * (member.level / 100) * (shiny ? 1 + db.shinyFoe : 1) * db.rank ** member.rank;
+}
+
+function scoreBetter(next, previous) {
+  if (!previous) return true;
+  if (next[0] !== previous[0]) return next[0] > previous[0];
+  if (next[1] !== previous[1]) return next[1] > previous[1];
+  return next[2] > previous[2];
+}
+
+// Greedily add the best compatible member using the same deterministic battle
+// model and seeds as the public capture tables.
+export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 24} = {}) {
+  if (!roster.length) return { status: 'empty', team: [], stats: null, seed, runs };
+  const candidates = [...roster]
+    .sort((a, b) => capturePotential(b) - capturePotential(a) || a.id - b.id || a.key.localeCompare(b.key))
+    .slice(0, poolLimit);
+  const chosen = [];
+  let stats = null;
+  const legal = (team) => team.length <= 6 &&
+    new Set(team.map((m) => m.id)).size === team.length &&
+    !partyIssue('zone', team);
+  while (chosen.length < 6 && chosen.length < candidates.length) {
+    let best = null;
+    for (const candidate of candidates) {
+      if (chosen.includes(candidate)) continue;
+      const team = [...chosen, candidate];
+      if (!legal(team)) continue;
+      let result;
+      try {
+        result = simulate({
+          mode: 'worldCatch', target: BOSS_ID, team, night: false, seed, runs
+        });
+      } catch {
+        continue;
+      }
+      const score = [result.rate, -result.avgTurns, result.avgDamage];
+      if (!best || scoreBetter(score, best.score)) best = { candidate, result, score };
+    }
+    if (!best) break;
+    chosen.push(best.candidate);
+    stats = best.result;
+  }
+  if (!chosen.length) return { status: 'no-team', team: [], stats: null, seed, runs };
+  return { status: 'ready', team: chosen, stats, seed, runs };
+}
