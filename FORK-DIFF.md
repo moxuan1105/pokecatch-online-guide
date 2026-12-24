@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v0.12.0`（`5078b8e`），合并提交 `c6c6747 Merge upstream/main v0.12.0`
+- 当前同步基线：`upstream/main` 的 `v0.12.1`（`9d25d0f`），合并提交 `96c8b11 Merge upstream/main v0.12.1`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
