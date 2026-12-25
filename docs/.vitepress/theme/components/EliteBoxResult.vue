@@ -47,9 +47,9 @@ function copyTeam(){
     const tags=[`Lv.${member.level}`,`R${member.rank}`];
     if(member.shiny)tags.push(`${t('图鉴','Dex')} +${member.shinyBonus}%`);
     if(lead)tags.push(t('首发','Lead'));
-    if(taste)tags.push(taste);
-    if(member.ban?.length)tags.push(`${t('禁用','Disable')} ${member.ban.map(move).join(' / ')}`);
-    if(restore?.length)tags.push(`${t('恢复','Enable')} ${restore.map(move).join(' / ')}`);
+    if(taste)tags.push(taste.replaceAll(' / ', ' · '));
+    if(member.ban?.length)tags.push(`${t('禁用','Disable')} ${member.ban.map(move).join('+')}`);
+    if(restore?.length)tags.push(`${t('恢复','Enable')} ${restore.map(move).join('+')}`);
     lines.push(`${i+1}. ${pokeName(member.id)}${member.shiny?' ★':''} (${tags.join(' · ')})`);
   }
   const text=lines.join('\n');

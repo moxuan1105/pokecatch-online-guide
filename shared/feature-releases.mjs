@@ -193,6 +193,7 @@ export const releases={
     entry('1.0.0','2026-12-13','按波次查看全天派遣队伍。','View daily expeditions by wave.')
   ],
   'guide/candy-factory':[
+    entry('1.6.0','2026-12-26','「我的 Box」推荐编队新增「复制配队」，按插件导入格式复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box now offers Copy team in the importer-friendly format, including levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
     entry('1.5.0','2026-12-24','「我的 Box」先按全部招式开启评选队伍，显示最终禁招与需要恢复的招式。仅恢复原有禁招不计作试招收益。','My Box evaluates teams with all moves enabled and shows the final restrictions and moves to restore. Restoring a previously disabled move alone earns no extra trial credit.'),
     entry('1.4.6','2026-12-23','「我的 Box」按工厂本趟结束、地下队员已归队计算，新一轮配队不再漏掉临时占用的成员。','My Box builds the next team assuming the current Factory run has ended and Underground members have returned.'),
     entry('1.4.5','2026-12-23','修正我的 Box 队员烧伤或中毒时的选招，重新估算通过层数和收益。','My Box now accounts for corrected move choices under burn and poison when estimating floors and rewards.'),
@@ -210,6 +211,7 @@ export const releases={
     entry('1.0.0','2026-12-14','提供 R0 和 R5 两档核心队伍。','Added core teams for R0 and R5.')
   ],
   'guide/legendary-challenges':[
+    entry('1.9.1','2026-12-26','调整「我的 Box」复制配队的口味与招式分隔符，避开导入插件用于分队的斜杠。','Adjusted taste and move separators in the My Box copied team so the team importer does not split one member into several.'),
     entry('1.9.0','2026-12-24','「我的 Box」推荐编队新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box recommended teams can now be copied in battle order with levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
     entry('1.8.1','2026-12-24','更正联盟首通奖励说明。每阶均可自选传说宝石，V 阶另得边框。','Corrected League rewards. Each tier grants a choice of Legendary Gem on first clear. Tier V also grants a border.'),
     entry('1.8.0','2026-12-24','「我的 Box」从全开招式起算，先看击败率，同率时优先选择胜场平均回合更少的队伍。战报分列全场与胜场平均回合。','My Box starts with all moves enabled and ranks teams by win rate. Ties favor fewer rounds per win. The report shows separate averages for all attempts and wins.'),
@@ -274,6 +276,7 @@ export const releases={
     ...baseline('从起步阶段规划传说宝可梦获取顺序。','Plan the order of legendary encounters from the start.')
   ],
   'guide/progression-teams':[
+    entry('1.2.0','2026-12-26','「复制阵容」改为插件可直接导入的格式：成员用 / 分隔，等级与首选伙伴写在名称后的括号中。完整章节、伙伴与获取条件可另点「复制详情」。','Copy team now uses the importer-friendly format: members separated by / with levels and buddy hints in parentheses. Copy details keeps the full chapter, buddy and acquisition notes.'),
     entry('1.1.0','2026-12-22','提前查看联盟锁队和背包限制。复制阵容时一并带上章节、等级、伙伴和获取条件。','Check League team locks and bag limits before choosing a lineup. Copied teams include the chapter, levels, partners and requirements.'),
     ...baseline('按地区和章节查看开荒队伍。','Look up progression teams by region and chapter.')
   ],

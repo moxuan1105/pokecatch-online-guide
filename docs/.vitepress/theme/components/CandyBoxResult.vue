@@ -1,9 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useLocale } from '../utils/i18n';
+import { tasteText } from '../utils/teamSimulation.mjs';
+import { copyTeamText } from '../utils/copyTeamText.mjs';
 import PokemonSlot from './PokemonSlot.vue';
 import CandyFactoryPayout from './CandyFactoryPayout.vue';
-import BoxMoveSettings from './BoxMoveSettings.vue';
+import BoxMoveSettings, { moveName } from './BoxMoveSettings.vue';
 import BoxSwitchState from './BoxSwitchState.vue';
 
 const props = defineProps({ report: { type: Object, required: true } });
@@ -36,6 +38,29 @@ const floors = computed(() => {
   if (highest >= 45) relevant.push(48, 49, 50);
   return [...new Set(relevant)].sort((a, b) => a - b);
 });
+const copied = ref(false), copyFailed = ref(false);
+let copyTimer;
+onBeforeUnmount(() => clearTimeout(copyTimer));
+const statName = key => ({atk:t('物攻','Atk'),spa:t('特攻','SpA'),def:t('物防','Def'),
+  spd:t('特防','SpD'),spe:t('速度','Spe')}[key]);
+function copyTeam() {
+  const move = key => moveName(key, t, typeName);
+  const header = [t('糖果工厂推荐队','Candy Factory team'), typeName(report.target.type), report.target.date].join(' · ');
+  const text = copyTeamText(header, party.value.map(({ mon, restore }) => {
+    const tags = [`Lv.${mon.level}`, `R${mon.rank}`];
+    if (mon.shiny) tags.push(t('闪','S'), `${t('图鉴','Dex')} +${mon.shinyBonus}%`);
+    const taste = tasteText(mon, statName).replaceAll(' / ', ' · ');
+    if (taste) tags.push(taste);
+    if (mon.ban?.length) tags.push(`${t('禁用','Disable')} ${mon.ban.map(move).join('+')}`);
+    if (restore?.length) tags.push(`${t('恢复','Enable')} ${restore.map(move).join('+')}`);
+    return { name: pokeName(mon.id), tags };
+  }));
+  clearTimeout(copyTimer);
+  copied.value = false;
+  copyFailed.value = false;
+  navigator.clipboard.writeText(text).then(() => { copied.value = true; }, () => { copyFailed.value = true; });
+  copyTimer = setTimeout(() => { copied.value = false; copyFailed.value = false; }, 1500);
+}
 </script>
 
 <template>
@@ -53,6 +78,9 @@ const floors = computed(() => {
     <div class="row-title">
       <b>{{ tf('按此顺序组队 · {n}/6', 'Party order · {n}/6', { n: party.length }) }}</b>
       <BoxSwitchState :enabled="report.autoSwitch" />
+      <button type="button" class="pc-btn pc-btn-sm" @click="copyTeam">
+        {{ copyFailed ? t('复制失败','Copy failed') : copied ? t('已复制','Copied') : t('复制配队','Copy team') }}
+      </button>
     </div>
     <div class="party" role="list" :aria-label="t('组队顺序', 'Party order')" :style="{ '--size': party.length }">
       <div v-for="({ mon, restore, caption }, i) in party" :key="mon.key" role="listitem">

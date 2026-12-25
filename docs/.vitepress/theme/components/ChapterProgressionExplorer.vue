@@ -5,6 +5,7 @@ import { getTypeTextColor } from '../utils/typeColor';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale, isMegaPokemon } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
+import { copyTeamText } from '../utils/copyTeamText.mjs';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import {
   progressionRegion,
@@ -704,16 +705,11 @@ function teamKey(selKey: number) {
   return `${selectedChapterNo.value}-${currentBranchKey.value}-${selKey}`;
 }
 
-async function copyTeam(selKey: number, tm: TeamEntry) {
-  const key = teamKey(selKey);
-  const buddy = buddyPlanForTeam(tm).ranks.indexOf(1);
-  const text = [
-    `Ch.${selectedChapterNo.value} · ${regionName(activeRegion.value)}`,
-    currentItem.value?.ch.isLeague && (tm === leagueDefaultTeam.value ? rankLabel(tm) : t('仅本章参考，联盟中途不能换队', 'Single chapter only. No swaps during the League.')),
-    tm.ids.map((id, i) => `${monName(id)} Lv.${memberLevel(tm, i)}`).join(' → '),
-    buddy >= 0 && tf('首选伙伴 {name}', 'First buddy {name}', { name: monName(tm.ids[buddy]) }),
-    restrictFullText(tm)
-  ].filter(Boolean).join('\n');
+function detailKey(selKey: number) {
+  return 'detail-' + teamKey(selKey);
+}
+
+async function writeClipboard(key: string, text: string) {
   copiedKey.value = '';
   copyError.value = '';
   try {
@@ -725,6 +721,30 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
   } catch {
     copyError.value = key;
   }
+}
+
+function copyTeam(selKey: number, tm: TeamEntry) {
+  const buddy = buddyPlanForTeam(tm).ranks.indexOf(1);
+  const text = copyTeamText(
+    `Ch.${selectedChapterNo.value} · ${regionName(activeRegion.value)}`,
+    tm.ids.map((id, i) => ({
+      name: monName(id),
+      tags: [`Lv.${memberLevel(tm, i)}`, ...(buddy === i ? [t('首选伙伴', 'First buddy')] : [])]
+    }))
+  );
+  return writeClipboard(teamKey(selKey), text);
+}
+
+function copyDetails(selKey: number, tm: TeamEntry) {
+  const buddy = buddyPlanForTeam(tm).ranks.indexOf(1);
+  const text = [
+    `Ch.${selectedChapterNo.value} · ${regionName(activeRegion.value)}`,
+    currentItem.value?.ch.isLeague && (tm === leagueDefaultTeam.value ? rankLabel(tm) : t('仅本章参考，联盟中途不能换队', 'Single chapter only. No swaps during the League.')),
+    tm.ids.map((id, i) => `${monName(id)} Lv.${memberLevel(tm, i)}`).join(' → '),
+    buddy >= 0 && tf('首选伙伴 {name}', 'First buddy {name}', { name: monName(tm.ids[buddy]) }),
+    restrictFullText(tm)
+  ].filter(Boolean).join('\n');
+  return writeClipboard(detailKey(selKey), text);
 }
 </script>
 
@@ -960,6 +980,9 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
               </h3>
               <button type="button" class="copy-main" @click="copyTeam(activeRow.selKey, activeRow.tm)">
                 {{ copiedKey === teamKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制阵容', 'Copy team') }}
+              </button>
+              <button type="button" class="pc-btn pc-btn-sm" @click="copyDetails(activeRow.selKey, activeRow.tm)">
+                {{ copiedKey === detailKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制详情', 'Copy details') }}
               </button>
             </div>
             <span v-if="copyError === teamKey(activeRow.selKey)" role="alert">{{ copyFailureText }}</span>
