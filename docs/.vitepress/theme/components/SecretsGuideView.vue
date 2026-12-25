@@ -69,6 +69,7 @@ type Pair = { zh: string; en: string };
 const { worldTrade, tradeSteps, systemOfferSteps, playerOfferSteps } = tradeInfoFor(megaGuide.gameVersion, megaGuide.build);
 const guideFixes = hasGuideFixes(megaGuide);
 const kalosDexUpdate = megaGuide.gameVersion === '0.6.26' || guideFixes;
+const holidayGift = Object.hasOwn(pokemonIndex, 90125);
 const useMarket = worldTrade.tradeMarket === true;
 const percent = (rate: number) => Number((rate * 100).toFixed(2));
 
@@ -1144,13 +1145,13 @@ const SECRETS: SecretItem[] = [
     prereqEn: 'Not obtainable through normal gameplay',
     statusTag: { label: 'Unique 稀有度', labelEn: 'Unique Rarity', tone: 'purple' },
     method: [
-      '全图鉴唯一的特殊个体 Pika\'Squette（#90025），基于皮卡丘（#025）。',
-      '拥有全游戏独有的粉色「独一无二」稀有度标记，具有独立立绘与异色立绘。',
+      '特殊个体 Pika\'Squette（#90025），基于皮卡丘（#025）。',
+      '带有粉色「独一无二」稀有度标记，具有独立立绘与异色立绘。',
       '独一无二宝可梦不会在野外刷新，不可放入培育屋繁殖，也无法在黑市或交换板交易。'
     ],
     methodEn: [
-      'The sole special unique Pokémon (#90025) in the Pokédex, based on Pikachu (#025).',
-      'Features a unique pink "Unique" rarity tag and custom regular + shiny artwork.',
+      "Pika'Squette (#90025) is a special form of Pikachu (#025).",
+      'Features a pink "Unique" rarity tag and custom regular + shiny artwork.',
       'Unique Pokémon never spawn in the wild and cannot be bred, sold on the Black Market, or traded.'
     ],
     note: '另：刺刺耳皮丘（#17201）虽属普通稀有度，v0.6.21 起同样为单存档限持 1 只且不可在线交易，重复孵出的蛋转为家族经验。',
@@ -1168,22 +1169,24 @@ const SECRETS: SecretItem[] = [
     locationEn: 'Banner at the top of Raids',
     prereq: '活动期间有有效的每日活动数据，或登录在线账号',
     prereqEn: 'Have current daily event data or sign in during the event',
-    statusTag: { label: '限时活动 · v0.5.22', labelEn: 'Seasonal Event · v0.5.22', tone: 'ok' },
+    statusTag: { label: '限时活动', labelEn: 'Seasonal Event', tone: 'ok' },
     method: [
       '12 月 6 日起，每天巴黎时间 00:00 更新。到团体战页面顶部领取礼物。',
+      ...(holidayGift ? ['巴黎时间 2026 年 12 月 25 日零点起，重新加载游戏即可领取当天的普通色圣诞皮卡丘（#90125，Lv.30）。'] : []),
       '奖励包含神奇糖果、经验糖果、游戏币、金币、能量方块，以及部分日期的「冬日异色蛋」。',
       '冬日异色蛋领取后立即孵化。使用每日活动数据时，优先抽取本次活动未送过的宝可梦，再优先选择尚未持有异色的家族。挂单中的异色也算持有。',
       ...(kalosDexUpdate ? ['联通卡洛斯后，冬日异色蛋还可能抽到冰雪龙（#698）和冰宝（#712）家族。仅抵达卡洛斯还不够，实际候选以当天活动数据为准。'] : [])
     ],
     methodEn: [
       'Gifts refresh at midnight in Paris starting Dec 6. Claim them from the banner at the top of Raids.',
+      ...(holidayGift ? ['From midnight on Dec 25, 2026 (Paris time), reload the game to claim a non-Shiny Lv. 30 Holiday Pikachu (#90125).'] : []),
       'Rewards include Rare Candies, Exp. Candies, Coins, Pokédollars, Pokéblocks, and on select days a shiny winter Egg.',
       'Winter Shiny Eggs hatch immediately. With daily event data, the draw favors Pokémon not yet awarded during the event, then families whose Shiny you do not own. Shinies listed for trade count as owned.',
       ...(kalosDexUpdate ? ['Once Kalos is linked, the Amaura (#698) and Bergmite (#712) families can also appear in winter Shiny Eggs. Reaching Kalos alone is not enough. The daily event data determines the actual pool.'] : [])
     ],
-    note: '日历列到 12 月 25 日。当前客户端最多开放到 24 日，未领的礼物可在巴黎时间 12 月 31 日结束前补领。',
-    noteEn: 'The calendar lists Dec 25, but this client caps claims at Dec 24. Claim missed gifts by the end of Dec 31, Paris time.',
-    pokemonIds: []
+    note: '未领的礼物可在巴黎时间 12 月 31 日结束前补领。',
+    noteEn: 'Claim missed gifts by the end of Dec 31, Paris time.',
+    pokemonIds: holidayGift ? [90125] : []
   }
 ];
 

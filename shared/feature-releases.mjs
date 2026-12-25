@@ -11,6 +11,7 @@ export const releases={
     entry('1.0.0','2026-12-24','用我的 Box 检测 74 个精英目标的 370 个阶位，查看能连续推进到哪一阶、推荐编队和奖励记录。支持暂停和续算。','Check all 370 tiers across 74 Elite targets with My Box. See consecutive clears, suggested teams and recorded rewards. Pause and resume your scan.')
   ],
   'sim/tower':[
+    entry('1.1.4','2026-12-25','按 0.6.32 规则，先排除刺刺耳皮丘和三种特殊皮卡丘，再选出战成员。普通皮丘和皮卡丘仍可参战。','Tower selection now excludes Spiky-eared Pichu and the three special Pikachu forms before choosing a team, as in 0.6.32. Regular Pichu and Pikachu remain eligible.'),
     entry('1.1.3','2026-12-23','整盒爬塔按寄养成员已取回计算，仍按地区、等级和同组规则筛选出战与后备。','Full Box climbs include Pokémon after Day Care pickup. Region, level and family rules still apply to the team and reserves.'),
     entry('1.1.2','2026-12-23','按楼层和存活情况重新选出战者，修正超等级后备的补位顺序、开局名单和僵局判断。','Rebuild the lineup as floors change and members faint. Corrected overlevelled reserves, the opening roster and stalemates.'),
     entry('1.1.1','2026-12-22','手动试队时可按百分比调整带入的口味加成。整盒爬塔继续使用导入数据。','Edit imported taste bonuses as percentages in manual teams. Full Box climbs still use the imported values.'),
@@ -136,6 +137,7 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.6.1','2026-12-25','修复含圣诞皮卡丘的 Box 无法导入的问题。保留原队伍顺序，并按新版规则筛选可进塔成员。','Boxes containing Holiday Pikachu now import in their original order. The Tower filter follows the new eligibility rules.'),
     entry('1.6.0','2026-12-24','更新一次书签并重新导入，即可同步普通与异色图鉴、精英通关和奖励记录。旧 Box 仍可配队。','Update the bookmark and import a fresh export to sync both Pokédex views, Elite clears and rewards. Older Box files still work for team planning.'),
     entry('1.5.0','2026-12-24','新版书签会保存普通图鉴的头像状态。从「我的 Box」可直接打开交换异色和图鉴大全。','The updated bookmark saves Pokédex portrait states. Open Shiny Trades or the Pokédex directly from My Box.'),
     entry('1.4.1','2026-12-24','确认导入 Box 时，会把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，保留此前手动标记的记录。','Confirming a Box import now marks its Pokémon as caught in the Pokédex while keeping any marks you added manually.'),
@@ -154,6 +156,7 @@ export const releases={
     ...baseline('搜索宝可梦并查看推荐捕捉位置，章节号会展开为具体地区和章节名称，含进化链与天气入口。','Search Pokémon and see recommended catch locations, with chapter numbers expanded to region and chapter names, plus evolution chains and weather links.')
   ],
   'tools/win-rate':[
+    entry('1.6.1','2026-12-25','可选择圣诞皮卡丘参战。只有普通色的特殊形态不再提供异色开关。','Holiday Pikachu is available for simulations. Forms without a Shiny variant no longer offer a Shiny toggle.'),
     entry('1.6.0','2026-12-24','精英、超级团体战捕捉、章节超级团体战和精英联盟战报新增胜场平均回合，可与全场平均回合分开比较。','Reports for Elite Challenge, Mega capture, Chapter Mega and Elite League now show average rounds per win alongside average rounds per attempt.'),
     entry('1.5.0','2026-12-23','支持从地下通道带入含建议借员的队伍复算层数。对战塔整盒模拟纳入可从培育屋取回的成员。','Replay Underground teams with a suggested guest. Full Box Tower simulations now include Pokémon you can pick up from Day Care.'),
     entry('1.4.2','2026-12-23','适配 0.6.311 的首领怒气和异常状态选招。带队后增减队员会重新计算胜率和捕获耗时。','Updated boss rage and move selection for 0.6.311. Editing the party size now affects win rates and capture time estimates.'),
@@ -167,6 +170,7 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('1.11.0','2026-12-25','我的 Box 可在十趟中分别借用十只相同形态的宝可梦，按 30 位假设好友计算，每趟最多借一只。推荐按图标和数量汇总，仍可查看不借方案。','My Box can plan up to ten trips with one guest each, including identical forms from different friends. Plans assume 30 friends. Icons and counts summarize the guests, and you can still view your own teams.'),
     entry('1.10.1','2026-12-24','「我的 Box」与大众推荐统一队伍卡片。每队顶部显示起始层、预计到达层数、预计耗时和碎片等值。借员和招式调整标在队员旁，展开收益明细可查看真碎片和晶洞折价。','My Box now uses the same team cards as the public guide. See the start floor, estimated final floor, duration and shard value above each team. Guest and move instructions appear on the member cards. Open Yield details for shards and geode value.'),
     entry('1.10.0','2026-12-24','毕业队伍直接显示起始层、预计到达层数、耗时和碎片等值。保留两套日程，移除自选队员、缺员替补和单洞冲层筛选。按自己持有的宝可梦配队请用「我的 Box」。','See the start floor, estimated final floor, time and shard value for each endgame team. Both daily schedules remain. Use My Box for your own roster. Manual teams, substitutes and the single-cave push filter have been removed.'),
     entry('1.9.0','2026-12-24','选洞和查看队伍时可直接看属性。远古洞窟为龙、格斗、妖精。「我的 Box」计算时可以切到站内其他页面，返回后查看进度或结果。切到后台保留所选线程上限，刷新会中止未完成的计算。','Cave and team selections now show types. Ancient Cavern features Dragon, Fighting and Fairy. Leave My Box for another page on this site and return to check progress or results. Background tabs keep your worker limit. Reloading stops unfinished runs.'),
@@ -298,6 +302,7 @@ export const releases={
     ...baseline('查看世界首领的战斗建议。','Review World Boss battle recommendations.')
   ],
   'reference/boss-aura':[
+    entry('1.0.4','2026-12-25','按 0.6.32 复核首领光环、等级与进阶倍率，计算结果不变。','Verified boss aura, level and rank multipliers against 0.6.32. Results are unchanged.'),
     entry('1.0.3','2026-12-24','按 0.6.313 复核首领光环、等级与进阶倍率，更新适用版本标记。','Checked boss aura, level and rank multipliers against 0.6.313 and updated the version shown.'),
     entry('1.0.2','2026-12-23','按 0.6.31 复核阶级光环和超阶加成，沿用原倍率。','Verified rank aura and excess-rank bonuses against 0.6.31. The multipliers are unchanged.'),
     entry('1.0.1','2026-12-22','计算器移至前方，选择队伍预设后直接查看生命与伤害倍率。','The calculator now comes first and shows HP and damage multipliers for the selected preset.'),
@@ -308,6 +313,7 @@ export const releases={
     ...baseline('查看兑换项目、代币预算和游戏奖励。','Check prize lists, token costs and game rewards.')
   ],
   'reference/evolutions':[
+    entry('1.1.1','2026-12-25','特殊形态列表新增圣诞皮卡丘（#90125）。','Added Holiday Pikachu (#90125) to the list of special forms.'),
     entry('1.1.0','2026-12-22','支持按形态编号检索，窄屏逐条查看进化条件，无需横向滚动整页。','Search by form number and read evolution requirements as individual entries on narrow screens.'),
     ...baseline('查询进化条件和特殊形态。','Look up evolution requirements and special forms.')
   ],
@@ -320,6 +326,7 @@ export const releases={
     ...baseline('查询传说与幻之宝可梦的获取条件。','Look up requirements for legendary and mythical Pokémon.')
   ],
   'reference/mega':[
+    entry('1.1.1','2026-12-25','更新超级进化资料的游戏版本标记，沿用已核对的进化石规则。','Updated the Mega Evolution reference for 0.6.32. The verified Mega Stone rules are unchanged.'),
     entry('1.1.0','2026-12-24','在超级进化资料中直接查阅地下晶洞、楼层和兑换规则，旧晶洞链接会跳到新位置。','Find Underground geodes, floor tables and exchange rules in the Mega Evolution reference. Old geode links take you to the new section.'),
     entry('1.0.3','2026-12-24','按 0.6.313 复核超级进化和进化石规则，更新机制说明的版本标记。','Verified Mega Evolution and Mega Stone rules against 0.6.313 and updated the version shown.'),
     entry('1.0.2','2026-12-23','补充章节团战的借用、颜色与进化石保底规则，说明每日团战的 Mega 和传说名额由全队共用。','Clarified Chapter Raid loans, Shiny rolls and stone guarantees. Daily raids share Mega and Legendary limits across the whole team.'),
@@ -327,6 +334,7 @@ export const releases={
     ...baseline('查看超级进化条件和可用形态。','Check Mega Evolution requirements and available forms.')
   ],
   'reference/pokedex':[
+    entry('1.3.1','2026-12-25','新增圣诞皮卡丘的属性、招式和活动领取说明。仅有普通色的形态在异色视图中也会标明。','Added stats, moves and gift details for Holiday Pikachu. The Shiny view now identifies forms available only in their regular color.'),
     entry('1.3.0','2026-12-24','可切换手动标记和我的 Box，分别查看普通与异色图鉴。Box 自动统计当前持有的基础种类、历史异色登记和地区加成。','Switch between manual marks and My Box in the normal and Shiny Pokédex. My Box tracks current species ownership, past Shiny registrations and regional bonuses.'),
     entry('1.2.2','2026-12-24','在「我的 Box」确认导入后，Box 中的宝可梦会自动点亮为「已抓」，并与手动标记合并，不会清除已有进度。','After confirming a My Box import, its Pokémon are marked as caught automatically and merged with your manual marks without clearing existing progress.'),
     entry('1.2.0','2026-12-24','导入新版书签生成的 Box 后，头像按游戏图鉴显示彩色、灰色或剪影。手动标记和统计保持不变。','Import a Box from the new bookmark to see color, gray or silhouetted portraits as in the game. Manual marks and totals stay unchanged.'),
@@ -336,12 +344,14 @@ export const releases={
     ...baseline('检索宝可梦并查看个体资料。','Search the Pokédex and inspect Pokémon details.')
   ],
   'reference/secrets':[
+    entry('1.1.3','2026-12-25','补充 12 月 25 日圣诞皮卡丘的领取方法和巴黎时间补领期限。','Added instructions for claiming Holiday Pikachu on Dec 25 and the deadline for missed gifts in Paris time.'),
     entry('1.1.2','2026-12-24','口味效果改用属性百分比说明，两项加成合计上限为 +20%。','Flavor effects now use stat percentages. The two boosts share a +20% cap.'),
     entry('1.1.1','2026-12-23','更新未知图腾和彩粉蝶的形态登记与地区异色图鉴规则。','Updated form registration and regional Shiny Dex rules for Unown and Vivillon.'),
     entry('1.1.0','2026-12-22','可组合检索谜题，优先显示直接匹配的解法。','Combine search terms and see directly matching puzzle solutions first.'),
     ...baseline('查看谜题条件和解法。','Check puzzle requirements and solutions.')
   ],
   'reference/trade-market':[
+    entry('1.1.1','2026-12-25','按 0.6.32 核对行情与交换规则。圣诞皮卡丘不参与交换。','Checked market and trade rules against 0.6.32. Holiday Pikachu is excluded from trades.'),
     entry('1.1.0','2026-12-24','按 0.6.313 更新异色挂单各轮成交概率和系统报价，补充神秘交换重选、收货失败退款和每日额度规则。','Updated per-check Shiny matching chances and system offers for 0.6.313. Explained mystery rerolls, refunds and daily limits when delivery fails.'),
     entry('1.0.3','2026-12-23','补充系统报价收货失败时的退款与异色额度规则，区分重复转经验和玩家待结算。','Clarified refunds and Shiny limits for failed system offers, duplicate XP and pending player trades.'),
     entry('1.0.2','2026-12-23','更新普通形态登记和神秘异色优先池说明，区分历史登记与当前持有。','Updated normal-form requirements and mystery Shiny priorities, distinguishing past registrations from current ownership.'),
@@ -361,6 +371,7 @@ export const releases={
     ...baseline('查看传说超级团体战时段与首领。','Check Legendary Mega Raid times and bosses.')
   ],
   'home/market':[
+    entry('1.1.1','2026-12-25','首页当前行情与下一小时预估已适配 0.6.32。','Updated the current market and next-hour forecast for 0.6.32.'),
     entry('1.1.0','2026-12-22','首页展示当前行情和下一小时预估，可直接跳转到行情区。','Check current prices and the next hour’s forecast, and jump straight to the market section.'),
     ...baseline('展示当前市场行情与后续变化。','See the current market and upcoming changes.')
   ],
