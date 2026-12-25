@@ -210,6 +210,7 @@ export const releases={
     entry('1.0.0','2026-12-14','提供 R0 和 R5 两档核心队伍。','Added core teams for R0 and R5.')
   ],
   'guide/legendary-challenges':[
+    entry('1.9.0','2026-12-24','「我的 Box」推荐编队新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box recommended teams can now be copied in battle order with levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
     entry('1.8.1','2026-12-24','更正联盟首通奖励说明。每阶均可自选传说宝石，V 阶另得边框。','Corrected League rewards. Each tier grants a choice of Legendary Gem on first clear. Tier V also grants a border.'),
     entry('1.8.0','2026-12-24','「我的 Box」从全开招式起算，先看击败率，同率时优先选择胜场平均回合更少的队伍。战报分列全场与胜场平均回合。','My Box starts with all moves enabled and ranks teams by win rate. Ties favor fewer rounds per win. The report shows separate averages for all attempts and wins.'),
     entry('1.7.4','2026-12-24','异色捕获新增 5 档低图鉴大众推荐，胡帕 3 档、原始固拉多 2 档，每只异色成员的图鉴加成均不超过 10%。「不含刷取 Mega」现在逐档检查非传说 Mega 所需颜色的进化石能否保证获得。','Shiny capture adds five low-Dex builds, three for Hoopa and two for Primal Groudon. Each Shiny member needs at most a 10% Dex bonus. No RNG Mega now checks each build for guaranteed stones of the right color for every non-Legendary Mega.'),

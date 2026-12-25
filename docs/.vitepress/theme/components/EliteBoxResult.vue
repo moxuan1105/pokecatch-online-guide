@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useLocale } from '../utils/i18n';
 import { tasteText } from '../utils/teamSimulation.mjs';
 import EliteBattleReport from './EliteBattleReport.vue';
-import BoxMoveSettings from './BoxMoveSettings.vue';
+import BoxMoveSettings, { moveName } from './BoxMoveSettings.vue';
 import BoxSwitchState from './BoxSwitchState.vue';
 
 type Plan = {
@@ -16,7 +16,7 @@ const props=defineProps<{
   report:{plans:Plan[]; revision:number|string}; revision:number|string;
   simulation:{team:Member[]; autoSwitch:boolean; seed:number};
 }>();
-const {t,pokeName}=useLocale();
+const {t,tf,pokeName,typeName}=useLocale();
 const plan=computed(()=>props.report.revision===props.revision?props.report.plans[0]:null);
 const score=computed(()=>plan.value?.selected);
 const statName=(key:string)=>({atk:t('物攻','Atk'),spa:t('特攻','SpA'),def:t('物防','Def'),
@@ -32,6 +32,30 @@ const lineup=computed(()=>{
     restore:p.changes.find(change=>change.key===p.order[i])?.restore
   }));
 });
+const copied=ref(false),copyFailed=ref(false);
+let copyTimer:ReturnType<typeof setTimeout>|undefined;
+onBeforeUnmount(()=>clearTimeout(copyTimer));
+function copyTeam(){
+  if(!plan.value||!score.value||!lineup.value.length)return;
+  clearTimeout(copyTimer);
+  copied.value=false;copyFailed.value=false;
+  const move=key=>moveName(key,t,typeName);
+  const rate=((score.value.wins/score.value.n)*100).toFixed(1);
+  const lines=[`${t('推荐编队','Recommended team')} · ${tf('胜率 {r}%','Win {r}%',{r:rate})} · ${props.simulation.autoSwitch?t('自动替换已开','Auto-switch on'):t('自动替换已关','Auto-switch off')}`];
+  for(const [i,row] of lineup.value.entries()){
+    const {member,lead,taste,restore}=row;
+    const tags=[`Lv.${member.level}`,`R${member.rank}`];
+    if(member.shiny)tags.push(`${t('图鉴','Dex')} +${member.shinyBonus}%`);
+    if(lead)tags.push(t('首发','Lead'));
+    if(taste)tags.push(taste);
+    if(member.ban?.length)tags.push(`${t('禁用','Disable')} ${member.ban.map(move).join(' / ')}`);
+    if(restore?.length)tags.push(`${t('恢复','Enable')} ${restore.map(move).join(' / ')}`);
+    lines.push(`${i+1}. ${pokeName(member.id)}${member.shiny?' ★':''} (${tags.join(' · ')})`);
+  }
+  const text=lines.join('\n');
+  navigator.clipboard.writeText(text).then(()=>{copied.value=true;},()=>{copyFailed.value=true;});
+  copyTimer=setTimeout(()=>{copied.value=false;copyFailed.value=false;},1500);
+}
 </script>
 
 <template>
@@ -40,6 +64,9 @@ const lineup=computed(()=>{
       <strong>{{ score.wins ? t('推荐编队','Recommended team') : t('本次尝试','Team tested') }}</strong>
       <BoxSwitchState :enabled="simulation.autoSwitch" />
       <b class="samples">{{ score.n.toLocaleString('en-US') }} {{ t('场','trials') }}</b>
+      <button type="button" class="pc-btn pc-btn-sm" @click="copyTeam">
+        {{ copyFailed ? t('复制失败','Copy failed') : copied ? t('已复制','Copied') : t('复制配队','Copy team') }}
+      </button>
     </header>
     <p v-if="!score.wins" class="eb-warning" data-elite-zero>
       {{ t('本次模拟未获胜，请尝试较低难度或调整队伍。','No wins in this sample. Try an easier difficulty or a different team.') }}

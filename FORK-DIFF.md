@@ -19,6 +19,7 @@ git diff upstream/main HEAD
 | 新增功能：抓宠推荐位置 | `docs/tools/catch-locations.md`、`docs/en/tools/catch-locations.md`、`docs/.vitepress/theme/components/CatchLocationView.vue`、`docs/.vitepress/config.mts` | 新增「抓宠推荐位置 / Catch Locations」工具页，搜索宝可梦并查看推荐捕捉位置，章节号展开为地区与章节名称，含进化链与天气入口 |
 | 新增功能：BOX 导入联动图鉴 | `docs/.vitepress/theme/utils/dexProgress.ts`、`docs/.vitepress/theme/components/MyBoxView.vue`、`shared/feature-releases.mjs` | 在「我的 Box」确认导入或替换时，把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，与手动标记合并、不清除已有进度 |
 | 新增功能：世界首领我的 Box 配队 | `docs/.vitepress/theme/utils/worldBossBox.mjs`、`docs/.vitepress/theme/components/WorldBossBoxView.vue`、`docs/.vitepress/theme/components/WorldBossView.vue` | 世界首领页增加「大众推荐 / 我的 Box」切换：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战用固定种子模拟 100 场，从 Box 中选拔胜率最高、回合更短的 6 人队 |
+| 精英挑战 Box 结果复制配队 | `docs/.vitepress/theme/components/EliteBoxResult.vue`、`shared/feature-releases.mjs` | 「我的 Box」推荐编队在标题栏新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味组，以及最终禁招或招式恢复调整 |
 | 图鉴与章节标签扩展 | `docs/.vitepress/theme/components/ChapterProgressionExplorer.vue`、`docs/.vitepress/theme/components/QuickDexModal.vue` | 章节号展开为具体地区与章节名称；支持为第 86 章喷火龙等双 Mega 选项选择 X/Y 形态；移除过时的「优先已抓」队伍排序 |
 | 构建数据监听路径 | `docs/.vitepress/theme/utils/corePools.data.ts`、`docs/.vitepress/theme/utils/pokedexSprites.data.ts` | VitePress data loader 的 `watch` 路径改为仓库根相对路径，适配独立克隆的站点仓库 |
 | Fork 来源标识 | `docs/.vitepress/theme/components/SiteFooterLine.vue` | 页脚增加「原站」与「Fork 自 EEEEEEEEdison/pokecatch-online-guide」链接 |
@@ -33,6 +34,7 @@ git diff upstream/main HEAD
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
+- `guide/legendary-challenges` `1.9.0`：精英挑战「我的 Box」推荐编队支持复制配队
 
 ## 与上游同步时的注意事项
 
