@@ -301,6 +301,7 @@ export const releases={
     ...baseline('从起步阶段规划传说宝可梦获取顺序。','Plan the order of legendary encounters from the start.')
   ],
   'guide/progression-teams':[
+    entry('1.2.1','2026-12-26','修正「复制阵容」和「复制详情」两个按钮的排列，保持相邻并右对齐。','Fixed the placement of Copy team and Copy details so both buttons stay together on the right.'),
     entry('1.2.0','2026-12-26','「复制阵容」改为插件可直接导入的格式：成员用 / 分隔，等级与首选伙伴写在名称后的括号中。完整章节、伙伴与获取条件可另点「复制详情」。','Copy team now uses the importer-friendly format: members separated by / with levels and buddy hints in parentheses. Copy details keeps the full chapter, buddy and acquisition notes.'),
     entry('1.1.0','2026-12-22','提前查看联盟锁队和背包限制。复制阵容时一并带上章节、等级、伙伴和获取条件。','Check League team locks and bag limits before choosing a lineup. Copied teams include the chapter, levels, partners and requirements.'),
     ...baseline('按地区和章节查看开荒队伍。','Look up progression teams by region and chapter.')

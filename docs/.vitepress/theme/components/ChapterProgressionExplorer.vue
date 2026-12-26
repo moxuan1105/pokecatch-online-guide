@@ -978,12 +978,14 @@ function copyDetails(selKey: number, tm: TeamEntry) {
                   {{ tf('通关率 {r}%', 'Win rate: {r}%', { r: activeRow.tm.winRate }) }}
                 </strong>
               </h3>
-              <button type="button" class="copy-main" @click="copyTeam(activeRow.selKey, activeRow.tm)">
-                {{ copiedKey === teamKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制阵容', 'Copy team') }}
-              </button>
-              <button type="button" class="pc-btn pc-btn-sm" @click="copyDetails(activeRow.selKey, activeRow.tm)">
-                {{ copiedKey === detailKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制详情', 'Copy details') }}
-              </button>
+              <div class="scheme-actions">
+                <button type="button" class="copy-main" @click="copyTeam(activeRow.selKey, activeRow.tm)">
+                  {{ copiedKey === teamKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制阵容', 'Copy team') }}
+                </button>
+                <button type="button" class="pc-btn pc-btn-sm" @click="copyDetails(activeRow.selKey, activeRow.tm)">
+                  {{ copiedKey === detailKey(activeRow.selKey) ? t('已复制', 'Copied') : t('复制详情', 'Copy details') }}
+                </button>
+              </div>
             </div>
             <span v-if="copyError === teamKey(activeRow.selKey)" role="alert">{{ copyFailureText }}</span>
             <div class="team-notes">
@@ -1353,6 +1355,8 @@ function copyDetails(selKey: number, tm: TeamEntry) {
 }
 
 .scheme-head { justify-content: space-between; margin-bottom: 10px; }
+.scheme-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.scheme-actions .pc-btn { height: 40px; }
 .scheme-head h3 { scroll-margin-block-start: calc(var(--vp-nav-height, 64px) + 78px); }
 .scheme-head strong { white-space: nowrap; }
 .rate-ok { color: var(--pc-ok); }

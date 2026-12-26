@@ -39,7 +39,7 @@ git diff upstream/main HEAD
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
 - `guide/legendary-challenges` `1.10.0`：神兽战与精英战「我的 Box」新增练度规划（1.9.1 复制配队适配插件导入）
 - `guide/candy-factory` `1.6.0`：糖果工厂「我的 Box」推荐编队支持复制配队
-- `guide/progression-teams` `1.2.0`：地区开荒「复制阵容」适配插件导入，另提供「复制详情」
+- `guide/progression-teams` `1.2.1`：地区开荒「复制阵容」适配插件导入，另提供「复制详情」，两个按钮保持相邻右对齐
 
 ## 与上游同步时的注意事项
 
