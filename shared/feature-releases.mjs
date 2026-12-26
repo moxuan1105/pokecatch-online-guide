@@ -255,6 +255,7 @@ export const releases={
     entry('1.0.1','2026-12-18','按捕捉队伍展示已实测的最低异色图鉴要求。','Show the lowest tested shiny Pokédex requirement for each capture team.')
   ],
   'guide/bloc-boss':[
+    entry('1.6.0','2026-12-26','「我的 Box」推荐编队新增「复制配队」，按插件导入格式复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box now offers Copy team in the importer-friendly format, including levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
     entry('1.5.2','2026-12-26','我的 Box 在初筛队员时计入招式免疫和有效伤害，更新方块收益估算。','My Box accounts for immunities and effective damage when shortlisting members and estimating block rewards.'),
     entry('1.5.1','2026-12-24','「我的 Box」队员口味按实际属性加成显示，满值为 +20%。','My Box now shows actual stat bonuses from flavors, up to +20%.'),
     entry('1.5.0','2026-12-24','「我的 Box」先开启自有成员的全部招式，再按所选首领和口味评估队伍，列出最终禁招和需要恢复的招式。','My Box enables all moves before evaluating your team for the chosen boss and flavor. The result shows which moves to disable or restore.'),
