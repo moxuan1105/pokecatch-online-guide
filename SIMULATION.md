@@ -22,11 +22,11 @@
 
 | 数据文件 | 用途 | 当前版本 |
 | --- | --- | --- |
-| `docs/.vitepress/data/win-rules.json` | 宝可梦基础种族值、招式与学习等级、属性克制、天气/昼夜、暴击/命中/异常状态、怒气/光环/反击/回合上限等战斗规则 | 游戏 `0.6.313` / build `9e78ef7b17` |
-| `docs/.vitepress/data/win-targets.json` | 各个玩法的目标（区域、精英、联盟、对战塔、糖果工厂、地下、方块、世界首领等）与对应的 HP/倍率/步数/种子参数 | `0.6.313` / `9e78ef7b17` |
-| `docs/.vitepress/data/win-reference.json` | 部分模式的历史对照样本 | `0.6.313` / `9e78ef7b17` |
+| `docs/.vitepress/data/win-rules.json` | 宝可梦基础种族值、招式与学习等级、属性克制、天气/昼夜、暴击/命中/异常状态、怒气/光环/反击/回合上限等战斗规则 | 游戏 `0.6.332` / build `e2057e16bb` |
+| `docs/.vitepress/data/win-targets.json` | 各个玩法的目标（区域、精英、联盟、对战塔、糖果工厂、地下、方块、世界首领等）与对应的 HP/倍率/步数/种子参数 | `0.6.332` / `e2057e16bb` |
+| `docs/.vitepress/data/win-reference.json` | 部分模式的历史对照样本 | `0.6.332` / `e2057e16bb` |
 | `docs/.vitepress/data/box-rules.json` | Box 解析、地区图鉴池、口味点上限/上限分布/忌口、形态对应规则 | 随 `win-rules` 同步 |
-| `docs/.vitepress/data/pokemon-index.json` | 宝可梦基础资料、传说/幻之标记 | `0.6.313` |
+| `docs/.vitepress/data/pokemon-index.json` | 宝可梦基础资料、传说/幻之标记 | `0.6.332` |
 | `docs/.vitepress/data/pokedex-full.json` / `pokedex-grid.json` | 图鉴页与模拟器间共用的基础资料 | 随版本更新 |
 | `docs/.vitepress/data/world-boss.json` | 世界首领公开护盾表、捕获对策、护盾/捕获机制参数 | 游戏 `0.6.21` / build `f4cf2d402b`（2026-12-10 生成，由 `scripts/solve-world-boss.mjs` 产出） |
 | 各攻略数据（`elite-*`、`bloc-boss.json`、`candy-guide.json`、`underground-*`、`league-challenges.json` 等） | 攻略页推荐队和公开预设模拟的输入 | 各自由 `scripts/build-*.mjs` / `solve-*.mjs` 生成 |
@@ -36,7 +36,7 @@
 
 - `winModes.mjs` 导出 `sameBuild`，要求 `win-rules.json`、`win-targets.json`、`win-reference.json` 的 `version` 与 `build` 一致；不一致时多类模式会隐藏或拒绝模拟。
 - `boxTeam/request.mjs` 的 `inventory()` 校验 `box-rules.json`、`win-targets.json` 与 `win-rules.json` 同版本，不一致抛出 `RULE_MISMATCH`。
-- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.313）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`。
+- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.332）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`。
 - 数据生成脚本包括 `scripts/build-win-rate.mjs`、`scripts/build-win-reference.mjs`、`scripts/solve-bloc-boss.mjs`、`scripts/solve-candy-*.mjs`、`scripts/solve-world-boss.mjs`、`scripts/solve-legend-challenges.mjs`、`scripts/solve-league-challenges.mjs`、`scripts/solve-underground*.mjs`、`scripts/solve-chapter-mega-raids.mjs` 等；校验脚本包括 `scripts/validate-*.mjs`。
 
 ## 3. 基础战斗模型
@@ -262,14 +262,14 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
 3. 护盾对传说/幻之忽略异色系数；Box 中异色传说仍显示异色标记但不加 10% 战力。
 4. 护盾只按形态身份去重，不套用公开池的「纯非传说 / 神奥及以前」等筛选。
 5. 在途/寄养/工厂成员按已归队计算，不模拟「当日已出战休息到次日」的占位。
-6. 公开护盾数据版本（0.6.21）与战斗规则数据版本（0.6.313）当前不同；升级任一数据前重跑第 9 节验证。
+6. 公开护盾数据版本（0.6.21）与战斗规则数据版本（0.6.332）当前不同；升级任一数据前重跑第 9 节验证。
 7. 分两地旧 Box 需先选择神奥归属，未选择前不生成配队。
 
 ## 8. 捕获用时与概率（`captureClock.mjs`）
 
 `captureClock(condition, stats, {speed})` 将模拟得到的平均战斗步数、胜率 `rate` 与单胜捕获率 `catchRate` 换算为用时估计：
 
-- 仅对已审计构建启用（当前包含 `0.6.292/34d9d7d808`、`0.6.31/3414d6b575`、`0.6.311/3d4b31f6fd`、`0.6.313/9e78ef7b17`）；其他构建或不在范围内的目标返回 `unsupported`。
+- 仅对已审计构建启用（当前包含 `0.6.292/34d9d7d808`、`0.6.31/3414d6b575`、`0.6.311/3d4b31f6fd`、`0.6.313/9e78ef7b17`、`0.6.32/d26d21e3d6`、`0.6.33/85caf67db8`、`0.6.332/e2057e16bb`，其中后三者还校验规则摘要 SHA256）；其他构建或不在范围内的目标返回 `unsupported`。从 `0.6.33` / `0.6.332` 起，普通静态首领的失败投球会累计保底进度（`LEGEND_PITY`）。
 - 每步基础耗时 `2800 ms`；4× 速度使用 `SPEED_PACE[4] = 2.5`，即每步 `2800 / 2.5 = 1120 ms`。战斗步数与「Elapsed」字段分别处理 `battleStart` 与结算刻的差异。
 - 支持目标范围：普通区域 `zone`（tier 0）、超级团体战 `mega`、异色 `chroma`、游走 `roam`、章节团体战 `chapterRaid`、世界首领捕捉 `worldCatch`；部分目标有昼夜/轮换门禁标记（`gates`）。
 - 特殊状态：`chapterRaid` 不投球（`no-throw`）；`roam` 为游走目标；`worldCatch` 受世界首领窗口限制；初始队伍进入部分区域的 `approach` 节点需要额外步骤（`approach`）。
@@ -302,7 +302,7 @@ node scripts/validate-legend-challenges.mjs
 说明：单靠独立站点仓库克隆时，部分测试（如涉及原生游戏引擎的 `box-team-native` 或 `sim/core/engine.mjs` 的历史复核）会因缺少父级 `sim` 引擎目录而失败；这类失败不是站点代码回归。生产构建统一使用：
 
 ```bash
-CODEBUDDY_SAFE_DELETE_ENABLED=0 npm run build
+CODEBUDDY_SAFE_DELETE_ENABLED=0 NODE_OPTIONS=--max-old-space-size=6144 npm run build
 ```
 
 （`CODEBUDDY_SAFE_DELETE_ENABLED=0` 用于避免 IDE 终端的安全删除守卫在清理 VitePress 临时目录时误拦，线上构建不需要。）
