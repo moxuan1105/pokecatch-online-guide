@@ -45,7 +45,7 @@ const statName = key => ({atk:t('物攻','Atk'),spa:t('特攻','SpA'),def:t('物
   spd:t('特防','SpD'),spe:t('速度','Spe')}[key]);
 function copyTeam() {
   const move = key => moveName(key, t, typeName);
-  const header = [t('糖果工厂推荐队','Candy Factory team'), typeName(report.target.type), report.target.date].join(' · ');
+  const header = [t('糖果工厂推荐队','Candy Factory team'), typeName(props.report.target.type), props.report.target.date].join(' · ');
   const text = copyTeamText(header, party.value.map(({ mon, restore }) => {
     const tags = [`Lv.${mon.level}`, `R${mon.rank}`];
     if (mon.shiny) tags.push(t('闪','S'), `${t('图鉴','Dex')} +${mon.shinyBonus}%`);

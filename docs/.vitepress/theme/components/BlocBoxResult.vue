@@ -51,9 +51,9 @@ function copyTeam() {
   const move = key => moveName(key, t, typeName);
   const header = [
     t('宝可方块首领推荐队', 'Pokéblock boss team'),
-    pokeName(report.target.id),
-    label(report.target.flavor),
-    report.target.date
+    pokeName(props.report.target.id),
+    label(props.report.target.flavor),
+    props.report.target.date
   ].filter(Boolean).join(' · ');
   const text = copyTeamText(header, plan.value.team.map(m => {
     const tags = [`Lv.${m.level}`, `R${m.rank}`];
