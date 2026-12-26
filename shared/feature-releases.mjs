@@ -274,6 +274,7 @@ export const releases={
     entry('1.0.0','2026-12-14','按方块首领查看 R0 和 R5 核心阵容。','Compare R0 and R5 core teams for each Pokéblock boss.')
   ],
   'guide/core-growth':[
+    entry('1.2.0','2026-12-26','从 9 只起步，按目标对比 5 只、7 只和可选补员的精英阵容，查看起步奖励、异色捕获配队和 15 种地下毕业开局。原跨玩法名单保留查询。','Start with nine Pokémon and compare five, seven or optional Elite teammates. View starter rewards, Shiny teams and all 15 Underground openings. The previous roster remains searchable.'),
     entry('1.1.0','2026-12-22','按终局出战、前置出战和仅需持有筛选成员，核对所需形态和培养条件。','Filter by endgame battles, prerequisite battles or ownership only, then check forms and training requirements.'),
     entry('1.0.0','2026-12-19','列出核心成员的出战形态、适用玩法与进阶要求。','Review forms, activities and rank requirements for core team members.')
   ],
