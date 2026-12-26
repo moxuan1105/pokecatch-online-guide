@@ -22,6 +22,7 @@ git diff upstream/main HEAD
 | 精英挑战 Box 结果复制配队 | `docs/.vitepress/theme/components/EliteBoxResult.vue`、`shared/feature-releases.mjs` | 「我的 Box」推荐编队在标题栏新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味组，以及最终禁招或招式恢复调整 |
 | 糖果工厂 Box 结果复制配队 | `docs/.vitepress/theme/components/CandyBoxResult.vue`、`docs/.vitepress/theme/utils/copyTeamText.mjs` | 「我的 Box」推荐编队新增「复制配队」，用插件导入格式复制成员、等级、进阶、异色加成、口味与禁招/恢复调整 |
 | 地区开荒复制阵容适配插件导入 | `docs/.vitepress/theme/components/ChapterProgressionExplorer.vue`、`docs/.vitepress/theme/utils/copyTeamText.mjs` | 「复制阵容」改用插件可导入的 `/` 分隔格式，等级与首选伙伴写在名称后的括号中；原多行说明移至「复制详情」 |
+| 神兽战 / 精英战练度规划 | `docs/.vitepress/theme/components/EliteTrainingPlan.vue`、`docs/.vitepress/theme/utils/boxTrainingPlan.mjs`、`boxTrainingPlan.worker.mjs` | 「我的 Box」推荐下方新增「练度规划」：以当前推荐队为起点，用共享战斗模型模拟等级与进阶升级，给出达到 80% / 95% / 99% 通关率的下一步优先培养对象与目标练度 |
 | 图鉴与章节标签扩展 | `docs/.vitepress/theme/components/ChapterProgressionExplorer.vue`、`docs/.vitepress/theme/components/QuickDexModal.vue` | 章节号展开为具体地区与章节名称；支持为第 86 章喷火龙等双 Mega 选项选择 X/Y 形态；移除过时的「优先已抓」队伍排序 |
 | 构建数据监听路径 | `docs/.vitepress/theme/utils/corePools.data.ts`、`docs/.vitepress/theme/utils/pokedexSprites.data.ts` | VitePress data loader 的 `watch` 路径改为仓库根相对路径，适配独立克隆的站点仓库 |
 | Fork 来源标识 | `docs/.vitepress/theme/components/SiteFooterLine.vue` | 页脚增加「原站」与「Fork 自 EEEEEEEEdison/pokecatch-online-guide」链接 |
@@ -36,7 +37,7 @@ git diff upstream/main HEAD
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
-- `guide/legendary-challenges` `1.9.1`：精英挑战「我的 Box」推荐编队支持复制配队，分隔符适配插件导入
+- `guide/legendary-challenges` `1.10.0`：神兽战与精英战「我的 Box」新增练度规划（1.9.1 复制配队适配插件导入）
 - `guide/candy-factory` `1.6.0`：糖果工厂「我的 Box」推荐编队支持复制配队
 - `guide/progression-teams` `1.2.0`：地区开荒「复制阵容」适配插件导入，另提供「复制详情」
 

@@ -605,6 +605,7 @@ const heroBoss = computed(() => currentChapterMegaRaid.value ?? currentMegaRaid.
 const BoxTeamPanel = defineAsyncComponent(() => import('./BoxTeamPanel.vue'));
 const EliteBoxSettings = defineAsyncComponent(() => import('./EliteBoxSettings.vue'));
 const EliteTeamSimulation = defineAsyncComponent(() => import('./EliteTeamSimulation.vue'));
+const EliteTrainingPlan = defineAsyncComponent(() => import('./EliteTrainingPlan.vue'));
 const hasGroudonTeams = computed(() => currentMegaRaid.value?.foeId === groudon.id);
 const officialPicks = computed(() => megaGuide.legendRaids.find(r => r.foeId === currentMegaRaid.value?.foeId)?.officialTips ?? []);
 const eliteTarget = computed(() => guideTarget(mode.value,
@@ -1468,6 +1469,7 @@ const UNIVERSAL_GROUPS = computed(() => [
             </template>
             <template #result="{ report, simulation, revision }">
               <EliteBoxResult v-if="simulation" :report="report" :simulation="simulation" :revision="revision" />
+              <EliteTrainingPlan v-if="simulation" :simulation="simulation" />
             </template>
           </BoxTeamPanel>
 

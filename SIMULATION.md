@@ -163,6 +163,17 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 
 各求解器在 `recommendationReport()`（`openMoves.mjs`）中统一包装为 `status`、`plans`/`recommended`/`recommendation` 等页面报告；`BoxTeamPanel.vue` 根据模式选择展示不同结果组件，并通过 `simulationLink.mjs` 提供「去模拟」链接。
 
+### 6.4 练度规划（神兽战与精英战）
+
+`EliteTrainingPlan.vue` 位于「我的 Box」推荐结果下方，计算模块为 `boxTrainingPlan.mjs`，在 `boxTrainingPlan.worker.mjs` 中执行，避免阻塞页面。它以当前 Box 推荐队（含已接受的招式调整）为起点，回答「还差多少练度、下一步该练谁」：
+
+1. 目标通关/击败率可选 80% / 95% / 99%，默认 80%（与公开榜单的 80 胜稳定线一致）。
+2. 候选升级只考虑等级与进阶：每只成员按下一整十级（至 Lv.100）与进阶 +1 / +2 / 满 R5 生成候选，不修改口味、招式、异色或队伍顺序。
+3. 同一轮候选全部使用固定种子 `23001` 的 100 场 `simulateBatch()`；按「胜率增益 / 估算培养成本（等级 1 点、进阶 25 点）」贪心选出下一步，再基于新队伍重复生成候选，最多 8 步。
+4. 对初始队伍与最终队伍分别用固定种子 `33001` 做 1,000 场复测，显示当前与规划后胜率、下一步优先培养对象、逐步练度变化和最终目标。
+
+边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.10.0`，测试见 `scripts/box-training-plan.test.mjs`。
+
 ## 7. 世界首领「我的 Box」
 
 世界首领页（`WorldBossView.vue`）增加「大众推荐 / 我的 Box」切换，独立组件为 `WorldBossBoxView.vue`，计算模块为 `worldBossBox.mjs`。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。

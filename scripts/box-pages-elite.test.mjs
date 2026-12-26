@@ -7,7 +7,7 @@ import { eliteScope } from '../docs/.vitepress/theme/utils/eliteBoxGate.mjs';
 import { available } from '../docs/.vitepress/theme/utils/winModes.mjs';
 import { withEliteRelease } from '../shared/elite-release.mjs';
 
-for (const name of ['EliteBoxSettings', 'EliteBoxResult', 'LegendaryChallengesView']) {
+for (const name of ['EliteBoxSettings', 'EliteBoxResult', 'EliteTrainingPlan', 'LegendaryChallengesView']) {
   test(name+' compiles for both client and server', () => {
     const filename = name+'.vue';
     const source = readFileSync(new URL('../docs/.vitepress/theme/components/'+filename, import.meta.url), 'utf8');

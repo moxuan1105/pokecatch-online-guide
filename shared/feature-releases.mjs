@@ -228,6 +228,7 @@ export const releases={
     entry('1.0.0','2026-12-14','提供 R0 和 R5 两档核心队伍。','Added core teams for R0 and R5.')
   ],
   'guide/legendary-challenges':[
+    entry('1.10.0','2026-12-26','「我的 Box」在神兽战与精英战推荐下方新增「练度规划」：以当前推荐队为起点，模拟等级与进阶升级，给出达到 80% / 95% / 99% 通关率的下一步优先培养对象与目标练度。','My Box now includes a Training plan below legendary and Elite recommendations. It simulates level and rank upgrades from the current team and shows which member to train next and to what build for an 80% / 95% / 99% clear rate.'),
     entry('1.9.1','2026-12-26','调整「我的 Box」复制配队的口味与招式分隔符，避开导入插件用于分队的斜杠。','Adjusted taste and move separators in the My Box copied team so the team importer does not split one member into several.'),
     entry('1.9.0','2026-12-26','「我的 Box」推荐编队新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box recommended teams can now be copied in battle order with levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
     entry('1.8.2','2026-12-26','更新首领倍率和官方团战推荐。我的 Box 使用新版战斗和普通捕获保底规则，历史成绩保留原版本。','Updated boss multipliers and official raid suggestions. My Box uses current combat and normal capture pity rules. Historical scores retain their original versions.'),
