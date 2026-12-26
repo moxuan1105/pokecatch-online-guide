@@ -13,6 +13,7 @@ export const version='box-team-7-open/'+db.sha256+'/'+db.version+'/'+db.build;
 // Bump only the affected persisted results when selection or scoring changes.
 // All three earnings stores use the Elite solver and its winning-turn ranking.
 const algorithms={underground:'under-7',bloc:'bloc-2',candy:'candy-1',elite:'elite-win-turns-1'};
+export const borrowKey='borrow-friends-30-swap-2';
 export const reportAlgorithm=mode=>algorithms[mode.startsWith('elite-earnings')?'elite':mode];
 export const tripLimit=slots=>[0,8,9,10,10][slots];
 export function inventory(revision,input){

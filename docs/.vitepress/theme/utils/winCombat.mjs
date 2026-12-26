@@ -670,7 +670,9 @@ export function fight(model,rand,groups=model.groups,observe){
         if(group.campAfter)under.underSteps++;
         under.lastClearSteps=under.underSteps;
         under.aliveAfter.push(group.campAfter?side.length:
-          side.reduce((n,m)=>n+Number(Math.round(m.hp/m.mon.max*100)>0),0));
+          // The native wall clock reads the loan's untouched sandbox slot.
+          // Only this count differs. Combat still uses the actual remaining HP.
+          side.reduce((n,m)=>n+Number(model.condition.team[m.index].source==='loan'||Math.round(m.hp/m.mon.max*100)>0),0));
       }
     }
     // The endgame badge enables a coin check after a trainer victory,
