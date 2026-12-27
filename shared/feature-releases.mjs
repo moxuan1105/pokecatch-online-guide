@@ -340,6 +340,7 @@ export const releases={
     ...baseline('按属性比较宝可梦强度。','Compare Pokémon by type.')
   ],
   'guide/world-boss':[
+    entry('1.2.0','2026-12-27','阿尔宙斯捕获战的「我的 Box」结果下方新增「捕获胜率条件与养成路线」：按 50/90/95% 累计捕获概率、24/8 小时窗口与 4×/1× 速度换算所需胜率，并模拟 Box 成员的等级与进阶养成顺序。','Capture battles on My Box now show a catch-rate requirement and training route: convert 50/90/95% cumulative catch chance over a 24 h or 8 h window at 4×/1× speed into the needed win rate, then simulate level and rank upgrades for your Box team.'),
     entry('1.1.0','2026-12-24','可切换到「我的 Box」：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战可用固定种子模拟 100 场，从 Box 中逐只挑选胜率最高且回合更短的 6 人队。','Switch to My Box: plan the 18-member shield rounds from your Box’s actual levels, ranks and Shinies with rebalanced power, and simulate 100 capture battles to pick the best 6-member team from your Box.'),
     entry('1.0.1','2026-12-22','配队展示当前限制与训练条件，复制时保留所选配置。','See team constraints and training requirements, and keep the selected build when copying.'),
     ...baseline('查看世界首领的战斗建议。','Review World Boss battle recommendations.')

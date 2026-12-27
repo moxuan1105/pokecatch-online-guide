@@ -3,7 +3,8 @@ import test from 'node:test';
 import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
 import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
 import {simulate} from '../docs/.vitepress/theme/utils/winRate.mjs';
-import {buildShieldPlan, splitShieldTeams, teamDamage, wbPower, worldBossRoster, recommendCaptureTeam} from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
+import {buildShieldPlan, splitShieldTeams, teamDamage, wbPower, worldBossRoster, recommendCaptureTeam,
+  captureRequest, captureBattleTime, captureStepMs, captureWinCondition, captureChance} from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
 
 const member = (id, patch = {}) => ({
   id, level: 100, rank: 0, shiny: false, source: 'box', away: false,
@@ -94,4 +95,32 @@ test('capture recommendation is deterministic and matches an independent simulat
   const off = recommendCaptureTeam(roster, { seed: 23001, runs: 100, poolLimit: 4, autoSwitch: false });
   assert.equal(off.status, 'ready');
   assert.ok(off.team.length > 0);
+});
+
+test('capture condition converts battle time into required wins and catch chance', () => {
+  assert.equal(captureStepMs(4), 1120);
+  assert.equal(captureStepMs(1), 2800);
+  assert.equal(captureBattleTime({}), null);
+  assert.equal(captureBattleTime({ avgSteps: 0 }), null);
+  const time = captureBattleTime({ avgSteps: 15.23 }, 4);
+  assert.equal(time.steps, 15.23);
+  assert.ok(Math.abs(time.battleSeconds - 15.23 * 1.12) < 1e-9);
+  const cond = captureWinCondition({ avgSteps: 15.23 }, { probability: 0.9, windowHours: 24, speed: 4 });
+  assert.equal(cond.status, 'ready');
+  assert.equal(cond.requiredWins, wb.mechanics.catchP90Wins);
+  assert.equal(cond.maxBattles, Math.floor(24 * 3600 / (15.23 * 1.12)));
+  assert.equal(cond.requiredRate, cond.requiredWins / cond.maxBattles);
+  assert.equal(captureWinCondition({ avgSteps: 15.23 }, { probability: 0.5 }).requiredWins, wb.mechanics.catchP50Wins);
+  assert.equal(captureWinCondition({ avgSteps: 15.23 }, { probability: 0.95 }).requiredWins, wb.mechanics.catchP95Wins);
+  assert.equal(captureWinCondition({}, { probability: 0.9 }).status, 'no-data');
+  const slow = captureWinCondition({ avgSteps: 3000 }, { probability: 0.9, windowHours: 8, speed: 1 });
+  assert.equal(slow.status, 'impossible');
+  assert.ok(slow.maxBattles < slow.requiredWins);
+  const chance = captureChance(0.1, 1000, 0.01);
+  assert.equal(chance.expectedWins, 100);
+  assert.ok(Math.abs(chance.chance - (1 - 0.99 ** 100)) < 1e-12);
+  assert.deepEqual(captureChance(0, 5000, 0.01), { expectedWins: 0, chance: 0 });
+  assert.equal(captureRequest([]).mode, 'worldCatch');
+  assert.equal(captureRequest([]).target, wb.capture.boss.id);
+  assert.equal(captureRequest([]).autoSwitch, true);
 });

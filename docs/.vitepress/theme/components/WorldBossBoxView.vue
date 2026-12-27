@@ -5,7 +5,8 @@ import { useBox } from '../utils/useBox';
 import { useLocale } from '../utils/i18n';
 import { sideForSimulation } from '../utils/boxTeam/simulation.mjs';
 import { rememberFields } from '../utils/boxTeam/session';
-import { buildShieldPlan, recommendCaptureTeam, worldBossRoster } from '../utils/worldBossBox.mjs';
+import { buildShieldPlan, captureRequest, recommendCaptureTeam, worldBossRoster } from '../utils/worldBossBox.mjs';
+import WorldBossCapturePlan from './WorldBossCapturePlan.vue';
 import PokemonSlot from './PokemonSlot.vue';
 
 const props = defineProps<{ phase: 'shield' | 'capture' }>();
@@ -113,6 +114,9 @@ const captureBattles = computed(() => {
   const rate = capture.value?.stats?.rate ?? 0;
   return rate > 0 ? Math.round(100 / rate).toLocaleString('en-US') : '-';
 });
+const captureSimulation = computed(() => (capture.value?.status === 'ready' && box.value
+  ? captureRequest(capture.value.team, { autoSwitch: box.value.autoSwitch !== false })
+  : null));
 </script>
 
 <template>
@@ -242,6 +246,7 @@ const captureBattles = computed(() => {
           <p v-if="capture.team.length" class="wbb-note">
             {{ tf('固定种子 {seed} · 模拟 {runs} 场 · 单胜捕获率 1%，无树果和大师球保底', 'Seed {seed} · {runs} battles · 1% catch chance per win, no berries or Master Ball guarantee', { seed: capture.seed, runs: capture.runs }) }}
           </p>
+          <WorldBossCapturePlan v-if="captureSimulation && capture.stats" :simulation="captureSimulation" :stats="capture.stats" />
         </template>
       </template>
     </template>

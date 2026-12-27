@@ -202,6 +202,10 @@ function scoreBetter(next, previous) {
 
 // Greedily add the best compatible member using the same deterministic battle
 // model and seeds as the public capture tables.
+export function captureRequest(team, { autoSwitch = true, seed = 23001, runs = 100 } = {}) {
+  return { mode: 'worldCatch', target: BOSS_ID, night: false, autoSwitch, team, seed, runs };
+}
+
 export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 24, autoSwitch = true} = {}) {
   if (!roster.length) return { status: 'empty', team: [], stats: null, seed, runs };
   const candidates = [...roster]
@@ -235,4 +239,51 @@ export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimi
   }
   if (!chosen.length) return { status: 'no-team', team: [], stats: null, seed, runs };
   return { status: 'ready', team: chosen, stats, seed, runs };
+}
+
+const captureWinsByProbability = {
+  0.5: wb.mechanics.catchP50Wins,
+  0.9: wb.mechanics.catchP90Wins,
+  0.95: wb.mechanics.catchP95Wins
+};
+
+// Battle time at 4x is the reference used by the public capture tables.
+export function captureStepMs(speed = 4) {
+  return 2800 / (speed === 4 ? 2.5 : 1);
+}
+export function captureBattleTime(stats, speed = 4) {
+  const steps = stats?.avgSteps;
+  if (!(steps > 0)) return null;
+  const stepMs = captureStepMs(speed);
+  return { stepMs, steps, battleSeconds: steps * stepMs / 1000 };
+}
+
+// Win-rate condition needed to reach a cumulative catch probability within
+// the given capture window (24 h event or 8 h offline settlement cap).
+export function captureWinCondition(stats, { probability = 0.9, windowHours = 24, speed = 4 } = {}) {
+  const time = captureBattleTime(stats, speed);
+  if (!time) return { status: 'no-data' };
+  const requiredWins = captureWinsByProbability[probability];
+  const maxBattles = Math.floor(windowHours * 3600 / time.battleSeconds);
+  if (!requiredWins || !Number.isFinite(maxBattles) || maxBattles <= 0 || requiredWins > maxBattles) {
+    return { status: 'impossible', ...time, maxBattles, requiredWins };
+  }
+  return {
+    status: 'ready',
+    ...time,
+    probability,
+    windowHours,
+    speed,
+    maxBattles,
+    requiredWins,
+    requiredRate: requiredWins / maxBattles
+  };
+}
+
+export function captureChance(winRate, maxBattles, catchRate = wb.mechanics.catchRate) {
+  const expectedWins = Math.max(0, winRate * maxBattles);
+  return {
+    expectedWins,
+    chance: 1 - (1 - catchRate) ** expectedWins
+  };
 }

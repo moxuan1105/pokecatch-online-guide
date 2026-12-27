@@ -3,6 +3,8 @@ import test from 'node:test';
 import { example } from './box-elite-example.mjs';
 import { requestContext, orderedTeam } from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import { buildTrainingPlan, trainingCandidates } from '../docs/.vitepress/theme/utils/boxTrainingPlan.mjs';
+import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
+import { captureRequest, captureStepMs } from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
 
 test('training candidates only propose valid level and rank upgrades', () => {
   const team = [
@@ -46,5 +48,37 @@ test('training plan simulates upgrades with the shared battle model', () => {
     assert.ok(step.toLevel > step.fromLevel || step.toRank > step.fromRank);
     assert.ok(step.toLevel <= 100 && step.toRank <= 5);
     assert.ok(step.gain > 0);
+  }
+});
+
+
+test('capture training plan advances even while the win rate is still zero', () => {
+  const member = (id) => ({ id, level: 90, rank: 1, shiny: false, source: 'box', away: false,
+    up: {}, h: '', ban: [], taste: '', shinyBonus: 0, key: String(id) });
+  const team = [475, 477, 143, 560, 534, 68].map(member);
+  const condition = { ...captureRequest(team) };
+  delete condition.team;
+  delete condition.seed;
+  delete condition.runs;
+  const target = {
+    requiredWins: wb.mechanics.catchP90Wins,
+    windowSeconds: 24 * 3600,
+    stepMs: captureStepMs(4)
+  };
+  const plan = buildTrainingPlan({
+    condition, team, target, screenRuns: 100, verifyRuns: 100, maxSteps: 6
+  });
+  assert.equal(plan.status, 'ready');
+  assert.equal(plan.baseline.rate, 0);
+  assert.ok(plan.baseline.avgSteps > 0);
+  assert.ok(plan.steps.length > 0);
+  assert.ok(plan.final.avgSteps >= plan.baseline.avgSteps);
+  assert.ok(plan.expectedWins.final >= plan.expectedWins.baseline);
+  assert.equal(plan.expectedWins.required, wb.mechanics.catchP90Wins);
+  assert.equal(plan.steps[0].auxGain > 0, true);
+  for (const step of plan.steps) {
+    assert.ok(step.toLevel > step.fromLevel || step.toRank > step.fromRank);
+    assert.ok(step.toLevel <= 100 && step.toRank <= 5);
+    assert.ok(step.gain > 0 || step.auxGain > 0);
   }
 });

@@ -18,7 +18,7 @@ git diff upstream/main HEAD
 | --- | --- | --- |
 | 新增功能：抓宠推荐位置 | `docs/tools/catch-locations.md`、`docs/en/tools/catch-locations.md`、`docs/.vitepress/theme/components/CatchLocationView.vue`、`docs/.vitepress/config.mts` | 新增「抓宠推荐位置 / Catch Locations」工具页，搜索宝可梦并查看推荐捕捉位置，章节号展开为地区与章节名称，含进化链与天气入口 |
 | 新增功能：BOX 导入联动图鉴 | `docs/.vitepress/theme/utils/dexProgress.ts`、`docs/.vitepress/theme/components/MyBoxView.vue`、`shared/feature-releases.mjs` | 在「我的 Box」确认导入或替换时，把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，与手动标记合并、不清除已有进度 |
-| 新增功能：世界首领我的 Box 配队 | `docs/.vitepress/theme/utils/worldBossBox.mjs`、`docs/.vitepress/theme/components/WorldBossBoxView.vue`、`docs/.vitepress/theme/components/WorldBossView.vue` | 世界首领页增加「大众推荐 / 我的 Box」切换：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战用固定种子模拟 100 场，从 Box 中选拔胜率最高、回合更短的 6 人队 |
+| 新增功能：世界首领我的 Box 配队与捕获养成路线 | `docs/.vitepress/theme/utils/worldBossBox.mjs`、`docs/.vitepress/theme/components/WorldBossBoxView.vue`、`docs/.vitepress/theme/components/WorldBossCapturePlan.vue`、`docs/.vitepress/theme/components/WorldBossView.vue` | 世界首领页增加「大众推荐 / 我的 Box」切换：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战用固定种子模拟 100 场，从 Box 中选拔胜率最高、回合更短的 6 人队；捕获结果下方按 50/90/95% 累计捕获概率、24/8 小时窗口与 4×/1× 速度换算所需胜率与预计捕获概率，并用练度规划引擎模拟等级/进阶养成路线 |
 | 精英挑战 Box 结果复制配队 | `docs/.vitepress/theme/components/EliteBoxResult.vue`、`shared/feature-releases.mjs` | 「我的 Box」推荐编队在标题栏新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味组，以及最终禁招或招式恢复调整 |
 | 糖果工厂 Box 结果复制配队 | `docs/.vitepress/theme/components/CandyBoxResult.vue`、`docs/.vitepress/theme/utils/copyTeamText.mjs` | 「我的 Box」推荐编队新增「复制配队」，用插件导入格式复制成员、等级、进阶、异色加成、口味与禁招/恢复调整 |
 | 宝可方块首领 Box 结果复制配队 | `docs/.vitepress/theme/components/BlocBoxResult.vue`、`docs/.vitepress/theme/utils/copyTeamText.mjs` | 「我的 Box」推荐编队新增「复制配队」，按插件导入格式复制最多 10 名成员、等级、进阶、异色加成、口味与禁招/恢复调整 |
@@ -38,6 +38,7 @@ git diff upstream/main HEAD
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
+- `guide/world-boss` `1.2.0`：阿尔宙斯捕获战「我的 Box」结果下方新增捕获胜率条件与养成路线（见 [SIMULATION.md](SIMULATION.md) 7.3.1）
 - `guide/legendary-challenges` `1.10.0`：神兽战与精英战「我的 Box」新增练度规划（1.9.1 复制配队适配插件导入）
 - `guide/candy-factory` `1.6.0`：糖果工厂「我的 Box」推荐编队支持复制配队
 - `guide/bloc-boss` `1.6.0`：宝可方块首领「我的 Box」推荐编队支持复制配队

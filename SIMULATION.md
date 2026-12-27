@@ -172,7 +172,7 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 3. 同一轮候选全部使用固定种子 `23001` 的 100 场 `simulateBatch()`；按「胜率增益 / 估算培养成本（等级 1 点、进阶 25 点）」贪心选出下一步，再基于新队伍重复生成候选，最多 8 步。
 4. 对初始队伍与最终队伍分别用固定种子 `33001` 做 1,000 场复测，显示当前与规划后胜率、下一步优先培养对象、逐步练度变化和最终目标。
 
-边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.10.0`，测试见 `scripts/box-training-plan.test.mjs`。
+边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.10.0`，测试见 `scripts/box-training-plan.test.mjs`。同一规划引擎也被世界首领阿尔宙斯捕获战复用，见 7.3.1。
 
 ## 7. 世界首领「我的 Box」
 
@@ -265,6 +265,21 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
 4. **输出**：最终队伍、最后一次模拟统计（`rate`、`avgTurns`、`avgDamage`）、种子与场次。
 
 面板显示模拟胜率 `rate * 100%`、平均回合 `avgTurns`、预估捕获场次 `round(100 / rate)`（单场胜率 `rate`、每次胜利独立 1% 捕获，故期望 100 场胜利，需战斗约 `100/rate` 场；公开页面中的 P50/P90/P95 是所需胜场数，不是战斗场次）。捕获配队需点击「生成捕获配队」显式触发，重新导入、切换地区归属或卸载组件会清空旧结果。
+
+#### 7.3.1 捕获胜率条件与养成路线
+
+`WorldBossCapturePlan.vue` 显示在捕获配队结果下方，读取 `captureRequest()` 同一份 100 场模拟统计（`avgSteps`、`rate`），把「在有限捕获期内靠 1% 单胜捕获率拿到目标累计概率」换算为所需胜率，并用同一练度规划引擎给出升级路线：
+
+1. 单场耗时：`captureStepMs(speed)`，4× 时 `2800 / 2.5 = 1120 ms/步`，1× 时 `2800 ms/步`；`captureBattleTime(stats, speed)` 给出 `battleSeconds = avgSteps * stepMs / 1000`。统计数据缺少 `avgSteps` 时返回 `no-data`。
+2. 所需胜场：`world-boss.json` 的 `mechanics.catchP50Wins / catchP90Wins / catchP95Wins` = 69 / 230 / 299，分别为 50% / 90% / 95% 累计捕获概率所需胜场（按 1% 单胜捕获率、每次胜利独立重复计算）。
+3. 期限内最多场次：`maxBattles = floor(windowHours * 3600 / battleSeconds)`，窗口可选 24 小时捕获期或 8 小时离线补算（`catchHours` / `offlineHours`）。
+4. 所需胜率：`requiredRate = requiredWins / maxBattles`；若 `maxBattles < requiredWins` 则即使全胜也无法达标，返回 `impossible`。当前预计捕获概率：`captureChance(rate, maxBattles, catchRate)` → `expectedWins = max(0, rate * maxBattles)`，`chance = 1 - (1 - catchRate) ^ expectedWins`。
+5. 养成路线：点击「生成养成路线」后在 `boxTrainingPlan.worker.mjs` 中调用 `buildTrainingPlan()`，额外传入 `target = { requiredWins, windowSeconds, stepMs }`：
+   - 目标改为期限内预计胜场 `expectedWins = rate * maxBattles(avgSteps)`，避免「胜率涨了但场次变少导致预计胜场下降」的误导；达到 `requiredWins` 即视为满足捕获条件。
+   - 候选仍是每只成员的下一整十级 / Lv.100 与进阶 +1 / +2 / R5；每轮 100 场（种子 `23001`）用 `simulate()` 计算 `rate` 与 `avgSteps`，按「预计胜场增益 / 培养成本」贪心选一步，最多 8 步。
+   - 当所有候选的预计胜场增益都不大于 0（典型为模拟胜率仍为 0、单步升级还看不到胜场）时，改用平均战斗步数增量 / 成本作为后备进展指标，直到首次胜场出现后再切回预计胜场。
+   - 最终用固定种子 `33001` 的 1,000 场复测计算 `met`（预计胜场是否达到 `requiredWins`）、`baselineGoal` / `finalGoal`（按各自平均步数重新折算的所需胜率）以及规划后捕获概率。
+6. 规划结果同时返回每个步骤的 `gain`（初筛胜率增量）、`auxGain`（平均步数增量）与 `screenSteps`，面板按实际发生变化展示；测试见 `scripts/box-training-plan.test.mjs`（`capture training plan advances even while the win rate is still zero`）与 `scripts/world-boss-box.test.mjs`。
 
 ### 7.4 世界首领边界与限制
 
