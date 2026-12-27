@@ -158,14 +158,14 @@ function generate() {
 
     <template v-if="condition.status === 'ready'">
       <p class="wcp-condition" role="status">
-        {{ tf('按当前队伍平均 {steps} 步/场，{speed}× 速度单场约 {sec} 秒；{hours} 小时最多约 {battles} 场。达到 {prob}% 累计捕获概率需 {wins} 胜，需要胜率 ≥ {rate}%。', 'Current team averages {steps} steps per battle (~{sec}s at {speed}×); {hours} h allows about {battles} battles. {wins} wins are needed for a {prob}% cumulative catch chance, so the required win rate is ≥ {rate}%.', {
+        {{ tf('按当前队伍平均 {steps} 步/场，{speed}× 速度单场约 {sec} 秒；{hours} 小时最多约 {battles} 场。达到 {prob}% 累计捕获概率需 {wins} 胜，需要胜率 ≥ {rate}。', 'Current team averages {steps} steps per battle (~{sec}s at {speed}×); {hours} h allows about {battles} battles. {wins} wins are needed for a {prob}% cumulative catch chance, so the required win rate is ≥ {rate}.', {
           steps: condition.steps.toFixed(1), speed, sec: condition.battleSeconds.toFixed(0),
           hours: windowHours, battles: condition.maxBattles.toLocaleString('en-US'),
           prob: (probability * 100).toFixed(0), wins: condition.requiredWins, rate: pct(condition.requiredRate)
         }) }}
       </p>
       <p v-if="currentOutcome" class="wcp-note">
-        {{ tf('当前模拟胜率 {r}%，期限内预计赢约 {w} 场，累计捕获概率约 {c}%。', 'Current simulated win rate {r}%; expected {w} wins in the window, cumulative catch chance about {c}%.', {
+        {{ tf('当前模拟胜率 {r}，期限内预计赢约 {w} 场，累计捕获概率约 {c}。', 'Current simulated win rate {r}; expected {w} wins in the window, cumulative catch chance about {c}.', {
           r: pct(props.stats.rate), w: currentOutcome.expectedWins.toFixed(0), c: pct(currentOutcome.chance)
         }) }}
       </p>
@@ -196,21 +196,21 @@ function generate() {
             ? tf('目标 {t} 胜 · 当前预计 {b} 胜 → 规划后预计 {f} 胜', 'Target {t} wins · now ~{b} → planned ~{f} wins', {
               t: result.expectedWins.required, b: result.expectedWins.baseline, f: result.expectedWins.final
             })
-            : tf('所需胜率 {g}% · 当前 {r} → 规划后 {f}', 'Required {g}% · now {r} → planned {f}', {
+            : tf('所需胜率 {g} · 当前 {r} → 规划后 {f}', 'Required {g} · now {r} → planned {f}', {
               g: pct(result.goal), r: pct(result.baseline.rate), f: pct(result.final.rate)
             }) }}
         </span>
         <span class="pc-meta">{{ tf('各 {n} 场固定种子复测', '{n} battles each, fixed seed', { n: result.final.n }) }}</span>
       </div>
       <p class="wcp-note">
-        {{ tf('胜率 {r}% → {f}%；按规划后平均步数折算所需胜率 {bg}% → {fg}%。', 'Win rate {r}% → {f}%; the required win rate changes with the planned battle length: {bg}% → {fg}%.', {
+        {{ tf('胜率 {r} → {f}；按规划后平均步数折算所需胜率 {bg} → {fg}。', 'Win rate {r} → {f}; the required win rate changes with the planned battle length: {bg} → {fg}.', {
           r: pct(result.baseline.rate), f: pct(result.final.rate),
           bg: Number.isFinite(result.baselineGoal) ? pct(result.baselineGoal ?? result.goal) : '—',
           fg: Number.isFinite(result.finalGoal) ? pct(result.finalGoal ?? result.goal) : '—'
         }) }}
       </p>
       <p v-if="finalOutcome" class="wcp-note">
-        {{ tf('规划后单场约 {sec} 秒，期限内约 {battles} 场，预计赢约 {w} 场，累计捕获概率约 {c}%。', 'After training, about {sec}s per battle, {battles} battles fit in the window, expected {w} wins and about {c}% cumulative catch chance.', {
+        {{ tf('规划后单场约 {sec} 秒，期限内约 {battles} 场，预计赢约 {w} 场，累计捕获概率约 {c}。', 'After training, about {sec}s per battle, {battles} battles fit in the window, expected {w} wins and about {c} cumulative catch chance.', {
           sec: (finalOutcome.steps * captureStepMs(speed) / 1000).toFixed(0),
           battles: finalOutcome.maxBattles.toLocaleString('en-US'), w: finalOutcome.expectedWins.toFixed(0), c: pct(finalOutcome.chance)
         }) }}
