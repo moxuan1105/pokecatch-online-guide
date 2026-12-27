@@ -358,6 +358,7 @@ function displayMonName(p: DexEntry): string {
 }
 
 function briefSummary(p: DexEntry) {
+  if (p.id === 490) return t('神奥联盟后孵 20 颗蛋。孵出玛纳霏后再孵 100 颗，带它去水路领第二蛋。', 'Hatch 20 Eggs after the Sinnoh League, then 100 more after Manaphy. Bring it to a sea route for Egg 2.');
   const note = p.questSteps ?? p.acquisition;
   if (!p.legendInfo && note) return isEn.value ? note.en : note.zh;
   if (p.num === 493 && p.id !== 493 && p.formNote) return isEn.value ? p.formNoteEn || p.formNote : p.formNote;

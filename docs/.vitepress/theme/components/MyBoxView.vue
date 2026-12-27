@@ -3,7 +3,7 @@ import {computed,nextTick,onMounted,ref,shallowRef,watch} from 'vue';
 import {withBase} from 'vitepress';
 import {useLocale} from '../utils/i18n';
 import {sideForSimulation} from '../utils/boxTeam/simulation.mjs';
-import {bookmark,parseBox,boxMembers} from '../utils/box.mjs';
+import {bookmark,parseBox,boxMembers,undergroundDepth,undergroundStarts} from '../utils/box.mjs';
 import {useBox} from '../utils/useBox';
 import {mergeDexCaught} from '../utils/dexProgress';
 import {findMembers} from '../utils/winSearch.mjs';
@@ -61,7 +61,7 @@ const snapshot=computed(()=>preview.value??box.value);
 const side=computed(()=>sideForSimulation(snapshot.value,'sinnoh'));
 const needsInput=computed(()=>side.value===undefined||!snapshot.value.underground);
 const inTransit=computed(()=>snapshot.value.mons.filter(m=>m.source==='under').length);
-const highestStart=computed(()=>targets.underground.starts.filter(f=>f<=Math.max(1,snapshot.value.underground.best)).at(-1));
+const highestStart=computed(()=>undergroundStarts(snapshot.value.underground).at(-1));
 const list=computed(()=>{
   const matches=query.value.trim()?new Set(findMembers(query.value).map(m=>m.id)):null;
   return members.value.map((m,i)=>({m,i})).filter(({m,i})=>
@@ -177,7 +177,12 @@ function backup(){
           <dd v-if="!snapshot.underground" class="manual">{{ t('未记录，需手选两项','Not recorded · Select both manually') }}</dd>
           <dd v-else>{{ tf('{n} 坑 · 最高起层 F{floor}','{n} open · Start up to F{floor}',{n:snapshot.underground.slots,floor:highestStart}) }}</dd>
         </div>
+        <div v-if="snapshot.underground?.top!==undefined">
+          <dt>{{ t('历史最高 / 当前纪录','All-time best / Current record') }}</dt>
+          <dd>{{ undergroundDepth(snapshot.underground) }} / {{ snapshot.underground.best }}</dd>
+        </div>
       </dl>
+      <p v-if="snapshot.underground && snapshot.underground.top===undefined && highestStart<targets.underground.starts.at(-1)" class="tip">{{ t('这份 Box 只含一项地下纪录。若游戏中可选更高起层，请更新下方书签，从游戏重新导出并导入。','This Box contains only one Underground record. If the game allows a higher start, update the bookmark below and import a fresh export from the game.') }}</p>
       <p v-if="inTransit">{{ tf('导出时有 {n} 只在地下通道派遣中，所有配队模拟均按已归队计算。','On Underground trips at export · {n} Pokémon. All team simulations assume they have returned.',{n:inTransit}) }}</p>
       <p v-if="inTransit&&!snapshot.ownedOnly" class="tip">{{ t('旧版 Box 无法区分借来的队员。仅当导出时地下队伍里有借用成员，才需用下方新书签替换旧书签，回游戏重新导出并导入，以免把借用成员算进自己的队伍。','Older Box files do not identify loans. If a borrowed Pokémon was on a trip at export, replace your old bookmark with the one below, export from the game again and import the new file. Otherwise, keep this Box.') }}</p>
       <p v-if="snapshot.factoryIndices">{{ t('导出时糖果工厂正在进行，配队按本趟结束后计算。','A Candy Factory run was active at export. Teams assume the run has ended.') }}</p>

@@ -55,7 +55,7 @@ export function pickBox(s){
   const under=s.under;
   const underground=under&&{
     extra:under.extra??0,slots:Math.max(1+(under.extra??0),under.slots?.length??0),
-    best:under.best??0
+    best:under.best??0,...under.top!==undefined&&{top:under.top}
   };
   if(underground){
     const own=team=>Array.isArray(team)?team.filter(uid=>indices.has(uid)).map(uid=>indices.get(uid)):[];
@@ -179,9 +179,14 @@ export function parseBox(text){
     result.linkTo=box.linkTo;
   }
   if(box.underground!==undefined){
-    const {extra,slots,best}=box.underground??{};
-    check(int(extra,3)&&int(slots,4)&&slots>=1+extra&&int(best,targets.underground.cap));
+    const {extra,slots,best,top}=box.underground??{};
+    const {cap}=targets.underground;
+    check(int(extra,3)&&int(slots,4)&&slots>=1+extra&&int(best,cap));
     result.underground={extra,slots,best};
+    if(top!==undefined){
+      check(int(top,cap));
+      result.underground.top=top;
+    }
     const a=box.underground.assignments;
     if(a!==undefined){
       const owned=team=>{
@@ -193,6 +198,14 @@ export function parseBox(text){
     }
   }
   return result;
+}
+
+// Since 0.6.34 migration can reset the current record. Older exports only carry best.
+/** @param {{best:number, top?:number}} progress */
+export const undergroundDepth=progress=>Math.max(progress.top??0,progress.best);
+export function undergroundStarts(progress){
+  const depth=undergroundDepth(progress);
+  return targets.underground.starts.filter(f=>f===1||f<=depth);
 }
 
 export function boxMembers(box){

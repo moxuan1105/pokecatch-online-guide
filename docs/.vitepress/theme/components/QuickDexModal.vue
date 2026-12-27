@@ -665,7 +665,7 @@ onUnmounted(() => {
               <div v-if="selectedMon.winterEgg">
                 {{ tf('连接卡洛斯后，可从圣诞礼物的冬季蛋中获得{name}家族的宝可梦。', 'Once Kalos is linked, a winter egg from Christmas Gifts can give a Pokémon from the {name} family.', { name: dexNameById(selectedMon.winterEgg.familyId) }) }}
               </div>
-              <div v-if="selectedMon.acquisition">{{ noteText(selectedMon.acquisition) }}</div>
+              <div v-if="selectedMon.acquisition" class="qd-acquisition">{{ noteText(selectedMon.acquisition) }}</div>
               <div v-if="selectedMon.tradeInfo">{{ noteText(selectedMon.tradeInfo) }}</div>
               <div v-if="guideLinks.length" class="qd-chips">
                 <a v-for="path in guideLinks" :key="path" :href="withBase(localePath(path))" @click="closeForGuideLink">{{ guideLabel(path) }}</a>
@@ -741,6 +741,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.qd-acquisition { white-space: pre-line; }
 .qd-pop-enter-active,
 .qd-pop-leave-active {
   transition: opacity 0.18s var(--pc-ease);

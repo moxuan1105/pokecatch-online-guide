@@ -20,10 +20,19 @@ const tiers = [
   ['好友','Friend',0], ['好朋友','Good Friend',3], ['超级朋友','Great Friend',6],
   ['极好朋友','Ultra Friend',10], ['最好的朋友','Best Friend',15]
 ];
-const form = reactive({ borrowEnabled:false, borrowTier:0, ...(saved?.form ?? newPlan()), simulation: true });
+const stones = [0,1,2,3,4];
+const labels = computed(() => t(['普通','少见','稀有','传说','至尊'],['Common','Uncommon','Rare','Legendary','Supreme']));
+const form = reactive({ borrowEnabled:false, borrowTier:0, goal:{stones:[...stones],candy:false},
+  ...(saved?.form ?? newPlan()), simulation: true });
+const empty = computed(() => !form.goal.candy && !form.goal.stones.length);
+function toggleStone(tier) {
+  const selected=form.goal.stones;
+  form.goal.stones=stones.filter(i=>selected.includes(i)!==(tier===i));
+}
 const state = computed(() => {
-  const {borrowEnabled,borrowTier,...dispatch} = form;
+  const {borrowEnabled,borrowTier,goal,...dispatch} = form;
   const next = conditions({ ...dispatch, night: night.value }, props.box);
+  if (goal.candy || goal.stones.length!==5) next.context.goal={stones:[...goal.stones],candy:goal.candy};
   if (borrowEnabled && !next.borrowBlocked) next.context.borrowTier = borrowTier;
   return next;
 });
@@ -51,7 +60,7 @@ const canApply = computed(() => pending.value && collected.value.length && state
   elapsed.value > pending.value.now && elapsed.value < 1440);
 watch([state, pending, preview], () => {
   const {target, context, night} = state.value;
-  emit('change', {target:pending.value || preview.value.issue ? null : target, context, night, revision:props.revision});
+  emit('change', {target:pending.value || preview.value.issue || empty.value ? null : target, context, night, revision:props.revision});
 }, {immediate:true});
 
 function record(prefix) {
@@ -90,6 +99,7 @@ defineExpose({record});
       <span v-if="box.underground" data-ug="progress">{{ tf('{n} 坑 · 最高起层 F{f}',form.slots===1?'1 bay · Highest start F{f}':'{n} bays · Highest start F{f}',{n:form.slots,f:state.levels.at(-1)}) }}</span>
     </div>
     <p v-if="!frozen && !box.underground" class="ug-legacy">{{ t('旧 Box 没有地下进度。补选坑位和起层即可继续。','This Box lacks expedition settings. Choose your bays and starting floor to continue.') }}</p>
+    <p v-else-if="!frozen && box.underground.top===undefined && state.levels.at(-1)<starts.at(-1)" class="ug-legacy">{{ t('若游戏中可选更高起层，请到「我的 Box」更新书签，从游戏重新导出并导入。','If the game allows a higher start, update the bookmark in My Box and import a fresh export from the game.') }}</p>
     <div v-if="!frozen && (!box.underground || side === undefined)" class="ug-row">
       <label v-if="!box.underground">{{ t('已开坑位', 'Open bays') }}
         <select v-model.number="form.slots" data-ug="slots">
@@ -135,6 +145,28 @@ defineExpose({record});
     </div>
     <p v-if="state.duplicate" role="alert">{{ t('当前洞窟不能重复，请核对坑位。', 'Current caves must be distinct. Check the bays.') }}</p>
     <p v-if="state.mismatch" role="alert">{{ t('坑数与扩格记录不一致，请重新导入。', 'Bay count and expansions conflict. Please reimport.') }}</p>
+    <fieldset v-if="!pending" class="ug-goals" data-ug="goals">
+      <legend>{{ t('想要的奖励','Reward goals') }}</legend>
+      <div class="ug-goal-head">
+        <span>{{ t('进阶石','Upgrade stones') }}</span>
+        <button type="button" data-ug="all-stones" @click="form.goal.stones=form.goal.stones.length===5?[]:[...stones]">
+          {{ form.goal.stones.length===5?t('取消全选','Clear stones'):t('全选进阶石','Select all stones') }}
+        </button>
+      </div>
+      <div class="ug-targets">
+        <button v-for="i in stones" :key="i" type="button" :data-stone="i" :aria-pressed="form.goal.stones.includes(i)" @click="toggleStone(i)">
+          <span aria-hidden="true">{{ form.goal.stones.includes(i)?'✓':'+' }}</span>{{ labels[i] }}
+        </button>
+        <button type="button" data-ug="candy" :aria-pressed="form.goal.candy" @click="form.goal.candy=!form.goal.candy">
+          <span aria-hidden="true">{{ form.goal.candy?'✓':'+' }}</span>{{ t('神奇糖果','Rare Candy') }}
+        </button>
+      </div>
+      <small v-if="empty" role="alert">{{ t('至少选一项奖励。','Select at least one reward.') }}</small>
+      <small v-else-if="form.goal.candy && form.goal.stones.length">{{ t('兼顾糖果和进阶石。若有明显取舍，可在结果中改选侧重。','Balance candy and stones. Alternatives appear when there’s a clear trade-off.') }}</small>
+      <small v-else-if="form.goal.stones.length===5">{{ t('五档全选，按碎片和晶洞的综合等值配队。','All five tiers use the combined value of shards and geodes.') }}</small>
+      <small v-else-if="form.goal.stones.length">{{ t('优先高档，差距不明显时再比较下一档。','Higher tiers come first. Close results are compared on the next tier.') }}</small>
+      <small v-else>{{ t('按每趟普通层和守卫的预计糖果数配队。','Plan for candy from regular floors and guards.') }}</small>
+    </fieldset>
     <div v-if="!pending" class="ug-borrow" :class="{ enabled:form.borrowEnabled }">
       <button type="button" role="switch" data-ug="borrow" :aria-checked="form.borrowEnabled" @click="form.borrowEnabled=!form.borrowEnabled">
         <span class="ug-track" aria-hidden="true"></span>{{ t('推荐好友借位','Suggest a guest') }}
@@ -180,6 +212,15 @@ defineExpose({record});
 .ug-record, .ug-start { justify-content: space-between; }
 .ug-start { margin-top:0; gap:3px 12px; }
 .ug-start strong {font-size:17px;}
+.ug-goals {min-inline-size:0;border:0;padding:0;margin:16px 0 0;}
+.ug-goals legend {padding:0;font-size:16px;font-weight:700;}
+.ug-goal-head {display:flex;justify-content:space-between;align-items:center;font-size:14px;}
+.ug-goal-head button {color:var(--tone);font-weight:600;min-height:36px;}
+.ug-targets {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:6px;}
+.ug-targets button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;font-size:14px;border:1px solid var(--vp-c-border);border-radius:9px;}
+.ug-targets [aria-pressed=true] {font-weight:650;border-color:var(--tone);background:var(--ug-wash);color:var(--tone);}
+.ug-goals button:focus-visible {outline:2px solid var(--tone);outline-offset:2px;}
+.ug-goals small {display:block;line-height:1.5;color:var(--vp-c-text-2);margin-top:7px;font-size:13px;}
 .ug-settings .ug-legacy {font-size:14px;color:var(--tone);font-weight:600;}
 .ug-settings .ug-borrow {margin-top:14px;border-top:1px solid var(--line);padding-top:12px;}
 .ug-settings .ug-borrow small {flex:1 1 300px;}

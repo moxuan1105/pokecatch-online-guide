@@ -54,9 +54,9 @@ export function shortlistLoans(owners,guests,plans,topics,quality,joint=false){
     gaps.sort((a,b)=>a.cost-b.cost);
     return {theme,gaps,team:sorted.map(v=>v.m),floor:sorted[2]?.scores[theme]??0};
   });
-  const ranked=[];
+  const ranked=[],generalists=new Map();
   for(const m of guests){
-    const {scores}=rate(m);
+    const {scores,mean}=rate(m);
     let score=-Infinity,topic;
     for(const {theme,gaps,team,floor} of opportunities){
       const gap=gaps.find(g=>legal([...g.pair,m]));
@@ -64,7 +64,13 @@ export function shortlistLoans(owners,guests,plans,topics,quality,joint=false){
       const gain=scores[theme]-(gap?.cost??floor);
       if(gain>score){score=gain;topic=theme;}
     }
-    if(topic)ranked.push({m,score,topic});
+    if(!topic)continue;
+    const row={m,score,topic};
+    ranked.push(row);
+    const mega=beingOf(m)==='mega';
+    const prior=generalists.get(mega);
+    if(!prior||mean>prior.mean||mean===prior.mean&&score>prior.row.score)
+      generalists.set(mega,{mean,row});
   }
   ranked.sort((a,b)=>b.score-a.score||a.m.id-b.m.id||Number(a.m.shiny)-Number(b.m.shiny));
   // Reserve early slots for different caves and forms. Fill from the
@@ -85,6 +91,11 @@ export function shortlistLoans(owners,guests,plans,topics,quality,joint=false){
       if(groups.has(beingOf(row.m)))continue;
       groups.add(beingOf(row.m));picks.push(row);
     }
+  }
+  // Peak type advantage can crowd out a broadly strong attacker. Keep
+  // the cave picks and add at most one legal form per Mega-slot policy.
+  for(const {row} of generalists.values()){
+    if(!picks.some(p=>p.m.id===row.m.id))picks.push(row);
   }
   return {ranked:ranked.length,picks};
 }
@@ -174,10 +185,14 @@ export function candidateRows(members,limit,starts,topics,quality,joint=false){
         const best=arrange([a,b,choices[0]]);
         for(const f of levels.slice(1,1+config.starts))add(best,f);
       }
-      // Include a strong legal pair for every shortlisted form.
+      // Also check the highest unlocked start for one strong pair per
+      // template. Low starts alone can miss a viable short wave.
       for(const m of guests){
         const p=fill(sorted,new Set(),m);
-        if(p)add(arrange(p),levels[0]);
+        if(p){
+          add(arrange(p),levels[0]);
+          add(arrange(p),levels.at(-1));
+        }
       }
     }else if(guests.length){
       const owners=sorted.filter(m=>m.source!=='loan'),taken=new Set();
@@ -187,6 +202,7 @@ export function candidateRows(members,limit,starts,topics,quality,joint=false){
         team.forEach(v=>taken.add(v.key));
         add(arrange(team),levels[0]);
         for(const f of levels.slice(1,1+config.starts))add(arrange(team),f);
+        add(arrange(team),levels.at(-1));
       }
     }
     const top=[];

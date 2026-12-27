@@ -1,5 +1,6 @@
 <script setup>
-import { ref, shallowRef } from 'vue';
+import { onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { raidWindow } from '../utils/legendaryRaidSchedule';
 import { boxRevision, readSetting, saveSetting, rememberFields } from '../utils/boxTeam/session';
 import { useLocale } from '../utils/i18n';
 import { tasteText } from '../utils/teamSimulation.mjs';
@@ -15,7 +16,23 @@ const query = shallowRef({target:null,context:{}});
 const saved = shallowRef(readSetting('underground/form'));
 const ownKey = ref('');
 const dispatchPlan = ref('income');
-rememberFields('underground',{dispatchPlan,ownKey});
+const remaining = ref();
+let timer;
+function updateClock() {
+  const now=Date.now();
+  remaining.value=(raidWindow(now).expires-now)/60000;
+}
+onMounted(()=>{
+  updateClock();
+  timer=setInterval(updateClock,30000);
+  window.addEventListener('focus',updateClock);
+});
+onBeforeUnmount(()=>{
+  clearInterval(timer);
+  window.removeEventListener('focus',updateClock);
+});
+const preferenceKey = ref('');
+rememberFields('underground',{dispatchPlan,ownKey,preferenceKey});
 function remember(state) {
   if (state.revision !== boxRevision()) return;
   saved.value = state;
@@ -32,6 +49,7 @@ function remember(state) {
     </template>
     <template #result="{report, box, revision}">
       <UndergroundBoxResults v-if="query.target && report.revision === revision" v-model:plan="dispatchPlan" v-model:own-key="ownKey"
+        v-model:preference-key="preferenceKey" :remaining="remaining"
         :report="report" :box="box" :revision="revision" :target="query.target" :night="query.night"
         :resume="query.context.undergroundResume" :borrow-tier="query.context.borrowTier" @record="settings.record($event)">
         <template #training="{ member }">{{ tasteText(member,statName) || t('无口味','No taste') }}</template>
@@ -45,6 +63,8 @@ function remember(state) {
    no-new-guest itinerary. Avoid showing a guest alongside an owned plan. */
 .box-team-panel :deep(.workspace:has([data-own="true"]) .arena) { display:none; }
 .box-team-panel :deep(.workspace:has([data-own="true"]) .setup) { border:1px solid var(--line);border-radius:10px; }
+.box-team-panel :deep(.workspace:has([data-alternate="true"]) .arena) { display:none; }
+.box-team-panel :deep(.workspace:has([data-alternate="true"]) .setup) { border:1px solid var(--line);border-radius:10px; }
 .box-team-panel :deep(.output) { padding:0; background:transparent; border:0; }
 .box-team-panel :deep(.restored) {font-weight:650;}
 .box-team-panel :deep(.privacy) {padding:20px;align-items:center;gap:12px;}

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import data from '../../data/underground-public.json';
 import { useLocale } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
-import { caves, clock, restore, storageKey, timing, tripRequest, visibleAt } from '../utils/undergroundPublic.mjs';
+import { caves, clock, restore, storageKey, timing, tripRequest, visibleAt, routes, publicDay, tripOf, selection, goalFromMask, maskFor } from '../utils/undergroundPublic.mjs';
 import { caveNames, caveTypes } from '../utils/undergroundThemes.mjs';
 import { tasteText } from '../utils/teamSimulation.mjs';
 import PokemonSlot from './PokemonSlot.vue';
@@ -11,6 +11,8 @@ import TeamSimulationLink from './TeamSimulationLink.vue';
 import UndergroundTripStats from './UndergroundTripStats.vue';
 import UndergroundPublicDay from './UndergroundPublicDay.vue';
 import UndergroundTypes from './UndergroundTypes.vue';
+import UndergroundPublicGoals from './UndergroundPublicGoals.vue';
+import UndergroundPublicYield from './UndergroundPublicYield.vue';
 import UndergroundMine from './UndergroundMine.vue';
 
 const { t, tf, pokeName, isEn } = useLocale();
@@ -30,17 +32,21 @@ function time(n) {
   const m = Math.floor(n);
   return (m>=1440?t('次日 ','+1d '):'')+two(Math.floor(m/60)%24)+':'+two(m%60);
 }
-const goalName = key => key==='growth'?t('培养','Training'):t('毕业回收','Recycling');
+const priority = i => [t('兼顾两项','Balanced'),t('侧重进阶石','Favor gems'),t('侧重糖果','Favor candy')][i];
 const armName = key => key==='A'?t('自由借位','Loans allowed'):t('全自有','Own only');
 
 const tiers = () => t(['普通','少见','稀有','传说','至尊'],['Common','Uncommon','Rare','Legendary','Supreme']);
 
-const screen = ref(''), goal = ref('growth'), arm = ref('A'), tab = ref(0);
+const screen = ref(''), goal = ref(goalFromMask(31)), side = ref(0), arm = ref('A'), tab = ref(0);
 const now = ref(null), progress = ref(null), issue = ref(''), unsaved = ref(false), confirmReset = ref(false);
 const waveHead = ref(null), picker = ref(null), overview = ref(null), routeTop = ref(null);
-const keyFor = a => [goal.value,a,screen.value].join('/');
-const day = computed(()=>data.days[keyFor(arm.value)]);
-const plan = computed(()=>({...day.value,trips:day.value.trips.map(k=>data.trips[k])}));
+const mask = computed(()=>maskFor(goal.value));
+const openings = [...new Set(Object.values(data.days).map(row=>row.screen))];
+const chosen = (a,s,focus=0)=>publicDay(data,mask.value,a,s,focus);
+const day = computed(()=>chosen(arm.value,screen.value,side.value));
+const options = computed(()=>routes(data,mask.value,arm.value,screen.value)
+  .flatMap((v,i)=>v==null?[]:[{side:i,day:chosen(arm.value,screen.value,i)}]));
+const plan = computed(()=>({...day.value,trips:day.value.trips.map(k=>tripOf(data,k))}));
 const waves = computed(()=>day.value.waves.map((_,i)=>plan.value.trips.slice(2*i,2*i+2)));
 const current = computed(()=>progress.value?.wave??0);
 const sent = computed(()=>progress.value?.sent!=null);
@@ -52,18 +58,30 @@ const forecast = computed(()=>{
 });
 
 // Until four caves are known, compare all 15 openings with equal weights.
-const profiles = computed(()=>['A','C'].map(key=>{
-  const id=keyFor(key);
-  const rows=day.value?[data.days[id]]:Object.entries(data.days)
-    .filter(([k])=>k.startsWith(goal.value+'/'+key+'/')).map(([,d])=>d);
+const profiles = computed(()=>mask.value?['A','C'].map(key=>{
+  const rows=day.value?[key===arm.value?day.value:chosen(key,screen.value)]:openings.map(s=>chosen(key,s));
   const mean=fn=>rows.reduce((s,row)=>s+fn(row),0)/rows.length;
   const loans=rows.map(row=>row.loans);
   const low=Math.min(...loans),high=Math.max(...loans);
-  return {key,id,eq:mean(r=>r.eq),shards:mean(r=>r.shards),
-    minutes:mean(r=>r.waves.reduce((s,n)=>s+n,0)),loans:low===high?low:low+'–'+high};
-}));
+  return {key,id:day.value?rows[0].id:null,eq:mean(r=>r.eq),shards:mean(r=>r.shards),
+    paid:{shards:mean(r=>r.paid.shards),geodes:tiers().map((_,i)=>mean(r=>r.paid.geodes[i])),
+      candy:goal.value.candy?mean(r=>r.paid.candy):0},
+    risk:rows.some(r=>r.late>0),minutes:mean(r=>r.waves.reduce((s,n)=>s+n,0)),loans:low===high?low:low+'–'+high};
+}):[]);
 
+function changeGoal(next) {
+  if (progress.value) return;
+  goal.value=next;
+  side.value=0;
+}
+function changeArm(next) {
+  if (progress.value || next===arm.value) return;
+  arm.value=next;
+  side.value=0;
+}
 function pick(i) {
+  if (progress.value) return;
+  side.value=0;
   const key=String(i);
   screen.value=screen.value.includes(key)?screen.value.replace(key,''):[...screen.value,key].sort().join('');
 }
@@ -108,12 +126,13 @@ function clearRecord() {
   focus(picker);
 }
 function reset() {
-  screen.value=''; arm.value='A'; goal.value='growth';
+  screen.value=''; arm.value='A'; goal.value=goalFromMask(31); side.value=0;
   clearRecord();
 }
 function confirmStart() {
+  if (!day.value || progress.value) return;
   refresh();
-  save({day:now.value.day,revision:data.revision,id:keyFor(arm.value),wave:0,sent:null,mismatch:false});
+  save({day:now.value.day,revision:data.revision,id:day.value.id,wave:0,sent:null,mismatch:false});
   focus(routeTop);
 }
 function setWave(wave) {
@@ -129,7 +148,11 @@ onMounted(()=>{
     const saved=restore(data,JSON.parse(localStorage.getItem(storageKey)),now.value.day);
     if (typeof saved==='string') issue.value=saved;
     else if (saved) {
-      [goal.value,arm.value,screen.value]=saved.id.split('/');
+      const restored=selection(data,saved.id);
+      goal.value=restored.goal;
+      arm.value=restored.arm;
+      screen.value=restored.screen;
+      side.value=restored.side;
       progress.value=saved;
       tab.value=Math.min(saved.wave,4);
     }
@@ -159,10 +182,6 @@ onUnmounted(()=>{
     </div>
 
     <div v-else-if="!progress" class="ud-selector">
-      <div class="pc-seg ud-goals" role="group" :aria-label="t('派队目标','Dispatch goal')">
-        <button v-for="mode in ['growth','salvage']" :key="mode" type="button" class="pc-seg-btn"
-          :aria-pressed="goal===mode" :class="{ active: goal===mode }" @click="goal=mode">{{ goalName(mode) }}</button>
-      </div>
       <div class="ud-scene">
         <div>
           <strong>{{ t('毕业阵容','Endgame teams') }} · {{ armName(arm) }}</strong>
@@ -171,6 +190,7 @@ onUnmounted(()=>{
         </div>
         <UndergroundMine />
       </div>
+      <UndergroundPublicGoals :goal="goal" @change="changeGoal" />
       <div class="ud-step">
         <div class="ud-head">
           <h3 ref="picker" tabindex="-1"><i aria-hidden="true">1</i>{{ t('选出首屏的 4 个洞窟','Pick 4 opening caves') }}</h3>
@@ -188,24 +208,31 @@ onUnmounted(()=>{
       </div>
       <div class="ud-step">
         <h3><i aria-hidden="true">2</i>{{ t('选择全天方案','Choose a daily plan') }}</h3>
-        <p class="ud-rule" aria-live="polite">{{ day ? t('收益与耗时已按所选四洞更新。','Yield and time reflect your four caves.') : t('当前为 15 种开局均值，选齐四洞后更新。','Averages across 15 openings. Pick four caves for your estimates.') }}</p>
-        <div class="ud-profiles" role="group" :aria-label="t('派队方案','Dispatch profile')">
+        <p v-if="mask" class="ud-rule" aria-live="polite">{{ day ? t('收益与耗时已按所选四洞更新。','Yield and time reflect your four caves.') : t('当前为 15 种开局均值，选齐四洞后更新。','Averages across 15 openings. Pick four caves for your estimates.') }}</p>
+        <div v-if="mask" class="ud-profiles" role="group" :aria-label="t('派队方案','Dispatch profile')">
           <button v-for="p in profiles" :key="p.key" :data-plan="day?p.id:null" type="button"
-            :aria-pressed="arm===p.key" :class="{ 'ud-selected': arm===p.key }" @click="arm=p.key">
+            :aria-pressed="arm===p.key" :class="{ 'ud-selected': arm===p.key }" @click="changeArm(p.key)">
             <span class="ud-plan-title">
               <span class="ud-check" aria-hidden="true">{{ arm===p.key?'✓':'' }}</span>
               <b>{{ armName(p.key) }}</b>
               <span v-if="p.loans">{{ tf('借 {n} 只','{n} loans',{n:p.loans}) }}</span>
               <span>{{ t('5 波','5 waves') }} · {{ minutes(p.minutes) }}</span>
             </span>
-            <span class="ud-yield"><strong>{{ number(p.eq) }}</strong> {{ t('碎片等值','shard value') }}
-              <span>{{ t('真碎片','Shards') }} {{ number(p.shards,2) }}</span>
-            </span>
+            <UndergroundPublicYield :goal="goal" :loot="p.paid" />
+            <span v-if="p.risk" class="ud-risk">{{ t('部分排程可能跨日，已扣除迟收波次。','Some runs cross midnight. Late waves excluded.') }}</span>
           </button>
         </div>
-        <p class="ud-rule">{{ goal==='growth'?t('晶洞按培养价值折算','Geodes valued for training'):t('按回收折算，至尊晶洞不计价','Recycling excludes Supreme Geodes') }} · {{ t('借位按 80 点亲密度估算','Loans assume 80 friendship') }}</p>
+        <p v-if="mask" class="ud-rule">{{ t('按巴黎 08:00 出发估算午夜前可收奖励，借位按 80 点亲密度计算。','Estimates count waves collected by midnight from an 08:00 Paris start. Loans assume 80 friendship.') }}</p>
+        <details v-if="options.length>1" :key="mask+'-'+arm+'-'+screen" class="ud-choices">
+          <summary>{{ t('比较收益侧重','Compare priorities') }} · {{ priority(side) }}</summary>
+          <button v-for="opt in options" :key="opt.side" type="button" :aria-pressed="opt.side===side"
+            :class="{'ud-selected':opt.side===side}" @click="side=opt.side">
+            <b>{{ priority(opt.side) }}</b> · {{ minutes(opt.day.waves.reduce((a,b)=>a+b)) }}
+            <UndergroundPublicYield compact :goal="goal" :loot="opt.day.paid" />
+          </button>
+        </details>
         <button class="ud-primary" type="button" :disabled="!day" @click="confirmStart">
-          {{ day?t('查看第 1 波怎么派 →','Show wave 1 →'):tf('还需选 {n} 个洞窟',screen.length===3?'Pick 1 more cave':'Pick {n} more caves',{n:4-screen.length}) }}
+          {{ !mask?t('至少选择一项奖励','Choose a reward'):day?t('查看第 1 波怎么派 →','Show wave 1 →'):tf('还需选 {n} 个洞窟',screen.length===3?'Pick 1 more cave':'Pick {n} more caves',{n:4-screen.length}) }}
         </button>
       </div>
     </div>
@@ -213,15 +240,20 @@ onUnmounted(()=>{
     <div v-else class="ud-result">
       <div class="ud-today" ref="routeTop" tabindex="-1">
         <div class="ud-head">
-          <strong>{{ goalName(goal) }} · {{ armName(arm) }}
+          <strong>{{ armName(arm) }}<template v-if="options.length>1"> · {{ priority(side) }}</template>
             <template v-if="day.loans"> · {{ tf('借 {n} 只','{n} loans',{n:day.loans}) }}</template>
           </strong>
           <span>{{ t('共 5 波','5 waves') }} · {{ minutes(day.waves.reduce((sum,n)=>sum+n)) }}</span>
         </div>
-        <div class="ud-yield"><strong>{{ number(day.eq) }}</strong> {{ t('全天碎片等值','daily shard value') }}
-          <span>{{ t('真碎片','Shards') }} {{ number(day.shards,2) }}</span>
+        <div class="ud-income">
+          <small>{{ t('巴黎 08:00 出发 · 预计当日可收','08:00 Paris start · Est. by midnight') }}</small>
+          <UndergroundPublicYield :goal="goal" :loot="day.paid" />
+          <template v-if="day.late">
+            <small>{{ t('可能跨日 · 领完十趟合计','Overnight risk · All ten trips') }}</small>
+            <UndergroundPublicYield compact :goal="goal" :loot="day" />
+          </template>
         </div>
-        <small>{{ t('含晶洞折价','Includes geode value') }} · {{ tf('每队 {n} 场','{n} runs per team',{n:number(data.runs)}) }} · v{{ data.version }}</small>
+        <small>{{ tf('每队 {n} 场','{n} runs per team',{n:number(day.runs)}) }} · v{{ data.version }}</small>
       </div>
       <div class="ud-progress">
         <strong aria-live="polite">{{ tf('已领 {r}/10 趟','{r}/10 trips collected',{r:current*2}) }}</strong>
@@ -256,6 +288,7 @@ onUnmounted(()=>{
               <small>{{ tf('第 {n} 队','Team {n}',{n:tab*2+j+1}) }}</small>
             </h4>
             <UndergroundTripStats :start="trip.fromFloor" :floor="trip.floor" :minutes="trip.minutes" :value="trip.eq" />
+            <div v-if="mask!==31" class="ud-target-trip"><UndergroundPublicYield compact :goal="goal" :loot="trip" /></div>
             <div class="ud-members" :aria-label="t('编队顺序','Team slots')">
               <PokemonSlot v-for="(code,i) in trip.ids" :key="i" variant="card" :id="Math.abs(code)" :slot-no="i+1"
                 :name="pokeName(Math.abs(code))" :shiny="code>0" :sub-text="tasteText(data.members[code],stat)"
@@ -281,7 +314,7 @@ onUnmounted(()=>{
       </div>
       <div class="ud-actions ud-utilities">
         <button v-if="current && !sent" @click="setWave(current-1)">{{ t('撤销上一波记录','Undo last wave record') }}</button>
-        <button v-if="!current && !sent" @click="clearRecord">{{ t('修改全天方案','Change daily plan') }}</button>
+        <button v-if="!current && !sent" @click="clearRecord">{{ t('尚未派队，修改方案','Change plan before dispatch') }}</button>
         <button v-if="!confirmReset" @click="confirmReset=true">{{ t('清除本页记录','Clear this page’s record') }}</button>
       </div>
       <div v-if="confirmReset" class="ud-reset">
@@ -426,9 +459,13 @@ onUnmounted(()=>{
   .ud-track {order:3;flex:1 0 100%;}
   .ud-replay :deep(.team-sim-link),.ud-replay :deep(button) {width:100%;}
 }
-.ud-goals { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:4px; border-radius:10px; background:var(--ug-wash); border:1px solid var(--keyline); }
-.ud-goals button { border:0; background:transparent; padding:6px; font-weight:600; }
-.ud-goals button.active { color:white; background:var(--ink); }
+.ud-risk {color:var(--vp-c-text-2);font-size:12px;}
+.ud-choices {margin-bottom:12px;}
+.ud-choices summary {cursor:pointer;color:var(--accent);font-weight:650;}
+.ud-choices button {display:block;width:100%;text-align:start;margin-top:6px;font-size:13px;}
+.ud-income {margin:4px 0;}
+.ud-income :deep(b) {color:#ffdf92;}
+.ud-target-trip {margin:0 12px;color:var(--ug-good);}
 .ud-replay details { min-width:0; max-width:100%; font-size:13px; }
 .ud-replay summary { cursor:pointer; color:var(--accent); font-weight:650; }
 .ud-today,.ud-step h3 { scroll-margin-top:135px; }

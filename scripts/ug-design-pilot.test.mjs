@@ -39,14 +39,17 @@ async function mount(component,props={}){
   return page;
 }
 
-test('15 openings keep all four published schedules, training and trip estimates in the classic picker',async()=>{
+test('15 openings, gem subsets, candy and mixed plans in the classic public picker',async()=>{
   const page=await mount(daily);
   assert.equal(page.day.value,undefined);
   assert.equal(page.progress.value,null);
   const openings=new Set(Object.values(published.days).map(row=>row.screen));
   assert.equal(openings.size,15);
-  for(const goal of ['growth','salvage']){
-    page.goal.value=goal;
+  page.changeGoal(publicDay.goalFromMask(0));
+  assert.deepEqual(page.profiles.value,[]);
+  assert.equal(page.day.value,undefined);
+  for(const mask of [31,1,16,24,32,56,63]){
+    page.changeGoal(publicDay.goalFromMask(mask));
     for(const s of openings){
       for(const i of [...s].reverse())page.pick(Number(i));
       assert.equal(page.screen.value,s);
@@ -54,8 +57,8 @@ test('15 openings keep all four published schedules, training and trip estimates
       assert.deepEqual(page.profiles.value.map(p=>p.key),['A','C']);
       for(const profile of page.profiles.value){
         page.arm.value=profile.key;
-        const id=[goal,profile.key,s].join('/');
-        const expected=published.days[id];
+        const id=publicDay.scheduleId(mask,0,profile.key,s);
+        const expected=publicDay.publicDay(published,mask,profile.key,s);
         assert.equal(profile.id,id);
         assert.equal(profile.eq,expected.eq);
         assert.equal(profile.shards,expected.shards);
@@ -63,7 +66,7 @@ test('15 openings keep all four published schedules, training and trip estimates
         assert.equal(profile.minutes,expected.waves.reduce((sum,n)=>sum+n));
         assert.equal(page.waves.value.length,5);
         assert(page.waves.value.every(wave=>wave.length===2));
-        assert.deepEqual(page.waves.value.flat(),expected.trips.map(k=>published.trips[k]));
+        assert.deepEqual(page.waves.value.flat(),expected.trips.map(k=>publicDay.tripOf(published,k)));
         for(const trip of page.waves.value.flat()){
           const request=publicDay.tripRequest(published.members,trip);
           assert.equal(request.target,trip.theme);
