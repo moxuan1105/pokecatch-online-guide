@@ -130,16 +130,30 @@ export function parseBox(text){
     return [...new Set(ids.filter(id=>Object.hasOwn(db.stats,id)))];
   };
   const shinyDex=dexIds(box.shinyDex);
-  const mons=box.mons.map(({id,level,rank,shiny,source,away,up,h,ban})=>{
-    check(Number.isInteger(id)&&Object.hasOwn(db.stats,id)&&int(level,100)&&level>0&&int(rank,db.maxRank)&&
-      typeof shiny==='boolean'&&(!shiny||canBeShiny(id))&&typeof away==='boolean'&&['box','under','daycare'].includes(source)&&
+  const mons=[];
+  const indexMap=new Map();
+  let skippedUnknown=0;
+  for(const [index,source] of box.mons.entries()){
+    const {id,level,rank,shiny,away,up,h,ban,source:kind}=source??{};
+    // Newer game versions can add species or event forms before the site data
+    // catches up. Skip those rows (and their slot references) without blocking
+    // the rest of the Box; unrealistic IDs still fail the format check.
+    check(Number.isInteger(id)&&id>0&&id<=99999);
+    if(!Object.hasOwn(db.stats,id)){
+      skippedUnknown++;
+      continue;
+    }
+    check(int(level,100)&&level>0&&int(rank,db.maxRank)&&
+      typeof shiny==='boolean'&&(!shiny||canBeShiny(id))&&typeof away==='boolean'&&['box','under','daycare'].includes(kind)&&
       (h===''||stat(h))&&up&&typeof up==='object'&&!Array.isArray(up)&&
       Object.keys(up).length<=rules.taste.raised&&
       Object.entries(up).every(([k,v])=>stat(k)&&k!==h&&Number.isFinite(v)&&v>0&&v<=rules.taste.max)&&
       Array.isArray(ban)&&ban.every(k=>typeof k==='string'&&Object.hasOwn(db.moves,k)));
-    return {id,level,rank,shiny,source,away,up,h,ban:[...new Set(ban)]};
-  });
-  const result={format:box.format,autoSwitch:box.autoSwitch,shinyDex,mons};
+    indexMap.set(index,mons.length);
+    mons.push({id,level,rank,shiny,source:kind,away,up,h,ban:[...new Set(ban)]});
+  }
+  check(mons.length>0);
+  const result={format:box.format,autoSwitch:box.autoSwitch,shinyDex,mons,...skippedUnknown&&{skippedUnknown}};
   // Preserve the original source through storage and site backups. Legacy
   // exports carry no version. Never infer one from the available game fields.
   if(input.format===undefined||box.boxSource==='save')result.boxSource='save';
@@ -180,8 +194,8 @@ export function parseBox(text){
   if(box.ownedOnly===true)result.ownedOnly=true;
   if(box.factoryIndices!==undefined){
     check(Array.isArray(box.factoryIndices)&&box.factoryIndices.every(i=>
-      Number.isInteger(i)&&mons[i]?.source==='box'));
-    result.factoryIndices=[...new Set(box.factoryIndices)];
+      Number.isInteger(i)&&box.mons[i]?.source==='box'));
+    result.factoryIndices=[...new Set(box.factoryIndices.map(i=>indexMap.get(i)).filter(i=>i!==undefined))];
   }
   if(box.linkTo!==undefined&&box.linkTo!=='unknown'){
     check(box.linkTo===null||Object.hasOwn(rules.pools,box.linkTo));
@@ -199,8 +213,8 @@ export function parseBox(text){
     const a=box.underground.assignments;
     if(a!==undefined){
       const owned=team=>{
-        check(Array.isArray(team)&&team.every(i=>Number.isInteger(i)&&mons[i]?.source==='box'));
-        return [...new Set(team)];
+        check(Array.isArray(team)&&team.every(i=>Number.isInteger(i)&&box.mons[i]?.source==='box'));
+        return [...new Set(team.map(i=>indexMap.get(i)).filter(i=>i!==undefined))];
       };
       check(a&&Array.isArray(a.drafts)&&a.drafts.length===slots);
       result.underground.assignments={road:owned(a.road),raid:owned(a.raid),drafts:a.drafts.map(owned)};

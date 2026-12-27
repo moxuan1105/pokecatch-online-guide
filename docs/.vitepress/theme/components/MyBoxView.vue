@@ -77,17 +77,25 @@ async function inspect(input){
   notice.value='';preview.value=null;raw.value='';
   try{
     preview.value=parseBox(typeof input==='string'?input:await input.text());
+    if(preview.value?.skippedUnknown){
+      notice.value=tf('预览已读取，将忽略 {n} 只当前数据尚未收录的宝可梦，其余成员正常导入。','Preview loaded. {n} Pokémon not yet in this site’s data will be skipped; the others import normally.',{n:preview.value.skippedUnknown});
+    }
   }catch{
     notice.value=t('未识别到完整 Box，请检查 JSON 和游戏版本。原有数据未改动。','Invalid or incompatible Box JSON. Your current Box is unchanged.');
   }
   showSummary();
 }
 function accept(){
-  const ids=preview.value?preview.value.mons.map(m=>m.id):[];
+  if(!preview.value)return;
+  const skipped=preview.value.skippedUnknown||0;
+  const ids=preview.value.mons.map(m=>m.id);
   const slot=activeSlot.value+1;
-  if(save(preview.value)){
+  const snapshot=skipped?(()=>{const {skippedUnknown,...rest}=preview.value;return rest;})():preview.value;
+  if(save(snapshot)){
     mergeDexCaught(ids);
-    notice.value=tf('已导入存档位 {slot}，并点亮图鉴大全中对应的已抓标记。','Imported into Slot {slot} and marked the matching Pokémon as caught in the Pokédex.',{slot});
+    notice.value=skipped
+      ? tf('已导入存档位 {slot}，并同步图鉴已抓标记；忽略 {n} 只当前数据尚未收录的宝可梦。','Imported into Slot {slot} and marked matching Pokémon as caught; skipped {n} Pokémon not yet in this site’s data.',{slot,n:skipped})
+      : tf('已导入存档位 {slot}，并点亮图鉴大全中对应的已抓标记。','Imported into Slot {slot} and marked the matching Pokémon as caught in the Pokédex.',{slot});
     preview.value=null;query.value='';filter.value='all';
   }
   showSummary();

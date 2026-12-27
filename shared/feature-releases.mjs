@@ -161,6 +161,7 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.7.1','2026-12-27','导入 Box 时自动跳过当前数据尚未收录的新宝可梦（如新版本新增编号），其余成员正常导入，并提示忽略数量。','Box imports now skip Pokémon missing from the current data, such as IDs from a newer game version, keep the remaining members and show how many were skipped.'),
     entry('1.7.0','2026-12-27','导出书签会把版本写入 Box。导入后可核对来源版本和最新版本，旧文件未记录版本时显示未知。','The export bookmark records its version in the Box file. Compare it with the latest version after import. Older files without a version show Unknown.'),
     entry('1.6.3','2026-12-27','导出和导入时保留地下通道的历史最高层。游戏可选的起层更高时，请更新书签并重新导入。','Box exports and imports now keep your Underground depth record. If the game offers a higher start, update the bookmark and import a fresh export.'),
     entry('1.6.2','2026-12-26','导入旧 Box 后，配队不再要求恢复已经学不到的招式。更新战斗规则后，旧报告不会覆盖新计算。','Old Box imports no longer prompt you to restore unavailable moves. Cached reports respect the game and solver versions.'),

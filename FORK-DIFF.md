@@ -36,6 +36,7 @@ git diff upstream/main HEAD
 本 fork 的玩家可见功能更新登记在 `shared/feature-releases.mjs`，与上游同步时须保留以下条目：
 
 - `tools/box` `1.4.1`：确认导入 Box 时同步点亮图鉴大全的已抓标记
+- `tools/box` `1.7.1`：导入 Box 时跳过当前数据未收录的新宝可梦并提示数量，其余成员与地下/工厂位置索引正常映射
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
