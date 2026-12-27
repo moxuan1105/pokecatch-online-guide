@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 战斗引擎与统计 | `docs/.vitepress/theme/utils/winModes.mjs`、`winStats.mjs`、`winCombat.mjs`、`winTimed.mjs`、`winFloors.mjs`、`winRate.mjs`、`winRouteReport.mjs`、`winClimbReport.mjs`、`winBlocReport.mjs`、`captureClock.mjs` | 生成战斗配置、计算属性、执行单场/连续战斗、汇总统计与捕获用时 |
 | 独立模拟器与攻略带入 | `WinRateView.vue`、`winRate.worker.mjs`、`TeamSimulationLink.vue`、`teamSimulation.mjs`、`elitePublicSimulation.mjs`、`blocPublicSimulation.mjs`、`candySimulation.mjs`、`undergroundSimulation.mjs` | 页面手动模拟、从攻略带入公开配置、带 Box 配队结果去复测 |
-| 我的 Box 配队 | `BoxTeamPanel.vue`、`boxTeam/*`、`undergroundBoxSolver.mjs`、`blocBox.mjs`、`candyBox.mjs`、`eliteBox.mjs`、`worldBossMyBox.mjs`、`WorldBossBoxView.vue` | 根据玩家本机导入的 Box 生成配队建议；四种玩法共用 `boxTeam` 框架，世界首领为独立页面模块 |
+| 我的 Box 配队 | `BoxTeamPanel.vue`、`boxTeam/*`、`undergroundBoxSolver.mjs`、`blocBox.mjs`、`candyBox.mjs`、`eliteBox.mjs`、`worldBossBox.mjs`、`WorldBossBoxView.vue` | 根据玩家本机导入的 Box 生成配队建议；四种玩法共用 `boxTeam` 框架，世界首领为独立页面模块 |
 
 浏览器中的并行方式：
 
@@ -182,7 +182,7 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 
 ## 7. 世界首领「我的 Box」
 
-同步上游 v0.19.0 后，世界首领页（`WorldBossView.vue`）采用上游新版大众推荐（`world-teams.json` 的破盾三队与捕捉队，并带 `WorldBossLink` 带队模拟）；「我的 Box」仍使用 fork 的独立组件 `WorldBossBoxView.vue`，计算模块为 `worldBossMyBox.mjs`（上游的 `worldBossBox.mjs`、`worldBossCapture.mjs`、`worldBossShield.mjs`、`WorldBossBox.vue` 等保留给上游库与测试）。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
+同步上游 v0.19.0 后，世界首领页（`WorldBossView.vue`）采用上游新版大众推荐（`world-teams.json` 的破盾三队与捕捉队，并带 `WorldBossLink` 带队模拟）；「我的 Box」仍使用 fork 的独立组件 `WorldBossBoxView.vue`，计算模块沿用 fork 原路径 `worldBossBox.mjs`（同一模块内同时保留上游 `worldRequest` / `worldKey` / `solveWorld` 与 fork 的护盾/捕获计算；上游 `worldBossCapture.mjs`、`worldBossShield.mjs`、`WorldBossBox.vue` 等保留给上游库与测试；fork 自有测试改名 `world-boss-mybox.test.mjs`）。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
 
 ### 7.1 成员筛选与地区归属
 

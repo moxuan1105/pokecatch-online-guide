@@ -4,7 +4,7 @@ import { example } from './box-elite-example.mjs';
 import { requestContext, orderedTeam } from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import { buildTrainingPlan, trainingCandidates } from '../docs/.vitepress/theme/utils/boxTrainingPlan.mjs';
 import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
-import { captureRequest, captureStepMs } from '../docs/.vitepress/theme/utils/worldBossMyBox.mjs';
+import { captureRequest, captureStepMs } from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
 
 test('training candidates only propose valid level and rank upgrades', () => {
   const team = [

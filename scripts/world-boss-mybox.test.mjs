@@ -4,7 +4,7 @@ import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
 import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
 import {simulate} from '../docs/.vitepress/theme/utils/winRate.mjs';
 import {buildShieldPlan, splitShieldTeams, teamDamage, wbPower, worldBossRoster, recommendCaptureTeam,
-  captureRequest, captureBattleTime, captureStepMs, captureWinCondition, captureChance} from '../docs/.vitepress/theme/utils/worldBossMyBox.mjs';
+  captureRequest, captureBattleTime, captureStepMs, captureWinCondition, captureChance} from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
 
 const member = (id, patch = {}) => ({
   id, level: 100, rank: 0, shiny: false, source: 'box', away: false,
