@@ -59,7 +59,7 @@ export function teamSimulation(payload){
   requireValid(payload?.version===1&&payload.request);
   const q=payload.request;
   const {mode,target,night,autoSwitch,runs,seed,team}=q;
-  requireValid(boxModes.includes(mode)&&typeof night==='boolean'&&typeof autoSwitch==='boolean'&&
+  requireValid((boxModes.includes(mode)||mode==='worldCatch')&&typeof night==='boolean'&&typeof autoSwitch==='boolean'&&
     [100,1000,10000].includes(runs)&&Number.isInteger(seed)&&seed>=0&&seed<=2147483647&&
     Array.isArray(team)&&team.length>0&&team.length<=modeLimit(mode)&&!q.box&&!q.mons);
   const request={mode,target,night,autoSwitch,runs,seed,team:team.map(combatant)};
@@ -79,21 +79,26 @@ export function teamSimulation(payload){
   }else{
     row=available[mode].find(r=>r.id===target);
     requireValid(row&&q.toFloor===undefined&&q.targetStep===undefined);
-    if(q.tier!==undefined){
-      requireValid(q.tier===0);
-      request.tier=q.tier;
-    }
-    if(mode==='candy'||mode==='bloc'&&q.date!==undefined){
-      requireValid(typeof q.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date)&&
-        Number.isFinite(Date.parse(q.date))&&new Date(q.date).toISOString().slice(0,10)===q.date);
-      request.date=q.date;
-    }
-    if(mode==='bloc'){
-      requireValid(typeof q.flavor==='string');
-      request.flavor=q.flavor;
+    if(mode==='worldCatch'){
+      requireValid(q.tier===undefined&&q.encounter===undefined&&q.forme===undefined&&q.flavor===undefined&&
+        q.fromFloor===undefined&&q.date===undefined&&q.masterBall===undefined&&q.shinyFoe===undefined);
     }else{
-      requireValid(mode==='candy'?q.fromFloor===1:team.length===3&&targets.underground.starts.includes(q.fromFloor));
-      request.fromFloor=q.fromFloor;
+      if(q.tier!==undefined){
+        requireValid(q.tier===0);
+        request.tier=q.tier;
+      }
+      if(mode==='candy'||mode==='bloc'&&q.date!==undefined){
+        requireValid(typeof q.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date)&&
+          Number.isFinite(Date.parse(q.date))&&new Date(q.date).toISOString().slice(0,10)===q.date);
+        request.date=q.date;
+      }
+      if(mode==='bloc'){
+        requireValid(typeof q.flavor==='string');
+        request.flavor=q.flavor;
+      }else{
+        requireValid(mode==='candy'?q.fromFloor===1:team.length===3&&targets.underground.starts.includes(q.fromFloor));
+        request.fromFloor=q.fromFloor;
+      }
     }
   }
   // The screen only chooses the report layout. The worker always receives

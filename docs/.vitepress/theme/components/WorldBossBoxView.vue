@@ -7,6 +7,7 @@ import { sideForSimulation } from '../utils/boxTeam/simulation.mjs';
 import { rememberFields } from '../utils/boxTeam/session';
 import { buildShieldPlan, captureRequest, recommendCaptureTeam, worldBossRoster } from '../utils/worldBossBox.mjs';
 import WorldBossCapturePlan from './WorldBossCapturePlan.vue';
+import TeamSimulationLink from './TeamSimulationLink.vue';
 import PokemonSlot from './PokemonSlot.vue';
 
 const props = defineProps<{ phase: 'shield' | 'capture' }>();
@@ -234,6 +235,7 @@ const captureSimulation = computed(() => (capture.value?.status === 'ready' && b
             <button type="button" class="pc-btn pc-btn-sm" @click="copyCapture">
               {{ copied === 'capture' ? t('已复制', 'Copied') : t('复制队伍', 'Copy Team') }}
             </button>
+            <TeamSimulationLink v-if="captureSimulation" :request="captureSimulation" />
           </div>
           <p v-if="capture.status === 'no-team'" class="wbb-notice" role="status">
             {{ t('当前 Box 中没有可组成合法队伍的出战神奥成员。', 'This Box cannot form a legal Sinnoh capture team.') }}

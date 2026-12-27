@@ -174,6 +174,12 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 
 边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.10.0`，测试见 `scripts/box-training-plan.test.mjs`。同一规划引擎也被世界首领阿尔宙斯捕获战复用，见 7.3.1。
 
+### 6.5 带队去模拟与导入配队
+
+- `TeamSimulationLink.vue` 把配队请求写入 `sessionStorage` 的 `pokecatch-guide:team-sim:v1`，再跳转到 `/tools/win-rate?from=team`；`teamSimulation.mjs` 的 `teamSimulation()` 校验并剥离库存字段，只保留 `id`、等级、进阶、异色、口味与禁用招式，`receiveTeam()` 读取一次后立即删除。除四种 Box 玩法外，也接受 `worldCatch`（目标固定为阿尔宙斯 `#493`，拒绝 `tier`、形态、日期、大师球等多余条件）。世界首领捕获战的「我的 Box」结果直接用该入口把捕获队带队去模拟。
+- 胜率模拟的「导入配队」使用 `teamImport.mjs` 的 `parseTeamText(text, { maxSize })`：忽略首行标题（标题中含 `·` 且不含 `/` 等分隔符时整行忽略），按 `/`、逗号、分号、竖线、制表符或换行拆分成员；名称支持中英文、`#编号`、形态全名（如 `代欧奇希斯（攻击形态）`）以及 JSON 数组 / `team` / `mons`。括号内解析 `Lv.`、`R`、`闪`/`S`/`★`、`图鉴`/`Dex +X%`、口味属性（正负百分比按 `tasteBoost` 反函数换算为加点点数，非 20% 的单项减成保留百分比配置）与 `禁用`/`Disable` 招式（用中英文招式字典反查招式 key）。单次最多导入 `modeLimit` 只（通常 6），重复或超出上限的成员计入提示。
+
+
 ## 7. 世界首领「我的 Box」
 
 世界首领页（`WorldBossView.vue`）增加「大众推荐 / 我的 Box」切换，独立组件为 `WorldBossBoxView.vue`，计算模块为 `worldBossBox.mjs`。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
@@ -315,7 +321,7 @@ node --test scripts/win-rate-feature-versions.test.mjs
 # 主要模拟引擎/Box 配队/攻略带入测试（完整环境包含本地引擎时）
 node --test scripts/win-rate*.test.mjs scripts/box-team*.test.mjs scripts/box-*.test.mjs \
   scripts/elite-public-simulation.test.mjs scripts/bloc-public-simulation.test.mjs \
-  scripts/candy-sim-entry.test.mjs scripts/team-simulation.test.mjs scripts/capture-clock.test.mjs \
+  scripts/candy-sim-entry.test.mjs scripts/team-simulation.test.mjs scripts/team-import.test.mjs scripts/capture-clock.test.mjs \
   scripts/capture-metrics.test.mjs scripts/world-boss-box.test.mjs
 
 # 数据生成/校验脚本示例

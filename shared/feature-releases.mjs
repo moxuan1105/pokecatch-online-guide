@@ -83,6 +83,7 @@ export const releases={
     ...baseline('模拟世界首领护盾战，查看伤害与达标率。','Estimate damage and the chance of reaching the World Boss shield target.')
   ],
   'sim/worldCatch':[
+    entry('1.4.0','2026-12-27','可从世界首领捕获战的配队结果直接带队打开模拟器，沿用捕获队、自动换人、种子与场次。','Open a capture team from the World Boss guide directly in the simulator with its members, auto-switch, seed and trials.'),
     entry('1.3.3','2026-12-26','世界首领捕获采用新版招式与实际生效的战斗环境。','World Boss capture battles use updated moves and encounter conditions.'),
     entry('1.3.2','2026-12-23','首领按开战人数累积怒气。队员倒下后，怒气增速保持不变。','Boss rage now scales with the starting party size. The rate stays the same after knockouts.'),
     entry('1.3.1','2026-12-23','按游戏 0.6.31 更新战斗判定，电属性宝可梦免疫麻痹。','Updated battle rules for game 0.6.31. Electric types are now immune to paralysis.'),
@@ -176,6 +177,7 @@ export const releases={
     ...baseline('搜索宝可梦并查看推荐捕捉位置，章节号会展开为具体地区和章节名称，含进化链与天气入口。','Search Pokémon and see recommended catch locations, with chapter numbers expanded to region and chapter names, plus evolution chains and weather links.')
   ],
   'tools/win-rate':[
+    entry('1.7.0','2026-12-27','新增「导入配队」：粘贴本站或浏览器插件复制的配队文本、宝可梦名称、#编号或 JSON，自动还原等级、进阶、异色与图鉴加成、口味及禁用招式。','Added Import team: paste team text from this site or the browser importer, Pokémon names, #numbers or JSON to restore levels, ranks, Shiny bonuses, tastes and disabled moves.'),
     entry('1.6.3','2026-12-27','同步游戏 0.6.342 的战斗数据和捕获估时。更新前的战报需要重新计算，已导入的 Box 和设置保留。','Updated battle data and catch estimates for game 0.6.342. Recalculate earlier reports. Your imported Box and settings are retained.'),
     entry('1.6.2','2026-12-26','按 0.6.332 更新招式和战斗判定。模拟界面显示实际生效的昼夜与精神场地。','Updated moves and battle rules for 0.6.332. The arena shows the active time of day and Psychic Terrain.'),
     entry('1.6.1','2026-12-25','可选择圣诞皮卡丘参战。只有普通色的特殊形态不再提供异色开关。','Holiday Pikachu is available for simulations. Forms without a Shiny variant no longer offer a Shiny toggle.'),
@@ -340,6 +342,7 @@ export const releases={
     ...baseline('按属性比较宝可梦强度。','Compare Pokémon by type.')
   ],
   'guide/world-boss':[
+    entry('1.3.0','2026-12-27','阿尔宙斯捕获配队结果新增「带队去模拟」，可将捕获队与自动换人、种子和场次直接带入胜率模拟器复核。','Capture teams can now open directly in the simulator with their members, auto-switch, seed and trials.'),
     entry('1.2.0','2026-12-27','阿尔宙斯捕获战的「我的 Box」结果下方新增「捕获胜率条件与养成路线」：按 50/90/95% 累计捕获概率、24/8 小时窗口与 4×/1× 速度换算所需胜率，并模拟 Box 成员的等级与进阶养成顺序。','Capture battles on My Box now show a catch-rate requirement and training route: convert 50/90/95% cumulative catch chance over a 24 h or 8 h window at 4×/1× speed into the needed win rate, then simulate level and rank upgrades for your Box team.'),
     entry('1.1.0','2026-12-24','可切换到「我的 Box」：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战可用固定种子模拟 100 场，从 Box 中逐只挑选胜率最高且回合更短的 6 人队。','Switch to My Box: plan the 18-member shield rounds from your Box’s actual levels, ranks and Shinies with rebalanced power, and simulate 100 capture battles to pick the best 6-member team from your Box.'),
     entry('1.0.1','2026-12-22','配队展示当前限制与训练条件，复制时保留所选配置。','See team constraints and training requirements, and keep the selected build when copying.'),

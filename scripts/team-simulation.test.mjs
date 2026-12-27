@@ -161,3 +161,19 @@ test('Real Box requests preserve encounter, order, taste, bans and full simulati
     assert.deepEqual(simulate(request),simulate(q));
   }
 });
+
+test('World capture teams transfer to the simulator and keep their settings', () => {
+  const capture = {mode:'worldCatch',target:493,night:false,autoSwitch:true,runs:100,seed:23001,team};
+  const {request,screen,plan}=teamSimulation(pack(capture));
+  assert.equal(screen,'worldCatch');
+  assert.deepEqual(request,capture);
+  assert.equal(plan.groups[0].team[0].id,493);
+  assert.deepEqual(simulate(request),simulate(capture));
+  assert.deepEqual(JSON.parse(JSON.stringify(request)),capture);
+  for(const change of [
+    {target:150},{mode:'worldCatch',target:493,tier:0},{mode:'worldCatch',target:493,encounter:'elite'},
+    {mode:'worldCatch',target:493,flavor:'atk'},{mode:'worldCatch',target:493,fromFloor:1},
+    {mode:'worldCatch',target:493,date:'2026-12-27'},{mode:'worldCatch',target:493,masterBall:true},
+    {mode:'worldCatch',target:493,shinyFoe:true},{mode:'worldCatch',target:493,team:[]}
+  ])assert.throws(()=>teamSimulation(pack({...capture,...change})),RangeError);
+});

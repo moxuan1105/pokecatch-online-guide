@@ -20,6 +20,7 @@ import SimMoves from './SimMoves.vue';
 import {isGenesectDrive} from '../utils/challengeForms.mjs';
 import boxRules from '../../data/box-rules.json';
 import {receiveTeam,guideSettings,setTaste,tasteChoice,tastePercent,setTastePercent,tasteText} from '../utils/teamSimulation.mjs';
+import {parseTeamText} from '../utils/teamImport.mjs';
 import {effectiveSwitch,partyIssue} from '../utils/boxTeam/party.mjs';
 import BlocReport from './BlocReport.vue';
 import EliteBattleReport,{battleRate} from './EliteBattleReport.vue';
@@ -28,7 +29,7 @@ import ClimbReport from './ClimbReport.vue';
 
 import {canBeShiny} from '../utils/specialForms.mjs';
 import { available, battleEnvironment, battlePlan, challengeStage, challengeRosters, climbing, defaultMember, modeLimit, sameBuild, validMember } from '../utils/winModes.mjs';
-const { t, pokeName, regionName, typeName, isEn, localePath } = useLocale();
+const { t, tf, pokeName, regionName, typeName, isEn, localePath } = useLocale();
 const { trUgTheme } = useDomainI18n();
 const chooserOpen=ref(false),selected=ref(0),report=ref(null);
 const mode=ref('elite'),target=ref(150),stage=ref(0),tier=ref(0),night=ref(false),region=ref(''),filter=ref('');
@@ -248,11 +249,38 @@ const referenceMatch=computed(()=>validRef.value && reference.samples.find(s=>s.
   const x=team.value[i];return x.id===m.id && x.level===m.level && x.rank===m.rank && x.shiny===m.shiny && !x.taste && !x.up && !x.ban?.length && (!x.shiny || x.shinyBonus===(m.shinyBonus??0));
 })));
 const editing=ref(-1), findMember=ref(null);
+const importOpen=ref(false), importText=ref(''), importNotice=ref(''), importStatus=ref(''), importInput=ref(null);
+function openImport(){
+  importNotice.value=''; importOpen.value=true;
+  nextTick(()=>importInput.value?.focus());
+}
+function closeImport(){ importOpen.value=false; importNotice.value=''; }
+function applyImport(){
+  let parsed;
+  try{
+    parsed=parseTeamText(importText.value,{maxSize:maxTeam.value});
+  }catch{
+    importNotice.value=t('无法解析配队文本，请检查内容后重试。','Could not parse the team text. Check it and try again.');
+    return;
+  }
+  if(!parsed.members.length){
+    importNotice.value=t('未识别到配队成员，请粘贴宝可梦名称或 #编号，用 / 或换行分隔。','No team members recognized. Paste Pokémon names or #numbers separated by / or new lines.');
+    return;
+  }
+  team.value=parsed.members.map(m=>({...member(m.id),...m}));
+  selected.value=0; chooseSlot(-1); query.value=''; filter.value='';
+  boxMode.value=false;
+  importOpen.value=false; importText.value='';
+  const notes=[tf('已导入 {n} 只','{n} imported',{n:team.value.length})];
+  if(parsed.unrecognized.length)notes.push(tf('未识别：{names}','Unrecognized: {names}',{names:parsed.unrecognized.join(' / ')}));
+  if(parsed.skipped)notes.push(tf('忽略 {n} 只（重复或超出队伍上限）','Skipped {n} (duplicate or over the limit)',{n:parsed.skipped}));
+  importStatus.value=notes.join(' · ');
+}
 function chooseSlot(i) {
   editing.value=i; query.value='';
   if (i>=0) nextTick(()=>findMember.value?.focus());
 }
-function clearTeam() { selected.value=0;team.value=[]; chooseSlot(-1); }
+function clearTeam() { selected.value=0;team.value=[]; importStatus.value=''; chooseSlot(-1); }
 function remove(i) { team.value.splice(i,1);selected.value=Math.max(0,Math.min(i,team.value.length-1)); chooseSlot(-1); }
 const result = ref(null), baseline = ref(null), progress = ref(null), message = ref('');
 const originalResult=ref(false);
@@ -470,6 +498,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
             <div class="bar">
               <button :aria-pressed="boxMode" @click="boxMode=true">{{ t('我的 Box','My Box') }}</button>
               <button :aria-pressed="!boxMode" @click="boxMode=false">{{ t('手动试队','Manual team') }}</button>
+              <button v-if="boxMode" type="button" @click="boxMode=false;openImport()">{{ t('导入配队','Import team') }}</button>
               <a v-if="box||!boxMode" :href="boxPath">{{ box?t('管理 Box','Manage Box'):t('导入 Box','Import Box') }} →</a>
             </div>
             <div v-if="boxMode&&!box" class="empty-box">
@@ -515,9 +544,22 @@ const count=n=>Math.round(n).toLocaleString('en-US');
             <div class="actions">
               <button v-if="incoming" type="button" class="restore" :disabled="loadingOriginal" @click="resetTeam">{{ t('恢复原方案','Restore original') }}</button>
               <button v-else-if="validRef" @click="loadExample">{{ t('载入示例','Load example') }}</button>
+              <button v-if="!useCollection" type="button" :aria-expanded="importOpen" @click="openImport">{{ t('导入配队','Import team') }}</button>
               <button v-if="!useCollection" :disabled="!team.length" @click="clearTeam">{{ t('清空队伍','Clear party') }}</button>
             </div>
           </div>
+          <small v-if="importStatus" class="hint" role="status">{{ importStatus }}</small>
+          <section v-if="importOpen" class="team-import" :aria-label="t('导入配队','Import team')">
+            <div class="topline"><strong>{{ t('导入配队','Import team') }}</strong><button type="button" @click="closeImport">{{ t('关闭','Close') }}</button></div>
+            <textarea ref="importInput" v-model="importText" rows="4" spellcheck="false" autocomplete="off"
+              :placeholder="t('粘贴配队文本，例如：皮卡丘 (Lv.100 · R2 · 闪 · 图鉴 +20%) / 喷火龙 (Lv.100 · R0)','Paste a team, e.g. Pikachu (Lv.100 · R2 · S · Dex +20%) / Charizard (Lv.100 · R0)')"
+              :aria-label="t('配队文本','Team text')"></textarea>
+            <div class="actions">
+              <button type="button" class="primary" @click="applyImport">{{ t('解析并导入','Parse and import') }}</button>
+              <small>{{ t('支持本站或浏览器插件复制的配队文本、宝可梦名称或 #编号；保留等级、进阶、异色加成、口味与禁用招式。','Accepts team text copied from this site or the browser importer, names or #numbers; keeps levels, ranks, Shiny bonuses, tastes and disabled moves.') }}</small>
+            </div>
+            <p v-if="importNotice" class="hint" role="alert">{{ importNotice }}</p>
+          </section>
           <template v-if="!useCollection">
           <small v-if="team.length>maxTeam" class="reserve">{{ t('此玩法只计算前 '+maxTeam+' 只。其余队员保留在下方，可用上移按钮换入。','Only the first '+maxTeam+' fight. Move a reserve up to include it.') }}</small>
           <div class="party-deck" :class="{compact:maxTeam===3}">
@@ -712,6 +754,11 @@ const count=n=>Math.round(n).toLocaleString('en-US');
 .sim .lineup {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:6px 15px;margin-top:10px}
 .sim .lineup div {border-left:3px solid var(--pc-border-strong);padding-left:9px;overflow-wrap:anywhere}
 .sim .used p {color:var(--quiet)}
+.team-import {border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0;background:var(--pc-surface)}
+.team-import .topline {margin:0 0 8px}
+.team-import textarea {display:block;width:100%;min-height:84px;resize:vertical;color:inherit;font:inherit;line-height:1.5;border:1px solid var(--line);border-radius:6px;background-color:var(--pc-surface);padding:8px 10px}
+.team-import .actions {flex-wrap:wrap;justify-content:flex-start;margin-top:8px}
+.team-import .actions small {flex:1 1 260px}
 .sim .report details+details {border-top:none;margin-top:0}
 .sim details summary {margin:0;line-height:1.6}
 .sim .report:focus {outline:none}
