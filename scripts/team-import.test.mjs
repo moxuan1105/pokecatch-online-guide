@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseTeamText } from '../docs/.vitepress/theme/utils/teamImport.mjs';
-import { teamSimulation } from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
+import { teamSimulationKey } from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
+import { receiveWorldTeam } from '../docs/.vitepress/theme/utils/worldBossTransfer.mjs';
 import { copyTeamText } from '../docs/.vitepress/theme/utils/copyTeamText.mjs';
 import { statsOf } from '../docs/.vitepress/theme/utils/winStats.mjs';
 import targets from '../docs/.vitepress/data/win-targets.json' with { type: 'json' };
@@ -114,6 +115,20 @@ test('imported members pass the simulator boundary and keep valid builds', () =>
     assert.ok(!member.key && !member.statMult);
   }
   const request = { mode: 'worldCatch', target: index[493].id, night: false, autoSwitch: true, runs: 100, seed: 23001, team: members };
-  const { request: out } = teamSimulation({ version: 1, request });
-  assert.deepEqual(out, request);
+  const payload = JSON.stringify({ version: 1, request });
+  const store = () => ({
+    getItem: (key) => (key === teamSimulationKey ? payload : null),
+    removeItem: () => {}
+  });
+  const received = receiveWorldTeam('?from=team', store);
+  assert.equal(received.screen, 'worldCatch');
+  assert.equal(received.request.mode, 'worldCatch');
+  assert.equal(received.request.autoSwitch, true);
+  assert.deepEqual(received.request.team.map((m) => ({
+    id: m.id, level: m.level, rank: m.rank, shiny: m.shiny, shinyBonus: m.shinyBonus,
+    taste: m.taste, up: m.up, h: m.h, ban: m.ban
+  })), members.map((m) => ({
+    id: m.id, level: m.level, rank: m.rank, shiny: m.shiny, shinyBonus: m.shinyBonus,
+    taste: m.taste, up: m.up, h: m.h, ban: m.ban
+  })));
 });

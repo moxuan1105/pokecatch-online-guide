@@ -22,7 +22,8 @@ test('Box export and raw import retain combat fields only, including fractional 
   const portable=pickBox(save);
   assert(!JSON.stringify(portable).includes('private'));
   const box=read(save);
-  assert.deepEqual(read({...portable,extra:'private'}),box);
+  assert.deepEqual(read({...portable,extra:'private'}),portable);
+  assert.deepEqual(box,{...portable,boxSource:'save'});
   assert.deepEqual(read(box),box);
   assert.equal(box.autoSwitch,false);
   const mons=boxMembers(box);

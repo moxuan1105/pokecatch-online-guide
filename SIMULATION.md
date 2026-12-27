@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 战斗引擎与统计 | `docs/.vitepress/theme/utils/winModes.mjs`、`winStats.mjs`、`winCombat.mjs`、`winTimed.mjs`、`winFloors.mjs`、`winRate.mjs`、`winRouteReport.mjs`、`winClimbReport.mjs`、`winBlocReport.mjs`、`captureClock.mjs` | 生成战斗配置、计算属性、执行单场/连续战斗、汇总统计与捕获用时 |
 | 独立模拟器与攻略带入 | `WinRateView.vue`、`winRate.worker.mjs`、`TeamSimulationLink.vue`、`teamSimulation.mjs`、`elitePublicSimulation.mjs`、`blocPublicSimulation.mjs`、`candySimulation.mjs`、`undergroundSimulation.mjs` | 页面手动模拟、从攻略带入公开配置、带 Box 配队结果去复测 |
-| 我的 Box 配队 | `BoxTeamPanel.vue`、`boxTeam/*`、`undergroundBoxSolver.mjs`、`blocBox.mjs`、`candyBox.mjs`、`eliteBox.mjs`、`worldBossBox.mjs`、`WorldBossBoxView.vue` | 根据玩家本机导入的 Box 生成配队建议；四种玩法共用 `boxTeam` 框架，世界首领为独立页面模块 |
+| 我的 Box 配队 | `BoxTeamPanel.vue`、`boxTeam/*`、`undergroundBoxSolver.mjs`、`blocBox.mjs`、`candyBox.mjs`、`eliteBox.mjs`、`worldBossMyBox.mjs`、`WorldBossBoxView.vue` | 根据玩家本机导入的 Box 生成配队建议；四种玩法共用 `boxTeam` 框架，世界首领为独立页面模块 |
 
 浏览器中的并行方式：
 
@@ -36,7 +36,7 @@
 
 - `winModes.mjs` 导出 `sameBuild`，要求 `win-rules.json`、`win-targets.json`、`win-reference.json` 的 `version` 与 `build` 一致；不一致时多类模式会隐藏或拒绝模拟。
 - `boxTeam/request.mjs` 的 `inventory()` 校验 `box-rules.json`、`win-targets.json` 与 `win-rules.json` 同版本，不一致抛出 `RULE_MISMATCH`。
-- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.342）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`。
+- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.342）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`（上游）、`scripts/world-boss-mybox.test.mjs`（fork 我的 Box 扩展）。
 - 数据生成脚本包括 `scripts/build-win-rate.mjs`、`scripts/build-win-reference.mjs`、`scripts/solve-bloc-boss.mjs`、`scripts/solve-candy-*.mjs`、`scripts/solve-world-boss.mjs`、`scripts/solve-legend-challenges.mjs`、`scripts/solve-league-challenges.mjs`、`scripts/solve-underground*.mjs`、`scripts/solve-chapter-mega-raids.mjs` 等；校验脚本包括 `scripts/validate-*.mjs`。
 
 ## 3. 基础战斗模型
@@ -172,17 +172,17 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 3. 同一轮候选全部使用固定种子 `23001` 的 100 场 `simulateBatch()`；按「胜率增益 / 估算培养成本（等级 1 点、进阶 25 点）」贪心选出下一步，再基于新队伍重复生成候选，最多 8 步。
 4. 对初始队伍与最终队伍分别用固定种子 `33001` 做 1,000 场复测，显示当前与规划后胜率、下一步优先培养对象、逐步练度变化和最终目标。
 
-边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.10.0`，测试见 `scripts/box-training-plan.test.mjs`。同一规划引擎也被世界首领阿尔宙斯捕获战复用，见 7.3.1。
+边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.11.0`，测试见 `scripts/box-training-plan.test.mjs`。同一规划引擎也被世界首领阿尔宙斯捕获战复用，见 7.3.1。
 
 ### 6.5 带队去模拟与导入配队
 
-- `TeamSimulationLink.vue` 把配队请求写入 `sessionStorage` 的 `pokecatch-guide:team-sim:v1`，再跳转到 `/tools/win-rate?from=team`；`teamSimulation.mjs` 的 `teamSimulation()` 校验并剥离库存字段，只保留 `id`、等级、进阶、异色、口味与禁用招式，`receiveTeam()` 读取一次后立即删除。除四种 Box 玩法外，也接受 `worldCatch`（目标固定为阿尔宙斯 `#493`，拒绝 `tier`、形态、日期、大师球等多余条件）。世界首领捕获战的「我的 Box」结果直接用该入口把捕获队带队去模拟。
+- `TeamSimulationLink.vue` 把配队请求写入 `sessionStorage` 的 `pokecatch-guide:team-sim:v1`，再跳转到 `/tools/win-rate?from=team`。`WinRateView` 先用上游 `worldBossTransfer.mjs` 的 `receiveWorldTeam()` 识别 `worldboss` / `worldCatch` 请求（校验目标 `#493`、`night: false`、种子、场次、`autoSwitch`、护盾 `targetDmg`/`boost` 与合法队伍并剥离库存字段），再用 `teamSimulation.mjs` 的 `receiveTeam()` 处理四种 Box 玩法；两者读取一次后都立即删除。世界首领捕获战的「我的 Box」结果通过该入口把捕获队带队去模拟。
 - 胜率模拟的「导入配队」使用 `teamImport.mjs` 的 `parseTeamText(text, { maxSize })`：忽略首行标题（标题中含 `·` 且不含 `/` 等分隔符时整行忽略），按 `/`、逗号、分号、竖线、制表符或换行拆分成员；名称支持中英文、`#编号`、形态全名（如 `代欧奇希斯（攻击形态）`）以及 JSON 数组 / `team` / `mons`。括号内解析 `Lv.`、`R`、`闪`/`S`/`★`、`图鉴`/`Dex +X%`、口味属性（正负百分比按 `tasteBoost` 反函数换算为加点点数，非 20% 的单项减成保留百分比配置）与 `禁用`/`Disable` 招式（用中英文招式字典反查招式 key）。单次最多导入 `modeLimit` 只（通常 6），重复或超出上限的成员计入提示。
 
 
 ## 7. 世界首领「我的 Box」
 
-世界首领页（`WorldBossView.vue`）增加「大众推荐 / 我的 Box」切换，独立组件为 `WorldBossBoxView.vue`，计算模块为 `worldBossBox.mjs`。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
+同步上游 v0.19.0 后，世界首领页（`WorldBossView.vue`）采用上游新版大众推荐（`world-teams.json` 的破盾三队与捕捉队，并带 `WorldBossLink` 带队模拟）；「我的 Box」仍使用 fork 的独立组件 `WorldBossBoxView.vue`，计算模块为 `worldBossMyBox.mjs`（上游的 `worldBossBox.mjs`、`worldBossCapture.mjs`、`worldBossShield.mjs`、`WorldBossBox.vue` 等保留给上游库与测试）。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
 
 ### 7.1 成员筛选与地区归属
 
@@ -285,7 +285,7 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
    - 候选仍是每只成员的下一整十级 / Lv.100 与进阶 +1 / +2 / R5；每轮 100 场（种子 `23001`）用 `simulate()` 计算 `rate` 与 `avgSteps`，按「预计胜场增益 / 培养成本」贪心选一步，最多 8 步。
    - 当所有候选的预计胜场增益都不大于 0（典型为模拟胜率仍为 0、单步升级还看不到胜场）时，改用平均战斗步数增量 / 成本作为后备进展指标，直到首次胜场出现后再切回预计胜场。
    - 最终用固定种子 `33001` 的 1,000 场复测计算 `met`（预计胜场是否达到 `requiredWins`）、`baselineGoal` / `finalGoal`（按各自平均步数重新折算的所需胜率）以及规划后捕获概率。
-6. 规划结果同时返回每个步骤的 `gain`（初筛胜率增量）、`auxGain`（平均步数增量）与 `screenSteps`，面板按实际发生变化展示；测试见 `scripts/box-training-plan.test.mjs`（`capture training plan advances even while the win rate is still zero`）与 `scripts/world-boss-box.test.mjs`。
+6. 规划结果同时返回每个步骤的 `gain`（初筛胜率增量）、`auxGain`（平均步数增量）与 `screenSteps`，面板按实际发生变化展示；测试见 `scripts/box-training-plan.test.mjs`（`capture training plan advances even while the win rate is still zero`）与 `scripts/world-boss-mybox.test.mjs`。
 
 ### 7.4 世界首领边界与限制
 
@@ -313,7 +313,7 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
 
 ```bash
 # 世界首领我的 Box：公式、地区归属、分队均衡、捕获模拟与独立复算
-node --test scripts/world-boss-box.test.mjs
+node --test scripts/world-boss-box.test.mjs scripts/world-boss-mybox.test.mjs
 
 # 功能版本登记与日期/顺序校验
 node --test scripts/win-rate-feature-versions.test.mjs
@@ -322,7 +322,7 @@ node --test scripts/win-rate-feature-versions.test.mjs
 node --test scripts/win-rate*.test.mjs scripts/box-team*.test.mjs scripts/box-*.test.mjs \
   scripts/elite-public-simulation.test.mjs scripts/bloc-public-simulation.test.mjs \
   scripts/candy-sim-entry.test.mjs scripts/team-simulation.test.mjs scripts/team-import.test.mjs scripts/capture-clock.test.mjs \
-  scripts/capture-metrics.test.mjs scripts/world-boss-box.test.mjs
+  scripts/capture-metrics.test.mjs scripts/world-boss-box.test.mjs scripts/world-boss-mybox.test.mjs
 
 # 数据生成/校验脚本示例
 node scripts/validate-world-boss.mjs

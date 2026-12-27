@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
-import {bookmark,parseBox,pickBox,undergroundDepth,undergroundStarts} from '../docs/.vitepress/theme/utils/box.mjs';
+import {bookmark,bookmarkVersion,parseBox,pickBox,undergroundDepth,undergroundStarts} from '../docs/.vitepress/theme/utils/box.mjs';
 import {inventory,requestContext,orderedTeam} from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import {conditions,freshDay,restoreDispatch,afterVisit} from '../docs/.vitepress/theme/utils/undergroundBoxPage.mjs';
 import {createUndergroundSolver} from '../docs/.vitepress/theme/utils/undergroundBoxSolver.mjs';
@@ -24,8 +24,9 @@ test('bookmark, raw save and compact backup keep historical depth separate from 
   });
   const box=parseBox(await file.text());
   assert.deepEqual(box.underground,{extra:3,slots:4,top:180,best:0});
-  assert.deepEqual(box,parse(input));
-  assert.deepEqual(box,parse(pickBox(input)));
+  const compact=parse(pickBox(input));
+  assert.deepEqual(box,{...compact,bookmarkVersion});
+  assert.deepEqual(parse(input),{...compact,boxSource:'save'});
   assert.deepEqual(parse(box),box);
   for(const top of [-1,1.5,1001,'180',true,null,{}]){
     const raw=save({best:1,top});

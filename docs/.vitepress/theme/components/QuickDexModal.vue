@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, withBase } from 'vitepress';
 import pokedexFull from '../../data/pokedex-full.json';
 import growth from '../../data/growth-route.json';
-import challengesData from '../../data/legend-challenges.json';
+import { data as challengeBossIds } from '../utils/challengeBossIds.data';
 import chaptersData from '../../data/chapters.json';
 import metaData from '../../data/meta.json';
 import { getTypeTextColor } from '../utils/typeColor';
@@ -146,9 +146,7 @@ function expandMegaSource(source: string) {
 
 const allList = (pokedexFull as { list: DexEntry[] }).list || [];
 const byIdMap = new Map<number, DexEntry>(allList.map((p) => [p.id, p]));
-const challengeBossIdSet = new Set<number>(
-  ((challengesData as unknown as { bosses?: { foeId: number }[] }).bosses || []).map((b) => b.foeId)
-);
+const challengeBossIdSet = new Set(challengeBossIds);
 
 const unownSpeciesIds = new Set((pokedexFull as { dexRules?: { unownSpeciesIds: number[] } }).dexRules?.unownSpeciesIds);
 const dexNameById = (id: number) => {
@@ -220,9 +218,10 @@ const habitatGroups = computed(() => {
 
 const noteText = (note: DexNote) => isEn.value ? note.en : note.zh;
 const changesPlate = computed(() => selectedMon.value?.num === 493 && selectedMon.value.id !== 493);
-const guideLinks = computed(() => (selectedMon.value?.guideLinks || []).filter(path => path !== '/reference/honey-tree'));
+const guideLinks = computed(() => (selectedMon.value?.guideLinks || []).filter(path => path !== '/reference/honey-tree')
+  .map(path => path === '/guide/world-boss' ? '/guide/legendary-challenges?mode=world-boss' : path));
 function guideLabel(path: string) {
-  if (path === '/guide/world-boss') return t('查看世界首领', 'View World Boss');
+  if (path === '/guide/world-boss' || path.includes('mode=world-boss')) return t('查看世界首领', 'View World Boss');
   if (path === '/guide/underground') return t('查看地下通道', 'View Underground');
   return t('查看解密方法', 'View puzzle and quest guide');
 }
@@ -346,41 +345,26 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-watch(
-  () => route.path,
-  () => {
-    closeQuickDex();
-  }
-);
-
-watch(quickDexId, async (id, previous) => {
-  if (id === null) {
-    const target = opener;
-    opener = null;
-    await nextTick();
-    if (target?.isConnected) target.focus({ preventScroll: true });
-    return;
-  }
-  if (previous === null && document.activeElement instanceof HTMLElement) opener = document.activeElement;
+async function focusSheet() {
   await nextTick();
   if (!sheet.value) return;
   sheet.value.scrollTop = 0;
-  if (previous === null || !sheet.value.contains(document.activeElement)) {
+  if (!sheet.value.contains(document.activeElement)) {
     closeButton.value?.focus({ preventScroll: true });
   }
-});
+}
 
+watch(quickDexId, focusSheet);
 onMounted(() => {
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   isMounted.value = true;
-  if (typeof window !== 'undefined') {
-    window.addEventListener('keydown', onKeydown);
-  }
+  void focusSheet();
+  window.addEventListener('keydown', onKeydown);
 });
 
 onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', onKeydown);
-  }
+  window.removeEventListener('keydown', onKeydown);
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
 });
 </script>
 

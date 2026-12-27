@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useLocale } from '../utils/i18n';
-import { captureChance, captureStepMs, captureWinCondition } from '../utils/worldBossBox.mjs';
+import { captureChance, captureStepMs, captureWinCondition } from '../utils/worldBossMyBox.mjs';
 
 type PlanStep = {
   index: number; id: number;

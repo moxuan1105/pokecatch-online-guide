@@ -21,7 +21,7 @@ const selected=i=>!!(mask.value & (1<<i));
       <button type="button" @click="emit('change',goalFromMask(0))">{{ t('清空','Clear') }}</button>
     </div>
     <div class="ug-targets" role="group" :aria-label="t('进阶石与神奇糖果，可多选','Select gems and Rare Candy')">
-      <button v-for="(name,i) in names" :key="i" type="button" :aria-pressed="selected(i)"
+      <button v-for="(name,i) in names" :key="i" type="button" :data-stone="i<5?i:null" :data-ug="i===5?'candy':null" :aria-pressed="selected(i)"
         :style="{'--gem':colors[i]}" @click="emit('change',goalFromMask(mask ^ (1<<i)))">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <g v-if="i<5">
@@ -42,10 +42,11 @@ const selected=i=>!!(mask.value & (1<<i));
     </div>
     <p v-if="!mask" role="alert">{{ t('请至少选择一项奖励。','Select at least one reward.') }}</p>
     <p v-else-if="mask===32">{{ t('只计算地下直接掉落的神奇糖果。','Only Rare Candy from Underground drops counts.') }}</p>
-    <p v-else>
-      {{ goal.stones.length===5?t('五档全选按培养碎片等值计算。','All five gems use their training value in shards.'):
-        mask===16||mask===48?t('至尊只能直接开出，不可购买或粉碎。','Supreme gems come only from geodes. They cannot be bought or salvaged.'):
-        t('优先高档石。保留所选，其余可粉碎的换成碎片，用于兑换所选中可购买的最高档。至尊不可购买或粉碎。','Higher tiers come first. Keep selected gems. Salvage eligible others for the highest selected tier you can buy. Supreme gems cannot be bought or salvaged.') }}
+    <p v-else-if="mask!==31">
+      <template v-if="goal.stones.length<5">
+        {{ mask===16||mask===48?t('至尊只能直接开出，不可购买或粉碎。','Supreme gems come only from geodes. They cannot be bought or salvaged.'):
+          t('优先高档石。保留所选，其余可粉碎的换成碎片，用于兑换所选中可购买的最高档。至尊不可购买或粉碎。','Higher tiers come first. Keep selected gems. Salvage eligible others for the highest selected tier you can buy. Supreme gems cannot be bought or salvaged.') }}
+      </template>
       {{ goal.candy?t('混选默认兼顾糖果和进阶石。','Mixed goals balance candy and gems.') : '' }}
     </p>
   </div>

@@ -1,4 +1,5 @@
 <script setup>
+import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {withBase} from 'vitepress';
 import {useBox} from '../utils/useBox';
@@ -21,6 +22,7 @@ import {isGenesectDrive} from '../utils/challengeForms.mjs';
 import boxRules from '../../data/box-rules.json';
 import {receiveTeam,guideSettings,setTaste,tasteChoice,tastePercent,setTastePercent,tasteText} from '../utils/teamSimulation.mjs';
 import {parseTeamText} from '../utils/teamImport.mjs';
+import {receiveWorldTeam} from '../utils/worldBossTransfer.mjs';
 import {effectiveSwitch,partyIssue} from '../utils/boxTeam/party.mjs';
 import BlocReport from './BlocReport.vue';
 import EliteBattleReport,{battleRate} from './EliteBattleReport.vue';
@@ -65,7 +67,8 @@ onMounted(()=>{
   if(new URLSearchParams(location.search).get('mode')==='tower')return changeMode('tower');
   let source;
   try{
-    source=receiveTeam(location.search,()=>window.sessionStorage);
+    const store=()=>window.sessionStorage;
+    source=receiveWorldTeam(location.search,store)??receiveTeam(location.search,store);
   }catch(error){
     if(!(error instanceof DOMException))throw error;
     receiveError.value=t('无法读取本标签页的队伍，请允许站点存储后从配队页重新打开。','Cannot access the team in this tab. Allow site storage and reopen from the guide.');
@@ -97,6 +100,7 @@ function resetTeam(){
   if(screen==='candy')date.value=q.date;
   if(screen==='underground')caveStart.value=q.fromFloor;
   if(screen==='bloc')flavor.value=q.flavor;
+  if(screen==='worldboss'){targetDmg.value=q.targetDmg;boost.value=q.boost;}
   if(isFloor.value)climb.value.forecast=true;
   team.value=structuredClone(q.team);
   selected.value=0;chooseSlot(-1);
@@ -365,9 +369,9 @@ const delta=computed(()=>{
   if(!result.value?.n||baseline.value?.key!==situation.value)return null;
   return depthMetric.value?achieved.value-baseline.value.depth:(result.value.rate-baseline.value.rate)*100;
 });
-const floorText=n=>mode.value==='bloc'?t(Number(n.toFixed(2))+' 阶',Number(n.toFixed(2))+' stages'):t(Number(n.toFixed(2))+' 层','Floor '+Number(n.toFixed(2)));
+const floorText=n=>mode.value==='bloc'?t(Number(n.toFixed(2))+' 次',Number(n.toFixed(2))+' advances'):t(Number(n.toFixed(2))+' 层','Floor '+Number(n.toFixed(2)));
 const changeText=computed(()=>{
-  const unit=mode.value==='bloc'?t('阶','stages'):forecast.value?t('层','floors'):t('个百分点','pp');
+  const unit=mode.value==='bloc'?t('次','advances'):forecast.value?t('层','floors'):t('个百分点','pp');
   const change=Number(delta.value.toFixed(2));
   return (change>0?'+':'')+change+' '+unit;
 });
@@ -479,7 +483,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
               </label>
               <span v-if="mode==='bloc'">{{ t('从 Lv.50 连续挑战至 R10','Start at Lv.50 and advance to R10') }}</span>
               <template v-if="mode==='worldboss'"><label>{{ t('目标伤害','Damage goal') }}<input type="number" min="1" max="1000000000" class="seed" v-model.number="targetDmg"/></label><label>{{ t('倍率','Boost') }}<select v-model="boost"><option v-for="n in [1,1.5,2]" :value="n" :key="n">×{{ n }}</option></select></label></template>
-              <label v-if="guided&&['elite','candy'].includes(incoming.request.mode)"><input type="checkbox" v-model="switchSetting"/>{{ t('自动替换','Auto-switch') }}</label>
+              <label v-if="guided&&['elite','candy','worldCatch'].includes(incoming.request.mode)"><input type="checkbox" v-model="switchSetting"/>{{ t('自动替换','Auto-switch') }}</label>
               <span v-if="!timed&&environment.fixed">{{ environment.night?t('固定夜晚','Fixed night'):t('固定白天','Fixed day') }}</span>
               <select v-else-if="!timed" v-model="night" :aria-label="t('时段','Time')"><option :value="false">{{ t('白天','Day') }}</option><option :value="true">{{ t('夜晚','Night') }}</option></select><span v-if="!timed">{{ weather }}</span>
             </div>
@@ -510,6 +514,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
               <div class="topline party-title"><strong>{{ t('开局备战','Opening lineup') }} · {{ ready.length }} / {{ maxTeam }}</strong>
                 <b>{{ t('后备','Reserves') }} {{ count(roster.eligible.length-ready.length) }}</b>
               </div>
+              <BoxBookmarkVersion v-if="boxMode && box" :box="box" />
               <div class="roster-note">
                 <b v-if="boxMode">{{ t('已导入 '+count(request.team.length)+' 只',count(request.team.length)+' imported') }}</b>
                 <span>{{ t('可上阵 '+count(roster.eligible.length)+' 只',count(roster.eligible.length)+' eligible') }}</span>
@@ -567,7 +572,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
               :aria-pressed="selected===i" :aria-label="statLabel(request.team[i]??m)" @click="selected=i;chooseSlot(-1)">
               <span class="position">{{ i>=maxTeam?t('候补','Sub'):i+1 }}</span><span class="rank">{{ m.shiny?'★ ':'' }}R{{ m.rank }}</span>
               <PokedexSprite :mon-id="m.id" alt=""/>
-              <b>{{ pokeName(m.id) }}</b><small>Lv.{{ m.level }}{{ m.shiny?' · +'+(mode==='worldboss'?10:m.shinyBonus)+'%':'' }}{{ m.taste&&mode!=='worldboss'?' · '+statName(m.taste):'' }}</small>
+              <b><span v-if="m.eliteGuest" class="loan-mark">{{ t('借入','Loan') }}</span>{{ pokeName(m.id) }}</b><small>Lv.{{ m.level }}{{ m.shiny?' · +'+(mode==='worldboss'?10:m.shinyBonus)+'%':'' }}{{ m.taste&&mode!=='worldboss'?' · '+statName(m.taste):'' }}</small>
               <BoxMoveSettings v-if="mode!=='worldboss'&&m.ban?.length" :ban="m.ban"/>
             </button>
             <button v-for="slot in Math.max(0,maxTeam-team.length)" :key="'slot'+slot" type="button" class="unit empty"
@@ -603,14 +608,15 @@ const count=n=>Math.round(n).toLocaleString('en-US');
                 <label><select v-model="m.penalty" :aria-label="pokeName(m.id)+t('降低属性',' reduced stat')"><option v-for="[k,v] in stats.filter(x=>x[0]!==m.taste)" :key="k" :value="k">{{ v }} ↓</option></select> −<input type="number" min="0" max="20" step="0.1" v-model.number="m.penaltyPct" :aria-label="pokeName(m.id)+t('口味减成',' taste penalty')"/>%</label>
               </template>
             </div>
-            <SimMoves v-if="selected===i&&mode!=='worldboss'" :key="m.id" :member="m" @change="m.ban=$event"/>
+            <p v-if="m.eliteGuest" class="hint">{{ t('借员使用全部可用招式，不能单独禁招。','Loaned Pokémon use all available moves. Their moves cannot be disabled.') }}</p>
+            <SimMoves v-else-if="selected===i&&mode!=='worldboss'" :key="m.id" :member="m" @change="m.ban=$event"/>
           </div>
           <SimSearch v-if="team.length<maxTeam || editing>=0" v-model="query" ref="findMember" :team="team" @choose="add">
             <div v-if="editing>=0" class="topline"><b>{{ t('替换','Replace ') }}{{ pokeName(team[editing].id) }}</b><button @click="chooseSlot(-1)">{{ t('取消替换','Cancel') }}</button></div>
           </SimSearch>
           </template>
           <div class="launch">
-            <label>{{ t('模拟场次','Trials') }}<select v-model="runs"><option v-for="n in [100,1000,10000]" :key="n" :value="n">{{ n.toLocaleString('en-US') }}</option></select></label>
+            <label>{{ t('模拟场次','Trials') }}<select v-model="runs"><option v-for="n in (guided && incoming.request.mode==='elite' && incoming.request.runs===200 ? [100,200,1000,10000] : [100,1000,10000])" :key="n" :value="n">{{ n.toLocaleString('en-US') }}</option></select></label>
             <label>{{ t('随机种子','Random seed') }}<input v-model.number="seed" class="seed" type="number" min="0" max="2147483647" inputmode="numeric" /></label>
             <button v-if="!busy" class="primary" :disabled="!!configError" @click="start()">{{ incoming&&baseline?.key===situation?t('模拟并对照','Simulate and compare'):t('开始模拟','Simulate') }}</button>
           </div>
@@ -640,6 +646,10 @@ const count=n=>Math.round(n).toLocaleString('en-US');
         <b v-if="incoming&&baseline?.key===situation">{{ originalResult?t('原方案','Original'):t('调整后','Edited') }}</b>
         <button v-else-if="result.n&&!incoming" @click="remember()">{{ t('设为对照','Set baseline') }}</button>
       </div>
+      <p v-if="result.beforeBoss!==undefined" class="hint">
+        {{ t('先模拟四场野战，保留剩余 HP 和异常状态。统计仅含首领战。','Four wild battles run first. Remaining HP and status carry over. Stats cover boss battles only.') }}
+        <span v-if="result.beforeBoss">{{ t('未到达首领','Did not reach the boss') }} · {{ count(result.beforeBoss) }}</span>
+      </p>
       <template v-if="result.n">
         <div class="settings">
           <span v-for="item in settings" :key="item">{{ item }}</span>
@@ -904,6 +914,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
 .sim .unit small {font-size:12px;color:var(--quiet)}
 .sim .unit .rank,.position {position:absolute;top:6px;right:7px;font-size:11px;font-weight:750;color:var(--quiet)}
 .sim .shiny .rank {color:var(--pc-warn)}
+.sim .loan-mark {font-size:11px;color:var(--accent);margin-right:4px}
 .sim .position {right:auto;left:7px;border-radius:5px;padding:2px 5px;color:var(--accent);background:var(--tint)}
 .sim .unit[aria-pressed=true] .position {background:var(--ink);color:white}
 .sim .unit.empty {border:1px dashed var(--line);background:transparent;color:var(--quiet);box-shadow:none;font-size:13px}

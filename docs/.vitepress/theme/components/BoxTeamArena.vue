@@ -7,7 +7,7 @@ import { data as shinyFiles } from '../utils/shinySprites.data';
 import PokedexSprite from './PokedexSprite.vue';
 import SimArena from './SimArena.vue';
 
-const props = defineProps(['mode','target','night','box','report','dispatchPlan']);
+const props = defineProps(['mode','target','night','box','report','dispatchPlan','teamIndex']);
 const locale = useLocale();
 const { t, pokeName, typeName } = locale;
 const challenge = computed(() => props.mode === 'elite' && props.target ? challengeHeading(props.target,locale) : null);
@@ -37,7 +37,10 @@ const party = computed(() => {
   const { report, mode, box } = props;
   if (!report) return foe.value || mode === 'elite' ? [] : box.mons.slice(0,3);
   if (mode === 'bloc') return report.recommended.team;
-  if (mode === 'elite') return report.plans[0].order.map(member);
+  if (mode === 'elite') {
+    const plan=report.plans[props.teamIndex];
+    return plan.order.map(key=>key===plan.loan?.key?plan.loan:member(key));
+  }
   if (mode === 'candy') return report.recommendation.team;
   const first = report[props.dispatchPlan].trips.find(trip => !trip.protected);
   return first ? first.order.map(key => key.startsWith('loan:') ? first.loan : member(key)) : [];

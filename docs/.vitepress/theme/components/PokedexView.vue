@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
 import { withBase } from 'vitepress';
 import pokedexFull from '../../data/pokedex-full.json';
@@ -486,6 +487,7 @@ function clearFilters() {
         </button>
       </div>
     </div>
+    <BoxBookmarkVersion v-if="fromBox && box" :box="box" />
     <div v-if="fromBox" class="dex-box-note" role="status" :class="{ imported: box }">
       <template v-if="box">
         <strong>{{ tf('已导入 {n} 只', '{n} Pokémon imported', { n: box.mons.length }) }}</strong>

@@ -16,7 +16,7 @@ test('underground accepts the verified 0.6.342 build and exact start table only'
 });
 
 test('depth and goals use a distinct cache namespace and resolve moves on every tradeoff',()=>{
-  assert.equal(reportAlgorithm('underground'),'under-10-depth-1');
+  assert.equal(reportAlgorithm('underground'),'under-11-pairs-1');
   assert.equal(borrowKey,'borrow-friends-30-goals-1');
   const held={protected:true,order:['1:0'],bans:[['tackle']]};
   const box={format:'pc-box-1',mons:[{ban:['tackle']},{ban:['ember']},{ban:['bite']}]};

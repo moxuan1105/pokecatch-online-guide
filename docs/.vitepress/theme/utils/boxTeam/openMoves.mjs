@@ -50,7 +50,7 @@ export function recommendationReport(request,result){
     seen.add(plan);
     const changes=[];
     plan.bans=plan.order.map((key,i)=>{
-      if(key.startsWith('loan:'))return [...plan.loan.ban];
+      if(key.startsWith('loan:'))return request.mode==='elite'?[]:[...plan.loan.ban];
       const ban=plan.bans?.[i]??plan.team?.[i].ban??plan.changes.find(c=>c.key===key)?.disable??[];
       // Dispatch cards use changes for measured gains. Keep that experiment
       // separate from restores, which are resolved at replay from the Box.

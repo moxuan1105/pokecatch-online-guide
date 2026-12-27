@@ -217,7 +217,8 @@ function parseSegment(segment) {
     taste: taste.taste ?? '',
     tastePct: 20,
     penalty: 'spa',
-    penaltyPct: 20
+    penaltyPct: 20,
+    ban: bans.length ? bans : []
   };
   if (taste.up) {
     member.up = taste.up;
@@ -230,7 +231,6 @@ function parseSegment(segment) {
       member.penaltyPct = taste.penaltyPct;
     }
   }
-  if (bans.length) member.ban = bans;
   return member;
 }
 
@@ -274,7 +274,8 @@ function parseJsonItem(item) {
     taste: typeof item.taste === 'string' ? item.taste : '',
     tastePct: 20,
     penalty: 'spa',
-    penaltyPct: 20
+    penaltyPct: 20,
+    ban: []
   };
   if (member.shiny && Number.isFinite(item.shinyBonus)) {
     const step = targets.dexMax / targets.dexSteps;

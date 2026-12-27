@@ -5,6 +5,8 @@ import targets from '../../data/win-targets.json' with {type:'json'};
 import db from '../../data/win-rules.json' with {type:'json'};
 
 export const boxKey='pokecatch-guide:box:v1';
+// Independent of the game build, site release and pc-box-1 storage format.
+export const bookmarkVersion='1.0.0';
 
 // Also runs inside the user's game tab as a bookmark. Keep it self-contained.
 // A game save never leaves that tab when using the bookmark.
@@ -96,18 +98,20 @@ export function pickBox(s){
     linkTo:s.link?.to??null,...underground&&{underground},...run&&{factoryIndices}};
 }
 
-function downloadBox(select){
+function downloadBox(select,version){
   if(location.origin!=='https://pokecatch-online.app')return alert('请在游戏页使用 / Open the game first');
   const raw=localStorage.getItem('gachamon-save-v1');
   if(!raw)return alert('未找到本机存档 / No local save');
-  const file=new Blob([JSON.stringify(select(JSON.parse(raw)))],{type:'application/json'});
+  const box=select(JSON.parse(raw));
+  box.bookmarkVersion=version;
+  const file=new Blob([JSON.stringify(box)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(file);
   a.download='pokecatch-box.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-export const bookmark='javascript:'+encodeURIComponent('('+downloadBox.toString()+')('+pickBox.toString()+')');
+export const bookmark='javascript:'+encodeURIComponent('('+downloadBox.toString()+')('+pickBox.toString()+','+JSON.stringify(bookmarkVersion)+')');
 
 const check=ok=>{if(!ok)throw new RangeError('Invalid Box file');};
 const stat=k=>['atk','spa','def','spd','spe'].includes(k);
@@ -136,6 +140,11 @@ export function parseBox(text){
     return {id,level,rank,shiny,source,away,up,h,ban:[...new Set(ban)]};
   });
   const result={format:box.format,autoSwitch:box.autoSwitch,shinyDex,mons};
+  // Preserve the original source through storage and site backups. Legacy
+  // exports carry no version. Never infer one from the available game fields.
+  if(input.format===undefined||box.boxSource==='save')result.boxSource='save';
+  else if(typeof box.bookmarkVersion==='string'&&/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(box.bookmarkVersion))
+    result.bookmarkVersion=box.bookmarkVersion;
   if(box.dexDisplay!==undefined){
     const display=source=>{
       const caught=dexIds(source?.caught),seen=dexIds(source?.seen);

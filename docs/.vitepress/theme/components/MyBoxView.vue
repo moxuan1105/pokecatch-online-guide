@@ -1,9 +1,10 @@
 <script setup>
+import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
 import {computed,nextTick,onMounted,ref,shallowRef,watch} from 'vue';
 import {withBase} from 'vitepress';
 import {useLocale} from '../utils/i18n';
 import {sideForSimulation} from '../utils/boxTeam/simulation.mjs';
-import {bookmark,parseBox,boxMembers,undergroundDepth,undergroundStarts} from '../utils/box.mjs';
+import {bookmark,bookmarkVersion,parseBox,boxMembers,undergroundDepth,undergroundStarts} from '../utils/box.mjs';
 import {useBox} from '../utils/useBox';
 import {mergeDexCaught} from '../utils/dexProgress';
 import {findMembers} from '../utils/winSearch.mjs';
@@ -146,6 +147,7 @@ function backup(){
       <button v-else-if="!preview" class="cta" @click="file.click()">{{ t('导入 JSON 文件','Import JSON file') }}</button>
       <span v-else-if="box">{{ tf('确认后将替换存档位 {slot} 当前的 {n} 只。','Confirm to replace the {n} Pokémon in Slot {slot}.',{n:count(members.length),slot:activeSlot+1}) }}</span>
     </div>
+    <BoxBookmarkVersion v-if="snapshot" :box="snapshot" />
     <p v-if="notice||error" role="status" class="feedback">{{ error||notice }}</p>
     <p class="privacy">{{ t('5 个存档位和精简 Box 只保存在此浏览器，不上传存档；每个存档位保存一份 Box。当前存档位的配队方案每个玩法保留最近 3 组，条件相同时可在重开网页后恢复。重新导入或清空当前存档位会移除旧方案。','Five slots and reduced Boxes stay in this browser and are never uploaded. Each slot keeps its own Box. Team plans for the current slot keep the last 3 per mode for matching settings, even after reopening. Importing into or clearing the current slot removes old plans.') }}</p>
     <input ref="file" type="file" accept=".json,application/json" hidden @change="event=>{if(event.target.files.length)inspect(event.target.files[0]);event.target.value=''}"/>
@@ -194,7 +196,7 @@ function backup(){
       </div>
     </div>
     <details :open="!box&&!preview" class="instructions">
-      <summary>{{ t('从游戏导出 Box 或更新书签','Export from the game or update your bookmark') }}</summary>
+      <summary>{{ t('从游戏导出 Box 或更新书签','Export from the game or update your bookmark') }}<span v-if="!snapshot"> · v{{ bookmarkVersion }}</span></summary>
       <div class="device" role="group" :aria-label="t('选择导出设备','Choose export device')">
         <button type="button" :aria-pressed="!mobile" @click="mobile=false">{{ t('电脑','Desktop') }}</button>
         <button type="button" :aria-pressed="mobile" @click="mobile=true">{{ t('安卓手机','Android') }}</button>
@@ -297,6 +299,7 @@ function backup(){
 .box-tool .slot small {color:var(--vp-c-text-2);font-size:12px}
 .box-tool .summary {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:14px;padding:18px 22px 21px;background:linear-gradient(120deg,#12385c,#176386);color:white;box-shadow:inset 0 -4px #10285055;scroll-margin-top:130px;font-variant-numeric:tabular-nums}
 .summary:focus {outline:none}
+.summary + .box-bookmark-version {margin-top:8px}
 .summary :is(.cta,button):focus-visible {outline-color:white}
 .summary .intro {display:block;font-size:20px;margin-bottom:4px}
 .summary .state {display:inline-block;vertical-align:4px;background:#c8f6df;color:#075242;padding:2px 8px;font-size:13px;font-weight:750;border-radius:6px;margin-right:9px}

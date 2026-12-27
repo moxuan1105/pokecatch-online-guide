@@ -132,11 +132,22 @@ export function chooseGoal(goal,plans,easy=false){
 
 // Keep the two owned recommendations independent even when a loan wins
 // one objective. Borrowing is optional, including when all rewards are zero.
-export async function optimizeGoals(goal,profile,borrow,run,job){
+export async function optimizeGoals(goal,profile,borrow,run,job,{focus,preview}={}){
   const model=goalModel(goal,profile),pool=[],passes=[];
-  let computed=0,reused=0,last;
+  const axes=goal.stones.length===5?['equivalent']:[...goal.stones].reverse();
+  const mixed=goal.candy&&axes.length>0;
+  const order=axes.map((tier,i)=>({name:'stone-'+tier,utility:x=>x.scores[i]}));
+  if(goal.candy)order.unshift({name:'candy',utility:x=>x.candy});
+  // Changing execution priority must never change tie breaks, duplicate
+  // resolution or the normalizers for the final compromise nomination.
+  const rank=new Map(order.map(({name},i)=>[name,i]));
+  if(mixed&&focus==='stones')order.unshift(order.splice(1,1)[0]);
+  const choose=(easy=false,own=false)=>chooseGoal(goal,pool.map(x=>x.plan).filter(p=>!own||!guest(p)),easy);
+  let computed=0,reused=0,last,loanSummary;
   async function search(name,utility){
-    const report=await run({value:model.quote(utility),
+    const axis={name,index:passes.length+1,count:axes.length+Number(goal.candy)};
+    const show=mixed&&preview&&axis.index===1;
+    const report=await run({axis,value:model.quote(utility),
       collect:(result,hypothesis)=>{
         for(const mode of modes){
           const plan=model.price(result[mode],name);
@@ -149,25 +160,28 @@ export async function optimizeGoals(goal,profile,borrow,run,job){
               return t.loan&&!t.protected&&(x.candy>0||x.scores.some(v=>v>0));
             }))continue;
           }
-          pool.push({result,plan});
+          pool.push({result,plan,rank:rank.get(name)??order.length});
         }
+        // This is after dispatchDetails and checkDay, including the paired
+        // move checks. The owned day is usable while the loan search runs.
+        if(show&&borrow&&!hypothesis&&pool.length)preview(assemble(),axis);
       }});
     computed+=report.computed??0;reused+=report.reused??0;
     passes.push({name,computed:report.computed,reused:report.reused,status:report.status});
     last=report;
+    if(rank.get(name)===rank.size-1||name==='mixed')loanSummary=report.borrow;
     if(job.cancelled||!['complete','partial','not-found'].includes(report.status))return report;
+    // A real balance comparison requires both extremes. Don't use a guessed
+    // conversion rate or drop lower stone tiers to obtain it earlier.
+    const both=focus==='balanced'&&axis.index===2&&name!=='mixed';
+    if(mixed&&preview&&(show||both)&&pool.length)preview(assemble(report.borrow),axis);
   }
-  const axes=goal.stones.length===5?['equivalent']:[...goal.stones].reverse();
-  if(goal.candy){
-    const error=await search('candy',x=>x.candy);
-    if(error)return error;
-  }
-  for(const [i,tier] of axes.entries()){
-    const error=await search('stone-'+tier,x=>x.scores[i]);
+  for(const {name,utility} of order){
+    const error=await search(name,utility);
     if(error)return error;
   }
   if(!pool.length)return {...last,computed,reused};
-  const choose=(easy=false,own=false)=>chooseGoal(goal,pool.map(x=>x.plan).filter(p=>!own||!guest(p)),easy);
+  pool.sort((a,b)=>a.rank-b.rank);
   const first=choose();
   // An additional normalized nomination can expose a compromise lineup
   // absent from either extreme. The final selection uses minimum retention.
@@ -179,17 +193,20 @@ export async function optimizeGoals(goal,profile,borrow,run,job){
     const income=choose(false,own),easy=choose(true,own);
     return {income:income.plan,easy:easy.plan,preferences:{income:income.choices,easy:easy.choices}};
   }
-  const selected=pair(false),{income,easy}=selected;
-  const source=pool.find(x=>x.plan===income).result;
-  const output={...source,...selected,score:'selected-goals',goal,passes,computed,reused,
-    conditional:income.conditional||easy.conditional,difference:difference(income,easy)};
-  if(borrow){
-    const fallback=pool.some(x=>!guest(x.plan))?pair(true):undefined;
-    const detail={...last.borrow,fallback};
-    for(const mode of modes)detail[mode]=comparison(fallback?.[mode],selected[mode]);
-    detail.status=detail.income.used||detail.easy.used?'recommended':
-      last.borrow?.status==='budget-exhausted'?'budget-exhausted':'no-improvement';
-    output.borrow=detail;
+  return assemble(loanSummary);
+  function assemble(loanReport){
+    const selected=pair(false),{income,easy}=selected;
+    const source=pool.find(x=>x.plan===income).result;
+    const output={...source,...selected,score:'selected-goals',goal,passes,computed,reused,
+      conditional:income.conditional||easy.conditional,difference:difference(income,easy)};
+    if(loanReport){
+      const fallback=pool.some(x=>!guest(x.plan))?pair(true):undefined;
+      const detail={...loanReport,fallback};
+      for(const mode of modes)detail[mode]=comparison(fallback?.[mode],selected[mode]);
+      detail.status=detail.income.used||detail.easy.used?'recommended':
+        loanReport.status==='budget-exhausted'?'budget-exhausted':'no-improvement';
+      output.borrow=detail;
+    }
+    return output;
   }
-  return output;
 }

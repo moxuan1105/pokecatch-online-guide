@@ -5,7 +5,7 @@ import { useBox } from '../utils/useBox';
 import { useLocale } from '../utils/i18n';
 import { sideForSimulation } from '../utils/boxTeam/simulation.mjs';
 import { rememberFields } from '../utils/boxTeam/session';
-import { buildShieldPlan, captureRequest, recommendCaptureTeam, worldBossRoster } from '../utils/worldBossBox.mjs';
+import { buildShieldPlan, captureRequest, recommendCaptureTeam, worldBossRoster } from '../utils/worldBossMyBox.mjs';
 import WorldBossCapturePlan from './WorldBossCapturePlan.vue';
 import TeamSimulationLink from './TeamSimulationLink.vue';
 import PokemonSlot from './PokemonSlot.vue';

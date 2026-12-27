@@ -144,6 +144,39 @@ test('restore only finished reports with the exact same settings and Box',async 
   assert.equal(c.report.value,null);
 });
 
+test('Elite restores only the chosen ownership mode, loan assumptions and progress',async t=>{
+  const c=mount(t),q={...sample('elite'),revision:boxRevision(),quality:'quick'};
+  const own={simulation:true,linkTo:null,eliteRoster:'own',eliteTeamCount:1};
+  const guest={...own,eliteRoster:'guest',eliteGuest:{rank:5,bonus:14,taste:true}};
+  const reports=[];
+  for(const context of [own,guest]){
+    c.request.value={...q,context};
+    assert.equal(c.report.value,null);
+    const run=c.generate();
+    await tick();
+    const out={status:'complete',revision:q.revision,plans:[]};
+    c.jobs.at(-1).resolve(out);
+    await run;
+    reports.push(out);
+  }
+  for(const eliteTeamCount of [5,10]){
+    c.request.value={...q,context:{...guest,eliteTeamCount}};
+    assert.equal(c.report.value,null);
+  }
+  for(const changed of [{bonus:20},{rank:4},{taste:false}]){
+    c.request.value={...q,context:{...guest,eliteGuest:{...guest.eliteGuest,...changed}}};
+    assert.equal(c.report.value,null);
+  }
+  c.request.value={...q,context:{...guest,eliteBest:5}};
+  assert.equal(c.report.value,null);
+  for(const [i,context] of [own,guest].entries()){
+    c.request.value={...q,context};
+    assert.equal(c.report.value,reports[i]);
+    assert.equal(c.restored.value,true);
+  }
+  assert.equal(c.jobs.length,2);
+});
+
 test('a new import in another tab invalidates even while all panels are closed',async t=>{
   const c=mount(t);
   const q=sample('bloc');

@@ -13,7 +13,7 @@ import UndergroundTypes from './UndergroundTypes.vue';
 import PokemonSlot from './PokemonSlot.vue';
 import BoxMoveSettings from './BoxMoveSettings.vue';
 
-const props = defineProps(['report','box','revision','target','resume','night','borrowTier','remaining']);
+const props = defineProps(['report','box','revision','target','resume','night','borrowTier','remaining','priority','provisional']);
 const emit = defineEmits(['record']);
 const { t, tf, pokeName } = useLocale();
 const { trUgTheme } = useDomainI18n();
@@ -32,7 +32,11 @@ const own = computed(() => !!canCompare.value && ownKey.value===reportKey.value)
 const pair = computed(() => own.value ? fallback.value : props.report);
 const alternatives = computed(() => pair.value.preferences?.[selected.value]??{});
 const choiceKey = focus => JSON.stringify([reportKey.value,own.value,selected.value,focus]);
-const focus = computed(() => Object.keys(alternatives.value).find(k=>preferenceKey.value===choiceKey(k)));
+const focus = computed(() => {
+  const chosen = ['balanced',...Object.keys(alternatives.value)].find(k=>preferenceKey.value===choiceKey(k));
+  if (chosen) return chosen==='balanced' ? undefined : chosen;
+  if (alternatives.value[props.priority]) return props.priority;
+});
 const plans = computed(() => focus.value ? {...pair.value,[selected.value]:alternatives.value[focus.value]} : pair.value);
 const plan = computed(() => plans.value[selected.value]);
 const goals = computed(() => props.report.goal);
@@ -106,6 +110,10 @@ function record() {
 
 <template>
   <section class="ug-plans" data-ug="results" :data-own="own" :data-alternate="!!focus" :aria-label="t('我的派遣计划','My dispatch plan')">
+    <p v-if="provisional" class="ug-warning" data-ug="provisional" role="status">
+      <strong>{{ borrowTier!==undefined && !report.borrow ? t('暂定 · 借位比较中','Provisional · Comparing loans') : t('暂定方案','Provisional plan') }}</strong>
+      {{ t('最终队伍可能变化。若现在派出，请先截屏保留整份排程。','The final lineup may change. If you dispatch now, take a screenshot of the full plan first.') }}
+    </p>
     <div class="ug-heading" aria-live="polite">
       <h3>{{ report.windowMinutes<1440 ? tf('{n} 分钟内的方案','Plans for {n} min',{n:report.windowMinutes}) : t('全天方案','Daily plans') }}</h3>
       <button v-if="canCompare" type="button" class="ug-fallback" :aria-pressed="own" @click="ownKey=own?'':reportKey">
@@ -137,7 +145,7 @@ function record() {
     </div>
     <div v-if="Object.keys(alternatives).length" class="ug-focus" role="group" :aria-label="t('调整收益侧重','Adjust reward focus')">
       <button v-for="id in ['balanced',...Object.keys(alternatives)]" :key="id" type="button" :data-focus="id"
-        :aria-pressed="(focus??'balanced')===id" @click="preferenceKey=id==='balanced'?'':choiceKey(id)">{{ focusLabels[id] }}</button>
+        :aria-pressed="(focus??'balanced')===id" @click="preferenceKey=choiceKey(id)">{{ focusLabels[id] }}</button>
     </div>
     <div v-if="today" class="ug-today" data-ug="today" aria-live="polite">
       <strong>{{ tf('按计划回访，巴黎午夜前预计还可收 {n}/{total} 趟','Scheduled visits before Paris midnight · {n}/{total} trips',{n:today.count,total:today.total}) }}</strong>
@@ -164,7 +172,7 @@ function record() {
       </div>
     </div>
     <p v-else-if="borrow?.status==='budget-exhausted'" class="ug-warning" role="status">{{ t('借位比较未完成，保留原排程。','Loan comparison incomplete. Original plan kept.') }}</p>
-    <p v-else-if="borrowTier!==undefined && !borrow && !own" class="ug-warning" role="status">{{ t('本次没有借位对照数据，无法判断借位收益。','Loan comparison unavailable. This result cannot show how much borrowing would help.') }}</p>
+    <p v-else-if="!provisional && borrowTier!==undefined && !borrow && !own" class="ug-warning" role="status">{{ t('本次没有借位对照数据，无法判断借位收益。','Loan comparison unavailable. This result cannot show how much borrowing would help.') }}</p>
     <p v-if="!fixed && plan.conditional" class="ug-warning">{{ t('后续洞窟仅为假设，收队后请按实际洞窟续排。','Future caves are estimates. Replan with the caves revealed after collection.') }}</p>
     <template v-for="{type,start,claim,wave,trips} in groups" :key="wave??type">
       <component :is="type==='wave'||type==='current'?'section':'details'" :data-section="type">
@@ -193,7 +201,8 @@ function record() {
                 <span>{{ t('收队','Collect') }} {{ time(trip.claim) }}</span>
               </span>
             </header>
-            <UndergroundTripStats :start="trip.fromFloor" :floor="trip.meanFloor" :minutes="trip.minutes" :value="trip.eq" />
+            <UndergroundTripStats :start="trip.fromFloor" :floor="trip.meanFloor" :terminal="trip.terminal"
+              :minutes="trip.minutes" :value="trip.eq" />
             <div v-if="tripYield.has(trip)" class="ug-totals ug-trip-goals">
               <span v-for="item in tripYield.get(trip)" :key="item.name">{{ item.name }} <b>{{ item.amount }}</b></span>
             </div>

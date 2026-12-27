@@ -4,6 +4,7 @@ let lastFilters;
 </script>
 
 <script setup>
+import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { withBase } from 'vitepress';
 import dex from '../../data/pokedex-full.json';
@@ -191,6 +192,7 @@ onBeforeUnmount(() => {
 
     <div v-if="fromBox" class="source-note" role="status">
       <template v-if="known">
+        <BoxBookmarkVersion :box="box" />
         {{ t(`六区异色登记 ${known.size} 种（只读），含曾持有的异色。游戏有新进度时请`, `Shiny Dex · ${known.size} species (read-only), including past registrations. After in-game changes,`) }}
         <a :href="boxPath">{{ t('重新导入 Box', 'reimport My Box') }} →</a>
       </template>

@@ -1,5 +1,6 @@
 import {boxModes,partyIssue} from './boxTeam/party.mjs';
 import {challengeRow,validChallenge} from './eliteBoxTarget.mjs';
+import {zonePath} from './eliteWild.mjs';
 import {available,battlePlan,modeLimit,tastePenalty,validMember} from './winModes.mjs';
 import {tasteBoost} from './winStats.mjs';
 import targets from '../../data/win-targets.json' with {type:'json'};
@@ -59,16 +60,25 @@ export function teamSimulation(payload){
   requireValid(payload?.version===1&&payload.request);
   const q=payload.request;
   const {mode,target,night,autoSwitch,runs,seed,team}=q;
-  requireValid((boxModes.includes(mode)||mode==='worldCatch')&&typeof night==='boolean'&&typeof autoSwitch==='boolean'&&
-    [100,1000,10000].includes(runs)&&Number.isInteger(seed)&&seed>=0&&seed<=2147483647&&
+  requireValid(boxModes.includes(mode)&&typeof night==='boolean'&&typeof autoSwitch==='boolean'&&
+    ([100,1000,10000].includes(runs)||(mode==='elite'&&runs===200))&&Number.isInteger(seed)&&seed>=0&&seed<=2147483647&&
     Array.isArray(team)&&team.length>0&&team.length<=modeLimit(mode)&&!q.box&&!q.mons);
-  const request={mode,target,night,autoSwitch,runs,seed,team:team.map(combatant)};
+  const request={mode,target,night,autoSwitch,runs,seed,team:team.map(m=>{
+    const selected=combatant(m);
+    // Loan identity must survive the edit and replay boundary without forwarding any inventory keys.
+    return mode==='elite'&&m.eliteGuest===true&&m.source==='loan'
+      ?{...selected,eliteGuest:true,source:'loan'}:selected;
+  })};
   requireValid(!partyIssue(mode,team,q.encounter));
   let screen=mode,row;
   if(mode==='elite'){
     const stage={id:target,tier:q.tier,encounter:q.encounter,forme:q.forme,shinyFoe:q.shinyFoe};
     requireValid(validChallenge(stage,true));
     row=challengeRow(stage);
+    if(q.zoneApproach===true){
+      zonePath(q);
+      request.zoneApproach=true;
+    }
     for(const key of ['tier','encounter','forme','shinyFoe'])if(q[key]!==undefined)request[key]=q[key];
     if(q.encounter==='roam'&&q.masterBall!==undefined){
       requireValid(typeof q.masterBall==='boolean');
@@ -79,26 +89,21 @@ export function teamSimulation(payload){
   }else{
     row=available[mode].find(r=>r.id===target);
     requireValid(row&&q.toFloor===undefined&&q.targetStep===undefined);
-    if(mode==='worldCatch'){
-      requireValid(q.tier===undefined&&q.encounter===undefined&&q.forme===undefined&&q.flavor===undefined&&
-        q.fromFloor===undefined&&q.date===undefined&&q.masterBall===undefined&&q.shinyFoe===undefined);
+    if(q.tier!==undefined){
+      requireValid(q.tier===0);
+      request.tier=q.tier;
+    }
+    if(mode==='candy'||mode==='bloc'&&q.date!==undefined){
+      requireValid(typeof q.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date)&&
+        Number.isFinite(Date.parse(q.date))&&new Date(q.date).toISOString().slice(0,10)===q.date);
+      request.date=q.date;
+    }
+    if(mode==='bloc'){
+      requireValid(typeof q.flavor==='string');
+      request.flavor=q.flavor;
     }else{
-      if(q.tier!==undefined){
-        requireValid(q.tier===0);
-        request.tier=q.tier;
-      }
-      if(mode==='candy'||mode==='bloc'&&q.date!==undefined){
-        requireValid(typeof q.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date)&&
-          Number.isFinite(Date.parse(q.date))&&new Date(q.date).toISOString().slice(0,10)===q.date);
-        request.date=q.date;
-      }
-      if(mode==='bloc'){
-        requireValid(typeof q.flavor==='string');
-        request.flavor=q.flavor;
-      }else{
-        requireValid(mode==='candy'?q.fromFloor===1:team.length===3&&targets.underground.starts.includes(q.fromFloor));
-        request.fromFloor=q.fromFloor;
-      }
+      requireValid(mode==='candy'?q.fromFloor===1:team.length===3&&targets.underground.starts.includes(q.fromFloor));
+      request.fromFloor=q.fromFloor;
     }
   }
   // The screen only chooses the report layout. The worker always receives
@@ -114,6 +119,7 @@ export function guideSettings(source,settings,autoSwitch){
   if(source.mode==='elite'){
     if(q.mode!=='elite')q.encounter=q.mode;
     q.mode='elite';
+    if(source.zoneApproach&&q.encounter==='zone'&&q.tier===0&&q.target===source.target)q.zoneApproach=true;
     if(q.target===source.target&&source.forme!==undefined)q.forme=source.forme;
     if(!q.masterBall&&source.masterBall===undefined)delete q.masterBall;
   }else{

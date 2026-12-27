@@ -84,7 +84,7 @@ test('Validate the transfer boundary without accepting full inventory, illegal p
     {mode:'candy',target:'water',date:'2027-02-29',fromFloor:1,tier:0},
     {mode:'bloc',target:143,flavor:'invalid',tier:0},{mode:'bloc',target:143,flavor:['spa'],tier:0},{encounter:'league',target:'unova',tier:0},
     {target:386,forme:38604},{tier:0,encounter:'chapterRaid',target:74481,shinyFoe:false},
-    {runs:200},{seed:-1},{autoSwitch:'on'},{night:1},
+    {runs:201},{mode:'underground',target:'dark',team:team.slice(0,3),tier:0,fromFloor:1,runs:200},{seed:-1},{autoSwitch:'on'},{night:1},
     ...[{level:0},{rank:6},{up:{atk:26}},{h:'atk'},{ban:['not-a-move']},{shinyBonus:21}].map(m=>({team:[{...team[0],...m}]}))
   ])assert.throws(()=>teamSimulation(pack({...base,...change})),RangeError);
   const request={...base,team:team.map(m=>({...m,source:'box',statMult:99,hp:99}))};
@@ -162,18 +162,3 @@ test('Real Box requests preserve encounter, order, taste, bans and full simulati
   }
 });
 
-test('World capture teams transfer to the simulator and keep their settings', () => {
-  const capture = {mode:'worldCatch',target:493,night:false,autoSwitch:true,runs:100,seed:23001,team};
-  const {request,screen,plan}=teamSimulation(pack(capture));
-  assert.equal(screen,'worldCatch');
-  assert.deepEqual(request,capture);
-  assert.equal(plan.groups[0].team[0].id,493);
-  assert.deepEqual(simulate(request),simulate(capture));
-  assert.deepEqual(JSON.parse(JSON.stringify(request)),capture);
-  for(const change of [
-    {target:150},{mode:'worldCatch',target:493,tier:0},{mode:'worldCatch',target:493,encounter:'elite'},
-    {mode:'worldCatch',target:493,flavor:'atk'},{mode:'worldCatch',target:493,fromFloor:1},
-    {mode:'worldCatch',target:493,date:'2026-12-27'},{mode:'worldCatch',target:493,masterBall:true},
-    {mode:'worldCatch',target:493,shinyFoe:true},{mode:'worldCatch',target:493,team:[]}
-  ])assert.throws(()=>teamSimulation(pack({...capture,...change})),RangeError);
-});

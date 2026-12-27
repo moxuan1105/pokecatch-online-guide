@@ -59,10 +59,37 @@ test('rejoin the same loan comparison, finish away, restore and release the owne
   assert.equal(c.progress.value,null);assert.equal(jobs.length,1);
 });
 
+test('the preview follows a running tab without becoming a saved report or changing its cache key',async t=>{
+  const {mount,jobs}=setup(t);
+  const a=await mount(),run=a.generate(8,'stones');await tick();
+  const [job]=jobs;
+  assert.equal(job.input.undergroundFocus,'stones');
+  assert.equal(a.request.value.undergroundFocus,undefined);
+  job.emit({phase:'verify',done:42,total:100});
+  job.emit({provisional:{status:'complete',revision:7,name:'draft'}});
+  a.leave();
+  const b=await mount();
+  assert.equal(b.provisional.value.name,'draft');
+  assert.equal(b.progress.value.done,42);
+  assert.equal(b.report.value,null);
+  assert.equal(b.restored.value,false);
+  await b.generate(8,'candy');assert.equal(jobs.length,1);
+  job.resolve({status:'complete',revision:7,name:'final'});await run;
+  assert.equal(b.provisional.value,null);
+  b.leave();
+  const c=await mount();
+  assert.equal(c.report.value.name,'final');
+  assert.equal(c.restored.value,true);
+  job.emit({provisional:{name:'late'}});
+  assert.equal(c.provisional.value,null);
+});
+
 test('cancel, settings changes, import, clear and pagehide reject late results',async t=>{
   const {mount,jobs,q}=setup(t);
   for(const action of ['cancel','duplicate','tier','quality','night','reimport','storage','clear','pagehide']){
     const a=await mount();const result=a.generate(4);await tick();const job=jobs.at(-1);a.leave();
+    job.emit({provisional:{status:'complete',revision:7}});
+    assert.equal(a.provisional.value.revision,7);
     if(action==='reimport')window.dispatchEvent(new Event(boxKey));
     else if(action==='pagehide')window.dispatchEvent(new Event('pagehide'));
     else if(action==='storage'||action==='clear')window.dispatchEvent(Object.assign(new Event('storage'),{key:action==='storage'?boxKey:null}));
@@ -75,6 +102,8 @@ test('cancel, settings changes, import, clear and pagehide reject late results',
       await nextTick();b.leave();
     }
     assert.ok(job.cancelled,action);
+    job.emit({provisional:{status:'complete',revision:7}});
+    assert.equal(a.provisional.value,null);
     job.emit({phase:'verify'});job.resolve({status:'complete',revision:7});await result;
     const fresh=await mount();assert.equal(fresh.progress.value,null);assert.equal(fresh.report.value,null);fresh.leave();
   }
