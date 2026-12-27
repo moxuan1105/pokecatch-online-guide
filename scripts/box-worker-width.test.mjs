@@ -110,8 +110,8 @@ test('same ranked plans with loans and full replay samples across widths and rev
     const solver=createRecommendationSolver('underground',{workerFactory});t.after(()=>solver.dispose());
     const events=[];
     const r=await solver.start(q,p=>events.push(p)).result;
-    assert.equal(r.status,'partial');assert.equal(r.borrow.search.candidates.length,3);
-    assert.deepEqual(events.filter(e=>e.phase==='borrow').map(e=>e.done),[0,1,2,3]);
+    assert.equal(r.status,'partial');assert.equal(r.borrow.search.candidates.length,4);
+    assert.deepEqual(events.filter(e=>e.phase==='borrow').map(e=>e.done),[0,1,2,3,4]);
     first??=r;assert.deepEqual(r,first);workerFactory.limit=2;
     const warm=await solver.start(q).result;assert.ok(warm.cached);assert.equal(warm.computed,0);
     assert.deepEqual(warm.income,r.income);assert.deepEqual(warm.easy,r.easy);

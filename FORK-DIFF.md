@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v0.16.0`（`342cc1c`），合并提交 `bb2e384 Merge upstream/main v0.16.0`
+- 当前同步基线：`upstream/main` 的 `v0.18.0`（`9409341`），合并提交 `1dfff36 Merge upstream/main v0.18.0`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
@@ -50,6 +50,7 @@ git diff upstream/main HEAD
 3. **功能版本登记**：fork 新增的 `tools/catch-locations` 已补 baseline 登记，`scripts/win-rate-feature-versions.test.mjs` 的页面与版本记录一致性检查通过。后续新增页面时须同步在 `shared/feature-releases.mjs` 登记。
 4. **本地构建**：若 IDE 终端注入 `node-safe-delete-shim`，VitePress 清理 `docs/.vitepress/.temp`（约 1700 个临时图片）时会触发批量删除守卫。构建前对本条命令设置 `CODEBUDDY_SAFE_DELETE_ENABLED=0` 即可，线上 Actions 不受影响。
 5. **Box 多存档位与外部写入**：`useBox.js` 的五存档位逻辑在读取 `boxSlotsKey` 后要把直接写入 `boxKey` 的变化同步回当前存档位，并容忍存档位初始化写入失败（如浏览器拒绝存储时仍能读取已有 Box），否则上游的异色交换来源切换与图鉴选择测试会失败。
+6. **上游测试版本断言**：上游 v0.18.0 将数据升级到 0.6.342 后，`box-team-parity.test.mjs`、`box-tie-impact.test.mjs` 的版本列表与 `box-worker-width.test.mjs` 的地下借位候选数断言未同步；fork 同步时已补齐 0.6.341 / 0.6.342 并把候选数断言更新为 4，后续合并须保留这些修正。
 
 ## 本次新增的 BOX → 图鉴联动实现
 

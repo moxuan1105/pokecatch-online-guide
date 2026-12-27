@@ -48,7 +48,7 @@ const jointBrowserCandy=[
   [53,53,48,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,48,52],
   ...browserCandy.slice(2)
 ];
-const joint=['0.6.33','0.6.332'].includes(db.version);
+const joint=['0.6.33','0.6.332','0.6.341','0.6.342'].includes(db.version);
 const floor43=joint?3624:3821;
 
 function *panels(eliteRows,candyRows){

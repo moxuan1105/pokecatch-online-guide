@@ -133,7 +133,7 @@ test('A Water Factory alternative can trigger the comparison alone or alongside 
   try{
     // Native sorting changes the first day's shortlist. Keep the two
     // historical dates and cover both finalists with a separate seed set.
-    const modern=['0.6.33','0.6.332'].includes(db.version);
+    const modern=['0.6.33','0.6.332','0.6.341','0.6.342'].includes(db.version);
     const cases=[['2027-02-17',true,!modern],['2027-02-20',false,true]];
     if(modern)cases.push(['2027-02-17',true,true,{pilot:109010000,screen:109010100,verify:109011000}]);
     for(const [date,leader,alternative,seeds] of cases){
