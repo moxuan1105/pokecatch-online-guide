@@ -124,3 +124,17 @@ test('capture condition converts battle time into required wins and catch chance
   assert.equal(captureRequest([]).target, wb.capture.boss.id);
   assert.equal(captureRequest([]).autoSwitch, true);
 });
+
+test('capture recommendation does not get stuck below a strong Box lineup', () => {
+  const baseIds = [487, 250, 382, 483, 486, 475];
+  const extras = [477, 609, 593, 143, 560];
+  const roster = [...baseIds, ...extras].map((id, i) => member(id, { key: '11:' + i }));
+  const image = baseIds.map((id) => ({ ...member(id), key: 'image:' + id }));
+  const direct = simulate({ mode: 'worldCatch', target: wb.capture.boss.id, team: image, night: false, seed: 23001, runs: 100, autoSwitch: true });
+  const rec = recommendCaptureTeam(roster, { seed: 23001, runs: 100 });
+  assert.equal(rec.status, 'ready');
+  assert.equal(rec.team.length, 6);
+  assert.ok(rec.stats.rate >= direct.rate);
+  assert.ok(rec.stats.rate >= 0.7);
+  assert.deepEqual([...rec.team.map((m) => m.id)].sort((a, b) => a - b), [...baseIds].sort((a, b) => a - b));
+});

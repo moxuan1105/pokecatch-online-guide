@@ -41,6 +41,7 @@ git diff upstream/main HEAD
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
 - `guide/world-boss` `1.2.0`：阿尔宙斯捕获战「我的 Box」结果下方新增捕获胜率条件与养成路线（见 [SIMULATION.md](SIMULATION.md) 7.3.1）
 - `guide/world-boss` `1.3.0`：阿尔宙斯捕获配队结果新增「带队去模拟」
+- `guide/world-boss` `1.3.1`：优化「我的 Box」捕获配队搜索（候选池去重扩大、属性适配、零胜比较修正与单只替换）
 - `tools/win-rate` `1.7.0`：胜率模拟新增「导入配队」，支持复制文本、名称、编号与 JSON（见 [SIMULATION.md](SIMULATION.md) 6.5）
 - `sim/worldCatch` `1.4.0`：世界首领捕获战可直接从配队结果带队进入模拟器复核
 - `guide/legendary-challenges` `1.10.0`：神兽战与精英战「我的 Box」新增练度规划（1.9.1 复制配队适配插件导入）

@@ -188,7 +188,18 @@ function capturePotential(member) {
   const base = db.stats[member.id].base;
   const offense = Math.max(base.atk, base.spa);
   const bulk = (base.hp / 2 + base.def + base.spd) / 2.5;
-  const score = captureSolo.get(member.id) ?? offense * 15 + bulk * 8;
+  let score = captureSolo.get(member.id);
+  if (score === undefined) {
+    score = offense * 15 + bulk * 8;
+    // Arceus is Normal-type: Ghost resistances and Fighting coverage matter
+    // more than raw stats when sizing up members absent from the public table.
+    const types = db.stats[member.id].types;
+    const incoming = types.reduce((factor, type) => factor * (db.chart.normal?.[type] ?? 1), 1);
+    const outgoing = Math.max(...types.map((type) => db.chart[type]?.normal ?? 1));
+    if (incoming === 0) score *= 1.6;
+    else if (incoming < 1) score *= 1.15;
+    if (outgoing > 1) score *= 1 + 0.4 * (outgoing - 1);
+  }
   const shiny = member.shiny && !isLegendary(member.id);
   return score * (member.level / 100) * (shiny ? 1 + db.shinyFoe : 1) * db.rank ** member.rank;
 }
@@ -200,42 +211,88 @@ function scoreBetter(next, previous) {
   return next[2] > previous[2];
 }
 
+// With zero wins, shorter battles mean losing faster rather than a better
+// team, so damage dealt is compared before turn count.
+function captureScore(result) {
+  return result.rate > 0
+    ? [result.rate, -result.avgTurns, result.avgDamage]
+    : [result.rate, result.avgDamage, -result.avgTurns];
+}
+
 // Greedily add the best compatible member using the same deterministic battle
 // model and seeds as the public capture tables.
 export function captureRequest(team, { autoSwitch = true, seed = 23001, runs = 100 } = {}) {
   return { mode: 'worldCatch', target: BOSS_ID, night: false, autoSwitch, team, seed, runs };
 }
 
-export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 24, autoSwitch = true} = {}) {
+export function recommendCaptureTeam(roster, {seed = 23001, runs = 100, poolLimit = 40, autoSwitch = true} = {}) {
   if (!roster.length) return { status: 'empty', team: [], stats: null, seed, runs };
-  const candidates = [...roster]
-    .sort((a, b) => capturePotential(b) - capturePotential(a) || a.id - b.id || a.key.localeCompare(b.key))
-    .slice(0, poolLimit);
+  // Only the strongest member of a form family can join the party, so do not
+  // let Mega forms or alternate forms crowd out other species in the pool.
+  const candidates = [];
+  const families = new Set();
+  for (const member of [...roster].sort((a, b) =>
+    capturePotential(b) - capturePotential(a) || a.id - b.id || a.key.localeCompare(b.key))) {
+    const family = beingOf({ ...member, shiny: false });
+    if (families.has(family)) continue;
+    families.add(family);
+    candidates.push(member);
+    if (candidates.length >= poolLimit) break;
+  }
   const chosen = [];
   let stats = null;
   const legal = (team) => team.length <= 6 &&
     new Set(team.map((m) => m.id)).size === team.length &&
     !partyIssue('zone', team);
+  const evaluate = (team) => {
+    try {
+      return simulate({ mode: 'worldCatch', target: BOSS_ID, team, night: false, seed, runs, autoSwitch });
+    } catch {
+      return null;
+    }
+  };
   while (chosen.length < 6 && chosen.length < candidates.length) {
     let best = null;
     for (const candidate of candidates) {
       if (chosen.includes(candidate)) continue;
       const team = [...chosen, candidate];
       if (!legal(team)) continue;
-      let result;
-      try {
-        result = simulate({
-          mode: 'worldCatch', target: BOSS_ID, team, night: false, seed, runs, autoSwitch
-        });
-      } catch {
-        continue;
-      }
-      const score = [result.rate, -result.avgTurns, result.avgDamage];
+      const result = evaluate(team);
+      if (!result) continue;
+      const score = captureScore(result);
       if (!best || scoreBetter(score, best.score)) best = { candidate, result, score };
     }
     if (!best) break;
     chosen.push(best.candidate);
     stats = best.result;
+  }
+  // Forward selection can get stuck after an early choice; refine the final
+  // line-up with single-member swaps from the remaining candidate pool.
+  if (chosen.length && stats && stats.rate < 1) {
+    let currentScore = captureScore(stats);
+    for (let pass = 0; pass < 2; pass++) {
+      let improved = false;
+      for (let slot = 0; slot < chosen.length; slot++) {
+        let best = null;
+        for (const candidate of candidates) {
+          if (chosen.includes(candidate)) continue;
+          const team = chosen.map((member, index) => (index === slot ? candidate : member));
+          if (!legal(team)) continue;
+          const result = evaluate(team);
+          if (!result) continue;
+          const score = captureScore(result);
+          if (!scoreBetter(score, currentScore)) continue;
+          if (!best || scoreBetter(score, best.score)) best = { candidate, result, score };
+        }
+        if (best) {
+          chosen[slot] = best.candidate;
+          stats = best.result;
+          currentScore = best.score;
+          improved = true;
+        }
+      }
+      if (!improved) break;
+    }
   }
   if (!chosen.length) return { status: 'no-team', team: [], stats: null, seed, runs };
   return { status: 'ready', team: chosen, stats, seed, runs };
