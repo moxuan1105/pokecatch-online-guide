@@ -6,6 +6,7 @@ const baseline=(zh,en)=>[{
 }];
 export const releases={
   'tools/elite-earnings':[
+    entry('1.2.5','2026-12-28','劳动所得中已领取奖励的阶位改用紫色底与图例标识，与绿色「本次达标」区分。','Claimed reward tiers now use a purple background and legend, distinct from green passing tiers.'),
     entry('1.2.4','2026-12-28','新增「按 100 级计算」：全场检测与单关复核按 Lv.100 推算，并在结果中标注尚未练满的成员与当前等级。','Added Calculate at Lv. 100: full scans and single-stage reviews plan at Lv.100 and mark members still needing level training.'),
     entry('1.2.3','2026-12-27','使用 Box 时可核对导出书签版本和最新版本。','When using your Box, compare the export bookmark version with the latest version.'),
     entry('1.2.2','2026-12-27','异色捕捉按调整后的超级团体战首领属性重算。旧版扫描结果不会覆盖新结果。','Shiny catch scans use the updated Mega Raid boss stats. Earlier scans no longer override new results.'),

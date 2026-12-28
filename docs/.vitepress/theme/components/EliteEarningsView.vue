@@ -246,7 +246,7 @@ watch(solverRevision,()=>{selected.value=null;filter.value='all';});
         <select v-model="kind" :aria-label="t('类别','Category')"><option value="">{{ t('所有类别','All categories') }}</option><option v-for="k in ['boss','roam','mega','drive','league']" :key="k" :value="k">{{ group(k) }}</option></select>
         <select v-model="filter" :aria-label="t('进度筛选','Progress filter')"><option v-for="[k,name] in tabs" :key="k" :value="k">{{ name }}</option></select>
       </div>
-      <div class="line helper"><span>{{ tf('共 {n} 个目标',visible.length===1?'1 target':'{n} targets',{n:visible.length}) }}</span><span>{{ t('点阶位查看奖励和编队','Select a tier for rewards and teams') }}</span></div>
+      <div class="line helper"><span>{{ tf('共 {n} 个目标',visible.length===1?'1 target':'{n} targets',{n:visible.length}) }}</span><span class="legend"><i class="dot pass"></i>{{ t('绿底：本次达标','Green: passing this sample') }} <i class="dot claimed"></i>{{ t('紫底：已领取奖励','Purple: reward claimed') }}</span><span>{{ t('点阶位查看奖励和编队','Select a tier for rewards and teams') }}</span></div>
       <p v-if="!visible.length">{{ t('没有匹配的目标。','No matching targets.') }} <button class="text" @click="filter='all';kind='';search=''">{{ t('清空筛选','Clear filters') }}</button></p>
       <article v-for="row in visible" :key="row.id" :data-elite="row.id">
         <div class="summary">
@@ -256,12 +256,12 @@ watch(solverRevision,()=>{selected.value=null;filter.value='all';});
             <div><strong>{{ row.name }}</strong><small>{{ row.kind==='league'?group('league'):regionName(row.region)+' · '+group(row.kind) }}</small></div>
           </div>
           <div class="stage-line" :class="{league:!row.encounter}">
-            <button v-for="s in row.stages" :key="s.tier" :data-tier="s.tier" :class="{pass:s.pass,chosen:selected?.id===row.id&&selected.tier===s.tier}"
+            <button v-for="s in row.stages" :key="s.tier" :data-tier="s.tier" :class="{pass:s.pass,claimed:s.state==='claimed',chosen:selected?.id===row.id&&selected.tier===s.tier}"
               :title="entryName(s.entry)+' · '+prize(s)+' · '+stateName(s.state)" :aria-expanded="selected?.id===row.id&&selected.tier===s.tier" @click="open(row,s.tier)">
               <b>{{ roman[s.tier] }}</b><strong>{{ percent(s) }}</strong><small v-if="s.plan">{{ qualityName(s.plan.quality) }}</small><small :class="s.state">{{ stateName(s.state) }}</small>
             </button>
             <button v-if="row.encounter" class="shiny" data-tier="0" :data-form="row.encounter.id"
-              :class="{pass:row.encounter.stages[0].pass,chosen:current===row&&chroma}" :aria-expanded="current===row&&chroma"
+              :class="{pass:row.encounter.stages[0].pass,claimed:row.encounter.registered,chosen:current===row&&chroma}" :aria-expanded="current===row&&chroma"
               :title="row.encounter.name+' · '+t('异色捕捉','Shiny capture')" @click="open(row,0)">
               <b>{{ t('异色捕捉','Shiny') }}{{ row.captures.length>1?' ▾':'' }}</b>
               <strong>{{ percent(row.encounter.stages[0]) }}</strong>
@@ -358,7 +358,9 @@ watch(solverRevision,()=>{selected.value=null;filter.value='all';});
 .totals>* {text-align:left;color:var(--sub);font-size:13px;line-height:1.3}
 .totals b {display:block;font-size:23px;color:var(--vp-c-text-1);font-variant-numeric:tabular-nums;margin-bottom:3px}
 .totals small {font-size:13px;color:var(--sub);font-weight:500}
+.earnings {--claimed:#6b4de6;--claimed-soft:color-mix(in srgb,var(--claimed) 14%,var(--vp-c-bg));--claimed-edge:color-mix(in srgb,var(--claimed) 52%,var(--vp-c-bg))}
 .totals button:hover b,.text,.reached,.claimed {color:var(--tone);font-weight:650}
+.earnings .claimed {color:var(--claimed)}
 .workers {margin-top:10px;font-size:13px;color:var(--sub)}
 .workers summary {cursor:pointer;width:fit-content;font-weight:600}
 .workers label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -404,6 +406,12 @@ article {margin:0 0 10px;padding:12px}
 .stage-line strong {color:var(--vp-c-text-1);font-size:14px;font-variant-numeric:tabular-nums}
 .stage-line .pass {background:var(--mint)}
 .pass strong {color:var(--tone)}
+.stage-line button.claimed {background:var(--claimed-soft);border-color:var(--claimed-edge)}
+.stage-line button.claimed strong,.stage-line button.claimed small.claimed {color:var(--claimed)}
+.legend {display:inline-flex;align-items:center;gap:4px;color:var(--sub)}
+.legend .dot {display:inline-block;width:9px;height:9px;border-radius:3px;margin-left:6px}
+.legend .dot.pass {background:var(--mint)}
+.legend .dot.claimed {background:var(--claimed-soft);border:1px solid var(--claimed-edge)}
 .stage-line small {font-size:10px}
 .stage-line button:is(.chosen,:hover) {border-color:var(--tone)}
 .path {display:flex;align-items:flex-end;flex-direction:column;text-align:right;font-size:13px}
