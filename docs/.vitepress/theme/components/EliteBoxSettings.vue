@@ -25,8 +25,8 @@ const link = computed(() => side.value !== undefined ? side.value : choice.value
 const enabled=ref(false),rank=ref(5),bonus=ref<number|string>(20),taste=ref(true);
 rememberFields('elite/guest',{enabled,rank,bonus,taste});
 const teamCount=ref(1);
-rememberFields('elite',{teamCount,assumeMaxLevel});
 const assumeMaxLevel=ref(false);
+rememberFields('elite',{teamCount,assumeMaxLevel});
 const attempt=ref(4);
 rememberFields('elite/guest/'+props.target.id,{attempt});
 const askReplay=computed(()=>needsReplayChoice(props.target));

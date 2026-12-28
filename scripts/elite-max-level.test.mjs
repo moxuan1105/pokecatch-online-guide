@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { maxLevelBox, originalLevel, pendingLevelUps } from '../docs/.vitepress/theme/utils/eliteMaxLevel.mjs';
 
 test('Elite Lv.100 planning derives a max-level solver Box and tracks pending training', () => {
@@ -14,4 +15,9 @@ test('Elite Lv.100 planning derives a max-level solver Box and tracks pending tr
     { key: '7:0', index: 0, level: 70 },
     { key: '7:2', index: 2, level: 92 }
   ]);
+});
+
+test('assumeMaxLevel is declared before rememberFields consumes it', () => {
+  const source = readFileSync(new URL('../docs/.vitepress/theme/components/EliteBoxSettings.vue', import.meta.url), 'utf8');
+  assert.ok(source.indexOf('const assumeMaxLevel=ref(false);') < source.indexOf("rememberFields('elite',{teamCount,assumeMaxLevel});"));
 });
