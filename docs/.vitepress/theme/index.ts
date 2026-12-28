@@ -45,6 +45,7 @@ export default {
     app.component('RankPriorityView', deferred(() => import('./components/RankPriorityView.vue')));
     app.component('ShinyPriorityView', deferred(() => import('./components/ShinyPriorityView.vue')));
     app.component('GrowthRouteView', deferred(() => import('./components/GrowthRouteView.vue')));
+    app.component('GrowthRouteV8View', deferred(() => import('./components/GrowthRouteV8View.vue')));
     app.component('SecretsGuideView', deferred(() => import('./components/SecretsGuideView.vue')));
     app.component('MegaGuideView', deferred(() => import('./components/MegaGuideView.vue')));
     app.component('BossAuraView', deferred(() => import('./components/BossAuraView.vue')));
