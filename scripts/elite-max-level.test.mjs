@@ -26,4 +26,8 @@ test('Elite Earnings uses the Lv.100 solver Box with a separate report namespace
   const earnings = readFileSync(new URL('../docs/.vitepress/theme/components/EliteEarningsView.vue', import.meta.url), 'utf8');
   assert.match(earnings, /useEliteEarnings\(solverBox,solverRevision\)/);
   assert.match(earnings, /:box="box"/);
+  // inventory() rejects revisions containing ':', so the cache suffix must not use one.
+  const revisionLine = earnings.match(/const solverRevision=.*/)?.[0] ?? '';
+  assert.ok(revisionLine && !revisionLine.includes(':lvl100'));
+  assert.match(revisionLine, /-lvl100/);
 });

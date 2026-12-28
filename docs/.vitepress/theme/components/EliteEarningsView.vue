@@ -22,7 +22,7 @@ const {box,error,revision}=useBox();
 const assumeMaxLevel=ref(false);
 rememberFields('elite-earnings',{assumeMaxLevel});
 const solverBox=computed(()=>assumeMaxLevel.value?maxLevelBox(box.value):box.value);
-const solverRevision=computed(()=>assumeMaxLevel.value?`${revision.value}:lvl100`:revision.value);
+const solverRevision=computed(()=>assumeMaxLevel.value?`${revision.value}-lvl100`:revision.value);
 const {results,active,count,quality,calendar,total,recheck,workers,maxWorkers,threshold,split,region,input,forme,loading,unavailable,failure,run,stop}=useEliteEarnings(solverBox,solverRevision);
 const search=ref(''),filter=ref('all'),kind=ref(''),selected=ref(null);
 const chroma=computed(()=>selected.value?.tier===0);
