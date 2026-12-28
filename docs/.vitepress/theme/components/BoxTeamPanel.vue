@@ -9,6 +9,7 @@ import {useBoxRecommendations} from '../utils/boxTeam/useBoxRecommendations';
 import {poolLimit} from '../utils/boxTeam/blockPool.mjs';
 import TeamSimulationLink from './TeamSimulationLink.vue';
 import {boxSimulation} from '../utils/boxTeam/simulationLink.mjs';
+import {maxLevelBox} from '../utils/eliteMaxLevel.mjs';
 import BoxTieNotice from './BoxTieNotice.vue';
 import BoxTeamArena from './BoxTeamArena.vue';
 import EliteBoxRankings from './EliteBoxRankings.vue';
@@ -47,11 +48,12 @@ const levels=[
   ['standard','标准','Standard',1000],
   ['deep','深度','Deep',10000]
 ];
-const request=computed(()=>props.source==='box'&&box.value?{
+const solverBox=computed(()=>props.mode==='elite'&&props.context?.assumeMaxLevel?maxLevelBox(box.value):box.value);
+const request=computed(()=>props.source==='box'&&solverBox.value?{
   mode:props.mode,target:props.target,context:props.context,night:props.night,
   ...(props.mode==='underground'&&props.context?.goal?.candy&&props.context.goal.stones.length
     ?{undergroundFocus:props.undergroundFocus??'balanced'}:{}),
-  box:box.value,revision:revision.value,quality:quality.value
+  box:solverBox.value,revision:revision.value,quality:quality.value
 }:null);
 const {report,steps,progress,restored,workerLimit,generate,cancel}=useBoxRecommendations(request,undefined,props.mode);
 const hasResult=computed(()=>(props.mode!=='underground'||!progress.value)&&['complete','partial'].includes(report.value?.status));

@@ -709,8 +709,8 @@ function jumpToBaseBoss(baseId: number) {
                 @change="entry = $event"
               />
             </template>
-            <template #result="{ report, simulation, revision, teamIndex }">
-              <EliteBoxResult v-if="simulation" :report="report" :simulation="simulation" :revision="revision" :team-index="teamIndex" />
+            <template #result="{ report, simulation, revision, teamIndex, box }">
+              <EliteBoxResult v-if="simulation" :report="report" :simulation="simulation" :revision="revision" :team-index="teamIndex" :box="box" />
               <EliteTrainingPlan v-if="simulation" :simulation="simulation" />
             </template>
           </BoxTeamPanel>

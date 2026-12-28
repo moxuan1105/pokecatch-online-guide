@@ -5,6 +5,7 @@ import { tasteText } from '../utils/teamSimulation.mjs';
 import EliteBattleReport from './EliteBattleReport.vue';
 import BoxMoveSettings, { moveName } from './BoxMoveSettings.vue';
 import BoxSwitchState from './BoxSwitchState.vue';
+import { originalLevel, pendingLevelUps } from '../utils/eliteMaxLevel.mjs';
 
 type Plan = {
   order:string[]; opening:string[]; openingSlots?:number;
@@ -17,10 +18,14 @@ const props=defineProps<{
   report:{plans:Plan[]; revision:number|string;guest?:{used:boolean}}; revision:number|string;
   teamIndex?:number;
   simulation:{team:Member[]; autoSwitch:boolean; seed:number};
+  box?:{mons:unknown[]};
 }>();
 const {t,tf,pokeName,typeName}=useLocale();
 const plan=computed(()=>props.report.revision===props.revision?props.report.plans[props.teamIndex??0]:null);
 const score=computed(()=>plan.value?.selected);
+const pending=computed(()=>plan.value?pendingLevelUps(props.box,plan.value.order):[]);
+const levelFrom=(i:number)=>plan.value?originalLevel(props.box,plan.value.order[i]):null;
+const levelTag=(i:number)=>{const lv=levelFrom(i);return lv!=null&&lv<100?`Lv.${lv} → 100`:`Lv.${props.simulation.team[i]?.level??100}`;};
 const statName=(key:string)=>({atk:t('物攻','Atk'),spa:t('特攻','SpA'),def:t('物防','Def'),
   spd:t('特防','SpD'),spe:t('速度','Spe')}[key]);
 // Use the very same team that the simulator receives, including accepted
@@ -46,7 +51,7 @@ function copyTeam(){
   const lines=[`${t('推荐编队','Recommended team')} · ${tf('胜率 {r}%','Win {r}%',{r:rate})} · ${props.simulation.autoSwitch?t('自动替换已开','Auto-switch on'):t('自动替换已关','Auto-switch off')}`];
   for(const [i,row] of lineup.value.entries()){
     const {member,lead,taste,restore}=row;
-    const tags=[`Lv.${member.level}`,`R${member.rank}`];
+    const tags=[levelTag(i),`R${member.rank}`];
     if(member.shiny)tags.push(`${t('图鉴','Dex')} +${member.shinyBonus}%`);
     if(lead)tags.push(t('首发','Lead'));
     if(taste)tags.push(taste.replaceAll(' / ', ' · '));
@@ -70,6 +75,9 @@ function copyTeam(){
         {{ copyFailed ? t('复制失败','Copy failed') : copied ? t('已复制','Copied') : t('复制配队','Copy team') }}
       </button>
     </header>
+    <p v-if="pending.length" class="eb-level-note" data-elite-level-pending role="status">
+      {{ tf('按 Lv.100 计算：{n} 只成员尚未练满，已在下方标注（当前等级 → Lv.100）。','Calculated at Lv.100: {n} members are not max level yet and are marked below (current → Lv.100).',{n:pending.length}) }}
+    </p>
     <p v-if="!score.wins" class="eb-warning" data-elite-zero>
       {{ t('本次模拟未获胜，请尝试较低难度或调整队伍。','No wins in this sample. Try an easier difficulty or a different team.') }}
     </p>
@@ -79,7 +87,7 @@ function copyTeam(){
           <summary>{{ t('核对出战配置','Check battle setup') }}</summary>
           <div>{{ t('种子','Seed') }} {{ simulation.seed }}</div>
           <div v-for="({member,taste},i) in lineup" :key="i">
-            {{ i+1 }}. {{ lineup[i].guest?t('借员 · ','Guest · '):'' }}{{ pokeName(member.id) }}{{ member.shiny?' ★':'' }} · Lv.{{ member.level }} · R{{ member.rank }}<template v-if="member.shiny"> · {{ t('图鉴','Dex') }} +{{ member.shinyBonus }}%</template><template v-if="taste"> · {{ taste }}</template>
+            {{ i+1 }}. {{ lineup[i].guest?t('借员 · ','Guest · '):'' }}{{ pokeName(member.id) }}{{ member.shiny?' ★':'' }} · {{ levelTag(i) }} · R{{ member.rank }}<template v-if="member.shiny"> · {{ t('图鉴','Dex') }} +{{ member.shinyBonus }}%</template><template v-if="taste"> · {{ taste }}</template>
             <BoxMoveSettings :ban="member.ban" />
           </div>
         </details>
@@ -94,7 +102,7 @@ function copyTeam(){
               </svg>{{ t('好友借员','Guest') }}
             </b>
             <b v-if="lineup[i].lead" class="eb-lead">{{ t('首发','Lead') }}</b>
-            <span>Lv.{{ lineup[i].member.level }} · R{{ lineup[i].member.rank }}<template v-if="lineup[i].member.shiny"> · {{ t('图鉴','Dex') }} +{{ lineup[i].member.shinyBonus }}%</template></span>
+            <span :class="{'eb-level-warn':levelFrom(i)!=null&&levelFrom(i)!<100}">{{ levelTag(i) }} · R{{ lineup[i].member.rank }}<template v-if="lineup[i].member.shiny"> · {{ t('图鉴','Dex') }} +{{ lineup[i].member.shinyBonus }}%</template></span>
           </div>
           <BoxMoveSettings :ban="lineup[i].member.ban" :restore="lineup[i].restore" />
         </div>
@@ -104,6 +112,8 @@ function copyTeam(){
 </template>
 
 <style scoped>
+.eb-level-note { margin:6px 0; font-size:13px; color:var(--pc-warn); font-weight:650; }
+.eb-level-warn { color:var(--pc-warn); font-weight:700; }
 .eb-result {min-width:0;color:var(--vp-c-text-1);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
 header,.eb-build {display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 header {border-bottom:3px solid var(--accent);padding-bottom:10px;margin-bottom:12px}

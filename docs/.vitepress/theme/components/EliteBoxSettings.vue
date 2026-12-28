@@ -25,7 +25,8 @@ const link = computed(() => side.value !== undefined ? side.value : choice.value
 const enabled=ref(false),rank=ref(5),bonus=ref<number|string>(20),taste=ref(true);
 rememberFields('elite/guest',{enabled,rank,bonus,taste});
 const teamCount=ref(1);
-rememberFields('elite',{teamCount});
+rememberFields('elite',{teamCount,assumeMaxLevel});
+const assumeMaxLevel=ref(false);
 const attempt=ref(4);
 rememberFields('elite/guest/'+props.target.id,{attempt});
 const askReplay=computed(()=>needsReplayChoice(props.target));
@@ -39,6 +40,7 @@ const messages: Record<string,[string,string]>={
 };
 const context = computed(() => ({
   simulation:true, linkTo:link.value, eliteTeamCount:teamCount.value, eliteRoster:borrowing.value?'guest':'own',
+  assumeMaxLevel:assumeMaxLevel.value,
   ...best.value!==undefined&&{eliteBest:best.value},
   ...borrowing.value&&{eliteGuest:{rank:rank.value,bonus:bonus.value,taste:taste.value}}
 }));
@@ -86,6 +88,9 @@ watch(check, value => emit('change', {
           </div>
         </div>
       </div>
+      <label class="max-level"><input type="checkbox" v-model="assumeMaxLevel" data-assume-max-level>
+        {{ t('按 100 级计算（未达 100 级的成员将在结果中标注）','Calculate at Lv. 100 (members below Lv. 100 are marked in results)') }}
+      </label>
       <p v-if="reason" data-guest-reason>{{ t(...messages[reason]) }}</p>
       <div v-else-if="enabled" class="guest">
         <p>{{ t('按已解锁预演，每队借一只。实际可借成员以游戏好友列表为准。',
@@ -130,6 +135,8 @@ watch(check, value => emit('change', {
 .roster button[aria-pressed=true] {background:var(--accent);color:white;box-shadow:0 2px 4px #152e4424}
 .roster button:disabled {opacity:.6;cursor:not-allowed}
 .roster button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.eb-settings .max-level {display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;color:var(--vp-c-text-1);font-weight:600;margin-top:4px}
+.eb-settings .max-level input {width:17px;height:17px;flex-shrink:0;accent-color:var(--accent)}
 .eb-settings .guest-toggle {display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;color:var(--vp-c-text-1);font-weight:600}
 .guest-toggle input {width:17px;height:17px;flex-shrink:0;accent-color:var(--accent)}
 .eb-settings p {font-size:13px;line-height:1.55;margin:3px 0;overflow-wrap:anywhere}

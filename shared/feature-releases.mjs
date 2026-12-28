@@ -28,6 +28,7 @@ export const releases={
     entry('1.0.0','2026-12-21','可导入我的 Box，用整盒宝可梦模拟连续爬塔，查看通过层数分布和奖励。','Simulate a continuous climb using your full Box and review the distribution of floors cleared and rewards.')
   ],
   'sim/elite':[
+    entry('1.5.1','2026-12-28','精英挑战「我的 Box」可按 Lv.100 推算阵容，并标注尚未练满的成员与当前等级。','Elite Challenge My Box can plan lineups at Lv.100 and mark members that still need level training.'),
     entry('1.5.0','2026-12-27','带入推荐阵容时保留借员。需要先打四场野战的关卡会继承剩余体力和异常状态，胜率只统计进入首领战的场次。','Guided teams retain their loaned Pokémon. On routes with four wild battles, remaining HP and status carry over. Win rates count only attempts that reach the boss.'),
     entry('1.4.2','2026-12-27','精英挑战的异色捕捉按新版首领属性估算击败率和捕获时间，普通精英各阶参数不变。','Shiny challenge estimates use updated boss stats for win rates and catch times. Regular Elite tiers are unchanged.'),
     entry('1.4.1','2026-12-26','更新精英首领倍率和招式。普通传说捕获耗时按投球失败次数计入保底。','Updated Elite boss multipliers and moves. Normal legendary capture time accounts for pity from failed throws.'),
@@ -258,6 +259,7 @@ export const releases={
     entry('1.0.0','2026-12-14','提供 R0 和 R5 两档核心队伍。','Added core teams for R0 and R5.')
   ],
   'guide/legendary-challenges':[
+    entry('1.12.0','2026-12-28','精英挑战「我的 Box」新增「按 100 级计算」：未达 Lv.100 的成员在结果、复制文本与核对配置中标注「当前等级 → Lv.100」。','Elite Challenge My Box adds Calculate at Lv. 100: members below Lv.100 are marked as current level → Lv.100 in results, copied teams and setup checks.'),
     entry('1.11.0','2026-12-27','「我的 Box」在神兽战与精英战推荐下方新增「练度规划」：以当前推荐队为起点，模拟等级与进阶升级，给出达到 80% / 95% / 99% 通关率的下一步优先培养对象与目标练度。','My Box now includes a Training plan below legendary and Elite recommendations. It simulates level and rank upgrades from the current team and shows which member to train next and to what build for an 80% / 95% / 99% clear rate.'),
     entry('1.10.1','2026-12-27','调整「我的 Box」复制配队的口味与招式分隔符，避开导入插件用于分队的斜杠。','Adjusted taste and move separators in the My Box copied team so the team importer does not split one member into several.'),
     entry('1.10.0','2026-12-27','「我的 Box」推荐编队新增「复制配队」，按出战顺序复制成员、等级、进阶、异色图鉴加成、口味及禁招与恢复调整。','My Box recommended teams can now be copied in battle order with levels, ranks, Shiny Dex bonuses, tastes, and disabled or restored moves.'),
