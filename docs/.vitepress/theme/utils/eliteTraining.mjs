@@ -49,14 +49,11 @@ export function trainingOptions(primary,friends=[],{t,regionName,pokeName},regio
       }
     }
   }
+  // Each member shows its own Dex bonus and taste. Keep only changes in the selector.
   const dex=m=>percent(m.shinyBonus);
-  if(uniform(teams.flat().map(dex)))fixed.push(t('异色图鉴','Shiny Dex')+' '+dex(teams[0][0]));
-  else {
-    add(loans[0]?t('本方图鉴','Owned Dex'):t('异色图鉴','Shiny Dex'),
-      owned.map(ms=>field(ms,dex,m=>regionName(regions[m.id]))));
-    if(loans[0])add(t('好友图鉴','Friend Dex'),loans.map(dex));
-  }
-  // The lineup always gives each member's exact stats and penalties.
+  add(loans[0]?t('本方图鉴','Owned Dex'):t('异色图鉴','Shiny Dex'),
+    owned.map(ms=>field(ms.filter(m=>m.shiny),dex,m=>regionName(regions[m.id]))),false);
+  if(loans[0])add(t('好友图鉴','Friend Dex'),loans.map(m=>m.shiny?dex(m):''),false);
   add(t('口味','Taste'),owned.map(ms=>field(ms,flavor,name)),false);
   if(loans[0])add(t('好友口味','Friend taste'),loans.map(flavor),false);
   const rows=[];

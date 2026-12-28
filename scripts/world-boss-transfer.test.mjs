@@ -61,8 +61,9 @@ test('public capture preserves the original sample windows and the complete card
   assert.equal(guideCapture(493,{key:'missing'}),null);
 });
 
-test('a recalled report uses the stored order with moves open and leaves the imported Box alone',()=>{
+test('both previews transfer before Sinnoh clear, keep the stored order and leave the Box alone',()=>{
   const {box}=example({autoSwitch:false});
+  box.eliteProgress={zones:{},leagues:{},access:{regions:['kanto'],underground:false,forms:false}};
   const before=structuredClone(box);
   for(const phase of ['capture','shield']){
     const q=worldRequest({box,phase,revision:7,boost:2});

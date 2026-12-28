@@ -2,7 +2,7 @@ import {computed,onBeforeUnmount,onDeactivated,onMounted,shallowRef,toValue,watc
 import {boxKey} from '../box.mjs';
 import {findReport,keepReport,storedReport} from './session.js';
 import {reportAlgorithm,borrowKey} from './request.mjs';
-import {trackBorrowProgress} from './borrowProgress.mjs';
+import {startSteps,advanceSteps,endSteps} from '../undergroundBoxSteps.mjs';
 import {guestVersion} from '../eliteBoxGuest.mjs';
 
 const loadWorker=()=>import('./recommendationClient.mjs').then(m=>m.createRecommendationClient);
@@ -11,7 +11,7 @@ const expeditions=new WeakMap();
 // A run owns its snapshot, progress and solver, never the component or its request ref.
 function createRun(load){
   const report=shallowRef(null),progress=shallowRef(null),restored=shallowRef(false);
-  const provisional=shallowRef(null);
+  const steps=shallowRef(null);
   const workerLimit=shallowRef('auto');
   let solver,active,reading,current,panels=0;
   function cancel(){
@@ -19,7 +19,7 @@ function createRun(load){
     const job=active;
     active=undefined;
     progress.value=null;
-    provisional.value=null;
+    if(job&&steps.value)steps.value=endSteps(steps.value,'cancelled');
     job?.handle?.cancel();
   }
   function dispose(){
@@ -30,6 +30,7 @@ function createRun(load){
     cancel();
     dispose();
     current=undefined;
+    steps.value=null;
     report.value=null;
     restored.value=false;
   }
@@ -47,6 +48,7 @@ function createRun(load){
     if(current?.mode!==next.mode||current.revision!==next.revision)dispose();
     cancel();
     current=next;
+    steps.value=null;
     report.value=null;
     restored.value=false;
     if(!next.ready)return;
@@ -54,9 +56,10 @@ function createRun(load){
     const value=findReport(next.mode,next.key)??await storedReport(next.mode,next.key);
     if(reading!==token)return;
     report.value=value??null;
+    if(next.mode==='underground')steps.value=value?.undergroundSteps??null;
     restored.value=!!value;
   }
-  async function generate(input,signature,limit,focus){
+  async function generate(input,signature,limit){
     if(!input?.box||!input.target||active)return;
     reading=undefined;
     report.value=null;
@@ -67,9 +70,7 @@ function createRun(load){
     progress.value={phase:'loading'};
     try{
       const snapshot=JSON.parse(JSON.stringify(input));
-      // Like the worker limit, this changes scheduling only. It is not a
-      // plan key and never invalidates a complete result on its own.
-      if(mode==='underground'&&focus)snapshot.undergroundFocus=focus;
+      if(mode==='underground')steps.value=startSteps(snapshot);
       if(!solver){
         const create=await load(snapshot.mode);
         if(active!==job)return;
@@ -78,19 +79,24 @@ function createRun(load){
       progress.value={phase:'starting'};
       job.handle=solver.start(snapshot,event=>{
         if(active!==job)return;
-        if(mode==='underground'&&event.provisional){
-          provisional.value=event.provisional;
-          return;
-        }
-        progress.value=trackBorrowProgress(snapshot,progress.value,event);
+        progress.value=event;
+        if(steps.value)steps.value=advanceSteps(steps.value,progress.value);
       },limit);
       const result=await job.handle.result;
-      if(active===job&&result.status!=='cancelled'){
-        report.value=result;
-        if(result.status==='complete'||result.status==='partial')void keepReport(mode,key,result);
+      if(active!==job)return;
+      const finished=result.status==='complete'||result.status==='partial';
+      if(steps.value){
+        const outcome=finished?'done':result.status==='cancelled'?'cancelled':
+          ['not-found','impossible','pending','locked'].includes(result.status)?'empty':'error';
+        steps.value=result.cached?result.undergroundSteps:endSteps(steps.value,outcome);
+      }
+      if(result.status!=='cancelled'){
+        report.value=finished&&steps.value?{...result,undergroundSteps:steps.value}:result;
+        if(finished)void keepReport(mode,key,report.value);
       }
     }catch{
       if(active===job){
+        if(steps.value)steps.value=endSteps(steps.value,'error');
         report.value={status:'error',reason:solver?'COMPUTE_FAILED':'LOAD_FAILED'};
         dispose();
       }
@@ -98,12 +104,11 @@ function createRun(load){
       if(active===job){
         active=undefined;
         progress.value=null;
-        provisional.value=null;
         if(!panels)dispose();
       }
     }
   }
-  return {report,provisional,progress,restored,workerLimit,generate,cancel,select,release,attach,detach};
+  return {report,steps,progress,restored,workerLimit,generate,cancel,select,release,attach,detach};
 }
 
 // Only Underground survives SPA navigation. Invalidation must also reach a
@@ -130,6 +135,7 @@ export function useBoxRecommendations(request,load=loadWorker,mode){
     // Older elite reports were shortlisted by total damage and lack win-only rounds.
     const identity=mode==='elite'?[revision,settings,reportAlgorithm(mode),guestVersion]:[revision,settings];
     if(mode==='underground'){
+      identity.push('ug-selected-f39');
       if(settings.context?.borrowTier!==undefined)identity.push(borrowKey);
       else if(settings.loans!==undefined&&settings.context?.useLoans!==false)identity.push('borrow-multi-2');
     }
@@ -159,6 +165,6 @@ export function useBoxRecommendations(request,load=loadWorker,mode){
     window.removeEventListener('pageshow',resume);
     run.detach();
   });
-  const generate=(limit,focus)=>run.generate(toValue(request),signature.value,limit,focus);
-  return {report,provisional:run.provisional,progress,restored,workerLimit,generate,cancel};
+  const generate=(limit)=>run.generate(toValue(request),signature.value,limit);
+  return {report,steps:run.steps,progress,restored,workerLimit,generate,cancel};
 }

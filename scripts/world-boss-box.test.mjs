@@ -103,15 +103,21 @@ test('world picker allows both colors, multiple legends, not two Megas or a loan
   assert.throws(()=>captureModel(q,team.slice(0,2)),/INVALID_PARTY/);
 });
 
-test('Sinnoh check and phase-specific side, old export without league data',()=>{
+test('world previews ignore Sinnoh progress but keep phase-specific side selection',()=>{
   const box=fixture([25,12]);
   box.linkTo='unova';box.mons[1].away=true;
   assert.equal(run(box).eligible,2);
   assert.equal(run(box,'capture').eligible,1);
-  delete box.linkTo;
-  assert.equal(run(box,'capture').eligible,1);
+  const shield=run(box),capture=run(box,'capture');
+  assert.deepEqual(capture.order,['1:0']);
   box.eliteProgress={leagues:{},zones:{},access:{underground:true,forms:false,regions:['kanto']}};
-  for(const mode of ['shield','capture'])assert.equal(run(box,mode).status,'locked');
+  assert.deepEqual(run(box),shield);
+  assert.deepEqual(run(box,'capture'),capture);
+  box.linkTo='sinnoh';
+  assert.deepEqual(run(box,'capture').order,['1:1']);
+  delete box.eliteProgress;
+  delete box.linkTo;
+  assert.deepEqual(run(box,'capture'),capture);
 });
 
 test('phase, boss, rules, revision, quality and boost isolate requests',()=>{

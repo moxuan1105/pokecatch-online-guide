@@ -13,7 +13,6 @@ export function worldReplay(input, savedKey, report, sample = {}) {
   const shield = q.phase === 'shield';
   const mode = shield ? 'worldboss' : 'worldCatch';
   const stock = inventory(q.revision, q.box);
-  if (q.box.eliteProgress?.access && !q.box.eliteProgress.access.regions.includes('sinnoh')) return null;
   let fields, order;
   if (shield) {
     const { index, targetDmg, seed, runs } = sample;

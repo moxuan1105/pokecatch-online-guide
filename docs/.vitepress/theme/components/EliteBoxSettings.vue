@@ -7,7 +7,7 @@ import { rememberFields } from '../utils/boxTeam/session';
 import { cardBonuses, guestAccess, needsReplayChoice } from '../utils/eliteBoxGuest.mjs';
 
 const props = defineProps<{
-  box: {linkTo?: string | null; mons: unknown[]; eliteProgress?:object};
+  box: {linkTo?: string | null; mons: unknown[]};
   revision: number | string;
   target: {id: number | string; tier: number; encounter?:string};
 }>();
@@ -26,24 +26,16 @@ const enabled=ref(false),rank=ref(5),bonus=ref<number|string>(20),taste=ref(true
 rememberFields('elite/guest',{enabled,rank,bonus,taste});
 const teamCount=ref(1);
 rememberFields('elite',{teamCount});
-const previous=ref<number|''>('');
-rememberFields('elite/guest/'+props.target.id,{previous});
-const askReplay=computed(()=>needsReplayChoice(props.box,props.target));
-const best=computed(()=>askReplay.value&&previous.value!==''?previous.value:undefined);
-const reason=computed(()=>guestAccess(props.box,props.target,link.value,best.value));
+const attempt=ref(4);
+rememberFields('elite/guest/'+props.target.id,{attempt});
+const askReplay=computed(()=>needsReplayChoice(props.target));
+const best=computed(()=>askReplay.value?attempt.value:undefined);
+const reason=computed(()=>guestAccess(props.target,link.value,best.value));
 const borrowing=computed(()=>enabled.value&&!reason.value);
 const messages: Record<string,[string,string]>={
   roam:['普通游走使用冒险队，不能借员。','Roaming uses the adventure party. Guests cannot join.'],
-  confirm:['借员仅可参加首次通关，请先选择挑战类型。','Select the attempt type. Guests can join a first clear only.'],
   replay:['精英 V 复战会移除借员，只推荐自有队。','Elite V rematches remove guests. Only owned teams apply.'],
-  cleared:['已完成这个阶段，无法再次借员进场。','This stage is already complete. Guests cannot enter again.'],
-  previous:['需先完成前序阶段，异色捕获需通过 V。','Clear earlier tiers first. Shiny capture requires tier V.'],
-  region:['需通关目标和借员所在地区的联盟，且队伍需在同一侧。','Clear both regional Leagues and check the linked side.'],
-  base:['需先持有对应的宝可梦本体。','Obtain the required base Pokémon first.'],
-  unlock:['需先解锁地下通道。','Unlock the Underground first.'],
-  forms:['需先登记代欧奇希斯的四种形态。','Register all four Deoxys forms first.'],
-  genesect:['需先捕获异色盖诺赛克特本体。','Catch shiny Genesect in its base form first.'],
-  capture:['需先完成普通团战捕获。','Complete the normal raid capture first.']
+  region:['借员和目标需在同一侧。','The guest and target must be on the same side of the link.']
 };
 const context = computed(() => ({
   simulation:true, linkTo:link.value, eliteTeamCount:teamCount.value, eliteRoster:borrowing.value?'guest':'own',
@@ -71,9 +63,8 @@ watch(check, value => emit('change', {
     </div>
     <div v-else-if="check.status === 'invalid'" role="status">{{ t('请检查目标和 Box 文件。','Check your target and Box file.') }}</div>
     <template v-else-if="check.status==='ready'">
-      <label v-if="askReplay">{{ t('旧 Box · 精英 V','Older Box · Elite V') }}
-        <select v-model="previous" class="pc-select" data-guest-previous>
-          <option value="">{{ t('未确认','Unknown') }}</option>
+      <label v-if="askReplay">{{ t('精英 V 挑战类型','Elite V attempt') }}
+        <select v-model="attempt" class="pc-select" data-guest-previous>
           <option :value="4">{{ t('首次挑战 V','First clear attempt') }}</option>
           <option :value="5">{{ t('已通关，准备复战','Rematch') }}</option>
         </select>
@@ -97,10 +88,8 @@ watch(check, value => emit('change', {
       </div>
       <p v-if="reason" data-guest-reason>{{ t(...messages[reason]) }}</p>
       <div v-else-if="enabled" class="guest">
-        <p>{{ t('每队推荐借一只，实际可借成员以游戏好友列表为准。',
-          'Each team needs one guest. Check availability in your in-game friend list.') }}</p>
-        <p v-if="!box.eliteProgress&&!askReplay">{{ t('旧 Box 未记录进度，按已解锁的首次挑战试算。',
-          'No progress in this export. Assumes an unlocked first clear.') }}</p>
+        <p>{{ t('按已解锁预演，每队借一只。实际可借成员以游戏好友列表为准。',
+          'Assumes the battle is unlocked. Each team uses one guest from your in-game friend list.') }}</p>
         <div class="guest-fields">
           <label>{{ t('借员等级 100 · 进阶','Lv. 100 guest · Rank') }}
             <select class="pc-select" v-model="rank" data-guest-rank>

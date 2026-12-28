@@ -32,8 +32,15 @@ function assignBlocks(tasks){
 
 // One solver, one import/rules snapshot. A panel is a contiguous prefix of
 // ranges() for one resolved formation. Retain whole teams instead of evicting
-// the first seeds while scanning the next loan. Deep uses 10 / 100 blocks.
-export function createUndergroundSamples(workerFactory){
+// the first seeds while scanning the next loan. Screen prefixes end at 10, 30 and 100.
+// Only the solver's already-admitted teams may share a combat panel.
+// The worker still receives the actual team. Do not change the keys in the
+// roster, selection, final move checks, reservations or loan accounting.
+function combatMember({key,source,away,owner,loanKey,points,regionOk,usedToday,...state}){
+  return state;
+}
+
+export function createUndergroundSamples(workerFactory,{admitted=false}={}){
   const screen=new Map(),verify=new Map();
   // Later objectives can revisit a formation after the block LRU has turned
   // over. Store the longest total plus the exact standard-grade prefix.
@@ -82,9 +89,9 @@ export function createUndergroundSamples(workerFactory){
   function panel(input,first){
     const early=first.runs===10;
     const store=early?screen:verify,limit=early?2304:128;
-    // Includes ordered member keys, form, training, dex, final bans and the
-    // actual conditions. Neither the payout nor the chosen edit is cached.
-    const key=JSON.stringify([input,first.seed,first.runs]);
+    // Per-seed timing traces read the loan's sandbox slot even after a KO.
+    const battle=admitted&&!input.perSeed?{...input,team:input.team.map(combatMember)}:input;
+    const key=JSON.stringify([battle,first.seed,first.runs]);
     const blocks=store.get(key)??[];
     store.delete(key);
     if(store.size>=limit)store.delete(store.keys().next().value);
@@ -92,7 +99,7 @@ export function createUndergroundSamples(workerFactory){
     // Sparse integer floor keys can allocate hundreds of empty slots per
     // histogram. Keep exact, finite simulateBatch totals as compact JSON.
     return {key,get:i=>blocks[i]&&JSON.parse(blocks[i]),
-      prefix:()=>blocks.slice(0,early?3:10),
+      prefix:()=>blocks.slice(0,early?(admitted?2:3):10),
       restore:prefix=>{for(let i=blocks.length;i<prefix.length;i++)blocks.push(prefix[i]);},
       append:b=>blocks.push(JSON.stringify(b)),size:()=>blocks.length};
   }
@@ -109,7 +116,7 @@ export function createUndergroundSamples(workerFactory){
     const result=await pool.run({revision,tasks:queue.tasks,take:assignBlocks(queue.tasks)},progress).result;
     if(result.status!=='complete')return result;
     const stats=rows.map(totals);
-    const reused=inputs.length*parts.length*parts[0].runs-result.computed;
+    const reused=inputs.length*parts.reduce((n,p)=>n+p.runs,0)-result.computed;
     return {...result,stats,reused};
   }
   async function finalists(revision,teams,blocks,progress){

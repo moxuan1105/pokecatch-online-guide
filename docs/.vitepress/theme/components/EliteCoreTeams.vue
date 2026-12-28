@@ -92,7 +92,7 @@ const cards=computed(()=>result.value.groups.map(primary=>{
           <span v-if="card.requirements.early">{{ t('仅供提前规划，进阶和口味无法调低。','Plan ahead. Ranks and taste boosts cannot be lowered.') }}</span>
         </div>
       </div>
-      <EliteLineup compact grouped-training :team="card.request.team" />
+      <EliteLineup compact :team="card.request.team" />
       <div v-if="card.rows.length" class="ec-builds">
         <div v-for="(row,j) in card.rows" :key="j" class="ec-row" role="group" :aria-label="row.label">
           <span class="ec-label">{{ row.label }}</span>

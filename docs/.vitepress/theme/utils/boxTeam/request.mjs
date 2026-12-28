@@ -154,7 +154,7 @@ export function requestContext(input,stock=inventory(input.revision,input.box)){
       (context.eliteRoster==='guest')!==(context.eliteGuest!==undefined)))return invalid;
   if(mode==='elite'&&simulation&&context.eliteGuest!==undefined){
     if(!context.eliteGuest)return invalid;
-    const guests=eliteGuests(input.box,target,linkTo,stock.revision,context);
+    const guests=eliteGuests(target,linkTo,stock.revision,context);
     if(!guests)return invalid;
     const {loans,reason}=guests;
     pool={loans,guestReason:reason,loanByKey:new Map(loans.map(m=>[m.key,m]))};

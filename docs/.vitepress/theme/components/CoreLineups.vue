@@ -20,6 +20,7 @@ const name = id => (id < 0 ? t('普通色 · ', 'Regular · ') : '') + pokeName(
 const pct = s => +(100*s.wins/s.n).toFixed(1) + '%';
 const num = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
 const dex = n => '+' + n + '%';
+const dexLabel = n => t('异色图鉴','Shiny Dex') + ' ' + dex(n);
 const flavor = k => ({atk:t('辣','Spicy'),spa:t('涩','Dry'),spd:t('苦','Bitter'),def:t('酸','Sour'),spe:t('甜','Sweet')})[k];
 const regionCost = region => regionName(region)+' '+data.dex[region][tier.value===6?0:1];
 const taste = ([up,h]) => t('喜'+flavor(up)+'忌'+flavor(h),flavor(up)+' / avoid '+flavor(h));
@@ -43,6 +44,7 @@ const plan = computed(()=>useLoan.value ? underground.loan : underground.own);
 const day = computed(()=>plan.value.screens[screen.value]);
 const role = computed(()=>members[selected.value]);
 const target = computed(()=>targets.find(x=>x.id===selected.value));
+// In core-route both the owned members and the loan card were measured at the selected tier.
 const squad = computed(()=>tier.value===6 ? target.value.low : target.value.high);
 const heading = computed(()=>mode.value==='day' ? t('地下派遣','Underground') :
   mode.value==='cost' ? t('首通奖励与培养投入','First clears and training') : name(selected.value));
@@ -155,8 +157,9 @@ async function show(kind,id=0){
         <ol class="six">
           <li v-for="(id,i) in squad.ids" :key="i" :class="{loan:id===squad.loan}">
             <img :src="img(id)" alt="">
-            <div><b>{{i+1}} · {{name(id)}}</b>
-              <small>{{id===squad.loan?t('借入 · ','Loan · '):''}}{{taste(id===squad.loan?squad.taste:members[id].taste)}}</small>
+            <div><b>{{i+1}} · {{id===squad.loan?t('借入 · ','Loan · '):''}}{{name(id)}}</b>
+              <small v-if="id>0" class="member-dex">{{dexLabel(tier)}}</small>
+              <small>{{taste(id===squad.loan?squad.taste:members[id].taste)}}</small>
             </div>
           </li>
         </ol>
@@ -250,6 +253,7 @@ async function show(kind,id=0){
           <div class="three">
             <div v-for="(id,j) in trip.ids" :key="j" :class="{loan:trip.guest===j}">
               <img :src="img(id)" alt="">{{trip.guest===j?t('借 · ','Loan · '):''}}{{name(id)}}
+              <small v-if="id>0" class="member-dex">{{dexLabel(20)}}</small>
               <small>{{taste(trip.guest===j?underground.tastes[id]:members[id].taste)}}</small>
             </div>
           </div>
@@ -346,6 +350,8 @@ dialog::backdrop { background: rgb(8 19 37 / 56%); }
 .trip span { color: var(--sub); padding-left: 12px; }
 .three { grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 6px; }
 .three > div { border-radius: 8px; text-align: center; gap: 3px; }
+.lineups .member-dex { color: var(--accent); font-weight: 600; }
+.three .member-dex { margin-top: auto; font-size: 11px; }
 @container pool (min-width: 781px) and (max-width: 970px) {
   .boss-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
 }

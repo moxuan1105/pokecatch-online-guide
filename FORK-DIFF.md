@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v0.19.0`（`864ab77`），合并提交 `2134965 Merge upstream/main v0.19.0`
+- 当前同步基线：`upstream/main` 的 `v0.19.1`（`16cdc3c`），合并提交见 `git log --grep 'Merge upstream/main v0.19.1'`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
@@ -36,7 +36,7 @@ git diff upstream/main HEAD
 本 fork 的玩家可见功能更新登记在 `shared/feature-releases.mjs`，与上游同步时须保留以下条目：
 
 - `tools/box` `1.4.1`：确认导入 Box 时同步点亮图鉴大全的已抓标记
-- `tools/box` `1.7.1`：导入 Box 时跳过当前数据未收录的新宝可梦并提示数量，其余成员与地下/工厂位置索引正常映射
+- `tools/box` `1.7.2`：导入 Box 时跳过当前数据未收录的新宝可梦并提示数量，其余成员与地下/工厂位置索引正常映射（同步上游 v0.19.1 的 1.7.1 后上移）
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
 - `guide/world-boss` `1.1.0`：世界首领页新增「我的 Box」护盾与捕获配队（全站模拟战计算原理与数据依据见 [SIMULATION.md](SIMULATION.md)）
@@ -57,12 +57,12 @@ git diff upstream/main HEAD
 2. **CI 配置**：`deploy.yml` 的 `git fetch ... data/daily-raids` 是 fork 的归档来源，上游该文件的其他改动（如 `NODE_OPTIONS` 构建内存）可正常合入。
 3. **功能版本登记**：fork 新增的 `tools/catch-locations` 已补 baseline 登记，`scripts/win-rate-feature-versions.test.mjs` 的页面与版本记录一致性检查通过。后续新增页面时须同步在 `shared/feature-releases.mjs` 登记。
 4. **本地构建**：若 IDE 终端注入 `node-safe-delete-shim`，VitePress 清理 `docs/.vitepress/.temp`（约 1700 个临时图片）时会触发批量删除守卫。构建前对本条命令设置 `CODEBUDDY_SAFE_DELETE_ENABLED=0` 即可，线上 Actions 不受影响。
-5. **Box 多存档位与外部写入**：`useBox.js` 的五存档位逻辑在读取 `boxSlotsKey` 后要把直接写入 `boxKey` 的变化同步回当前存档位，并容忍存档位初始化写入失败（如浏览器拒绝存储时仍能读取已有 Box），否则上游的异色交换来源切换与图鉴选择测试会失败。
-6. **上游测试版本断言**：上游 v0.18.0 将数据升级到 0.6.342 后，`box-team-parity.test.mjs`、`box-tie-impact.test.mjs` 的版本列表与 `box-worker-width.test.mjs` 的地下借位候选数断言未同步；fork 同步时已补齐 0.6.341 / 0.6.342 并把候选数断言更新为 4，后续合并须保留这些修正。
-7. **上游 v0.19.0 世界首领重构**：上游新增 `worldBossBox.mjs`、`worldBossCapture.mjs`、`worldBossShield.mjs`、`worldBossReplay.mjs`、`worldBossTransfer.mjs`、`WorldBossBox.vue` 等并重写 `WorldBossView.vue` 与 `docs/guide/world-boss.md`。fork 自研世界首领计算保留在 fork 原路径 `worldBossBox.mjs`，并把上游同名模块的 `worldRequest` / `worldKey` / `solveWorld` 导出合并进同一文件（fork 自有测试命名 `world-boss-mybox.test.mjs`，上游测试仍用 `world-boss-box.test.mjs`）；`WorldBossView.vue` 采用上游新版大众推荐页但把「我的 Box」指向 fork 的 `WorldBossBoxView.vue`；`WorldBossBox.vue` 保持上游版本以通过上游测试，后续合并冲突时两边导出都要保留。
-8. **带队模拟转移接口**：上游 v0.19.0 用 `worldBossTransfer.mjs` 的 `receiveWorldTeam()` 处理 `worldboss` / `worldCatch` 转移，`teamSimulation.mjs` 不再接受 `worldCatch`；fork 的捕获配队 `TeamSimulationLink` 仍可通过 `receiveWorldTeam()` 进入模拟器，`WinRateView` 同时保留 fork 的「导入配队」入口。
-9. **功能版本条目冲突**：上游 v0.19.0 与 fork 在同日发布了部分相同版本号（`tools/win-rate`、`guide/candy-factory`、`guide/bloc-boss`、`guide/legendary-challenges`、`guide/world-boss`、`sim/worldCatch`）。当前合并把 fork 条目上移到不冲突的版本并保持日期降序与版本降序，后续同步时须保留 `scripts/win-rate-feature-versions.test.mjs` 的通过状态。
-
+5. **Box 多存档位与外部写入**：`useBox.js` 的五存档位逻辑在读取 `boxSlotsKey` 后要把直接写入 `boxKey` 的变化同步回当前存档位，并容忍存档位初始化写入失败（如浏览器拒绝存储时仍能读取已有 Box），否则上游的异色交换来源切换与图鉴选择测试会失败。上游 v0.19.1 将 `MyBoxView.vue` 简化为单 Box 界面，合并时须保留 fork 的五存档位 UI 与 `useBox.js` 多存档位逻辑。
+6. **地下偏好分组禁招解析**：`boxTeam/openMoves.mjs` 的 `recommendationReport()` 除 `income`/`easy` 顶层 trips 外，还需解析 `report.borrow.fallback.preferences` 下各方案的 trips；上游 v0.19.1 的 `underground-f22.test.mjs` 也依赖该修复，合并时不要覆盖回上游的单层遍历。
+7. **上游测试版本断言**：上游 v0.18.0 将数据升级到 0.6.342 后，`box-team-parity.test.mjs`、`box-tie-impact.test.mjs` 的版本列表与 `box-worker-width.test.mjs` 的地下借位候选数断言未同步；fork 同步时已补齐 0.6.341 / 0.6.342；上游 v0.19.1 重写借位求解与 `box-worker-width.test.mjs` 断言（改为 `shortlisted>=3`），当前采用上游断言。
+8. **上游 v0.19.0 世界首领重构**：上游新增 `worldBossBox.mjs`、`worldBossCapture.mjs`、`worldBossShield.mjs`、`worldBossReplay.mjs`、`worldBossTransfer.mjs`、`WorldBossBox.vue` 等并重写 `WorldBossView.vue` 与 `docs/guide/world-boss.md`。fork 自研世界首领计算保留在 fork 原路径 `worldBossBox.mjs`，并把上游同名模块的 `worldRequest` / `worldKey` / `solveWorld` 导出合并进同一文件（fork 自有测试命名 `world-boss-mybox.test.mjs`，上游测试仍用 `world-boss-box.test.mjs`）；`WorldBossView.vue` 采用上游新版大众推荐页但把「我的 Box」指向 fork 的 `WorldBossBoxView.vue`；`WorldBossBox.vue` 保持上游版本以通过上游测试，后续合并冲突时两边导出都要保留。
+9. **带队模拟转移接口**：上游 v0.19.0 用 `worldBossTransfer.mjs` 的 `receiveWorldTeam()` 处理 `worldboss` / `worldCatch` 转移，`teamSimulation.mjs` 不再接受 `worldCatch`；fork 的捕获配队 `TeamSimulationLink` 仍可通过 `receiveWorldTeam()` 进入模拟器，`WinRateView` 同时保留 fork 的「导入配队」入口。
+10. **功能版本条目冲突**：上游 v0.19.0 与 fork 在同日发布了部分相同版本号（`tools/win-rate`、`guide/candy-factory`、`guide/bloc-boss`、`guide/legendary-challenges`、`guide/world-boss`、`sim/worldCatch`）。当前合并把 fork 条目上移到不冲突的版本并保持日期降序与版本降序，后续同步时须保留 `scripts/win-rate-feature-versions.test.mjs` 的通过状态。
 
 ## 本次新增的 BOX → 图鉴联动实现
 

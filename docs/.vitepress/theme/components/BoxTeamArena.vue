@@ -28,14 +28,13 @@ const title = computed(() => {
 const subtitle = computed(() => {
   if (props.mode === 'bloc' && foe.value) return t('宝可方块首领', 'Pokéblock Boss') + ' · #' + foe.value;
   if (props.mode === 'elite') return challenge.value?.label ?? t('精英挑战','Elite');
-  if (!props.report) return t('我的 Box · 成员预览','My Box · Preview');
   if (props.mode === 'candy') return t('推荐队伍','Recommended team');
   return props.dispatchPlan === 'easy' ? t('省操作优先 · 首队','Fewer visits · Team 1') : t('总收益优先 · 首队','Yield first · Team 1');
 });
 const member = key => props.box.mons[Number(key.split(':')[1])];
 const party = computed(() => {
-  const { report, mode, box } = props;
-  if (!report) return foe.value || mode === 'elite' ? [] : box.mons.slice(0,3);
+  const { report, mode } = props;
+  if (!report) return [];
   if (mode === 'bloc') return report.recommended.team;
   if (mode === 'elite') {
     const plan=report.plans[props.teamIndex];

@@ -125,6 +125,9 @@ test('restore only finished reports with the exact same settings and Box',async 
   const out={status:'partial',income:{count:3}};
   c.jobs[0].resolve(out);
   await run;
+  const finished=c.report.value;
+  assert.equal(finished.undergroundSteps.status,'done');
+  assert.deepEqual(finished,{...out,undergroundSteps:c.steps.value});
   c.request.value=null;
   for(const change of [{quality:'quick'},{night:!q.night},{context:{simulation:true}},
     {target:{...q.target,themes:['dark']}},{revision:q.revision+1}]){
@@ -132,7 +135,8 @@ test('restore only finished reports with the exact same settings and Box',async 
     assert.equal(c.report.value,null);
   }
   c.request.value=structuredClone(q);
-  assert.equal(c.report.value,out);
+  assert.equal(c.report.value,finished);
+  assert.equal(c.steps.value,finished.undergroundSteps);
   assert.equal(c.restored.value,true);
   assert.equal(c.jobs.length,1);
   c.request.value=null;

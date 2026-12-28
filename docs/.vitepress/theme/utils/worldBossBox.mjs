@@ -30,10 +30,8 @@ export function solveWorld(input,progress=()=>{}){
   const q=worldRequest(input),{revision,box,bossId,phase}=q;
   const stock=inventory(revision,box),{region}=bosses.get(bossId);
   const result={revision,bossId,phase};
-  const access=box.eliteProgress?.access;
-  if(access&&!access.regions.includes(region))return {...result,status:'locked'};
   // Shield uses S.mons. Capture enters a normal zone with the Sinnoh side.
-  // For a legacy file without linkTo, a completed Sinnoh is on the home side.
+  // Preview before unlocking too. Legacy exports without linkTo use the home side.
   const pool=stock.members.filter(m=>phase==='shield'||m.away===(stock.linkTo===region))
     .map(m=>({...m,ban:[]}));
   if(!pool.length)return {...result,status:'empty'};

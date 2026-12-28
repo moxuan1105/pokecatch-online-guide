@@ -177,6 +177,6 @@ test('cancel an in-flight final block, re-import and ignore the late worker repl
   q.revision++;q.box.mons[0].level++;
   const next=solver.start(q);release();
   const result=await next.result;assert(!result.cached);assert(result.computed>0);
-  assert.equal(result.revision,q.revision);assert.equal(result.borrow.search.candidates.length,1);
+  assert.equal(result.revision,q.revision);assert(result.borrow.search.shortlisted>0);assert(!('fallback' in result.borrow));
   solver.clear();assert.deepEqual(await solver.start(q).result,result);
 });

@@ -10,10 +10,11 @@ const make=(id,owned,loan,rank=5)=>({id,request:{team:[435,589,55501,289,376,462
 for(const en of [false,true]){
   const t=(zh,eng)=>en?eng:zh,locale={t,pokeName:String,regionName:String};
   const render=(list,other)=>trainingOptions(list,other,locale,regions);
-  test('one measured build has no switch, shared stats occur once '+en,()=>{
+  test('the team header keeps shared training but leaves Dex on members '+en,()=>{
     const {fixed,rows}=render([make(0,20,20)]);
-    assert.deepEqual(fixed,['Lv.100','R5',t('异色图鉴 +20%','Shiny Dex +20%')]);
+    assert.deepEqual(fixed,['Lv.100','R5']);
     assert.deepEqual(rows,[]);
+    assert.deepEqual(render([make(1,6,8)]).fixed,fixed);
   });
   test('two paths share one endpoint, with only measured Dex pairs '+en,()=>{
     const end=make(1,6,20);
@@ -23,6 +24,17 @@ for(const en of [false,true]){
     assert.deepEqual(rows.map(r=>r.label),[t('好友图鉴 +20% · 本方图鉴','Friend Dex +20% · Owned Dex'),
       t('本方图鉴 +6% · 好友图鉴','Owned Dex +6% · Friend Dex')]);
     assert.deepEqual(rows.map(r=>r.options.map(b=>b.detail)),[['+2%','+6%'],['+8%','+12%']]);
+  });
+  test('regular members do not contribute a Dex value to their region '+en,()=>{
+    const builds=[make(0,6,8),make(1,10,8)];
+    for(const {request:{team}} of builds){
+      // #589 and #55501 are both from Unova.
+      team[1].shiny=false;
+      team[1].shinyBonus=0;
+    }
+    const {rows}=render(builds);
+    assert.equal(rows[0].label,t('本方图鉴','Owned Dex'));
+    assert.deepEqual(rows[0].options.map(b=>b.detail),['+6%','+10%']);
   });
   test('a mixed rank shows the single exception and the remaining owned rank '+en,()=>{
     for(const i of [1,5]){
@@ -39,7 +51,8 @@ for(const en of [false,true]){
     other.request.team[5].shinyBonus=12;
     other.request.team[1].rank=5;
     const {rows,fixed}=render([base,other]);
-    assert.ok(fixed.includes(t('好友图鉴 +8%','Friend Dex +8%')));
+    assert.ok(fixed.every(text=>!/图鉴|Dex/.test(text)));
+    assert.doesNotMatch(rows[0].label,/好友图鉴|Friend Dex/);
     assert.match(rows[0].label,en?/Owned rank/:/本方进阶/);
     assert.match(rows[0].options[0].detail,en?/R3 · \+0% · Off/:/R3 · \+0% · 未开/);
     assert.match(rows[0].options[1].detail,/589 R5.*sinnoh \+12%.*\+20%/);

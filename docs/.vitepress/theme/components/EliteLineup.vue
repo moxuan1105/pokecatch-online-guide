@@ -4,8 +4,9 @@ import { tasteText } from '../utils/teamSimulation.mjs';
 import { moveName } from './BoxMoveSettings.vue';
 import { shinySpriteUrl, pokemonSpriteUrl } from '../utils/sprite';
 import { openQuickDex } from '../utils/quickDex';
+import rules from '../../data/win-rules.json';
 
-defineProps({ team:Array, shield:Boolean, lead:Number, leads:Array, compact:Boolean, groupedTraining:Boolean });
+defineProps({ team:Array, shield:Boolean, lead:Number, leads:Array, compact:Boolean });
 const { t, pokeName, typeName } = useLocale();
 const names = {atk:['物攻','Atk'],spa:['特攻','SpA'],def:['物防','Def'],spd:['特防','SpD'],spe:['速度','Spe']};
 function stat(key) { return t(...names[key]); }
@@ -24,11 +25,12 @@ function stat(key) { return t(...names[key]); }
         <img :src="m.shiny ? shinySpriteUrl(m.id) : pokemonSpriteUrl(m.id)" alt="" />
         <strong>{{ pokeName(m.id) }}<span v-if="m.shiny" class="el-star" :aria-label="t('异色','Shiny')"> ✦</span></strong>
       </button>
-      <div v-if="!groupedTraining" class="el-level">Lv.{{ m.level }} · {{ t('进阶','Rank') }} {{ m.rank }}</div>
-      <div v-if="shield">{{ m.shiny?t('异色','Shiny'):t('普通色','Regular') }}</div>
-      <div v-else-if="!groupedTraining && m.shiny" class="el-dex">{{ t('异色图鉴','Shiny Dex') }} +{{ m.shinyBonus }}%</div>
-      <div v-else-if="!m.shiny">{{ t('普通色','Regular') }}</div>
-      <div v-if="!shield && (m.taste || m.h)" class="el-flavor">
+      <div v-if="!compact" class="el-level">Lv.{{ m.level }} · {{ t('进阶','Rank') }} {{ m.rank }}</div>
+      <div v-if="!m.shiny" class="el-regular">{{ t('普通色','Regular') }}</div>
+      <div v-else-if="shield" class="el-shield">{{ t('异色固定','Fixed shiny bonus') }} <span>+{{ rules.shinyFoe * 100 }}%</span></div>
+      <div v-else class="el-dex">{{ t('异色图鉴','Shiny Dex') }} <span>+{{ m.shinyBonus }}%</span></div>
+      <div v-if="!shield && (m.taste || m.up)" class="el-flavor">
+        <small>{{ t('口味','Taste') }}</small>
         <span v-for="part in tasteText(m,stat).split(' / ')" :key="part">{{ part }}</span>
       </div>
       <div v-else-if="!shield">{{ t('无口味','No flavor') }}</div>
@@ -55,7 +57,8 @@ function stat(key) { return t(...names[key]); }
 .el-profile img {display:block;margin:7px auto 0;width:64px;height:64px;image-rendering:pixelated;object-fit:contain;}
 .el-profile strong {display:block;min-height:2.8em;overflow-wrap:anywhere;}
 .el-star {color:#f3b82a;text-shadow:0 0 1px #684603;}
-.el-flavor {display:flex;flex-wrap:wrap;justify-content:center;column-gap:4px}
+.el-flavor {display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px}
+.el-flavor small {font-size:inherit}
 .el-flavor span {white-space:nowrap;}
 .el-lead{display:inline-block;background:var(--vp-c-tip-soft);color:var(--vp-c-tip-1);border-radius:5px;padding:0 6px;line-height:1.6}
 .el-ban {display:inline-block;overflow-wrap:anywhere;padding:2px 5px;border-radius:4px;background:var(--vp-c-danger-soft);color:var(--vp-c-danger-1);}
@@ -87,9 +90,10 @@ function stat(key) { return t(...names[key]); }
 }
 .el-compact .el-profile strong {min-height:0;text-wrap:balance;max-width:100%}
 .el-compact .el-star {white-space:nowrap}
-.el-compact .el-level {width:92%;padding-top:5px;border-top:1px solid var(--line)}
+.el-compact .el-dex,.el-compact .el-regular {width:100%;padding-top:5px;border-top:1px solid var(--line)}
+.el-dex span,.el-shield span {white-space:nowrap;font-weight:600}
 .el-compact .el-flavor {margin-top:3px;gap:0 4px}
-.el-compact .el-flavor span:first-child {color:var(--blue);font-weight:600}
+.el-compact .el-flavor span:first-of-type {color:var(--blue);font-weight:600}
 .el-compact .el-ban {margin-top:4px}
 @container(max-width:520px){
   .el-compact {gap:5px}
