@@ -332,6 +332,7 @@ export const releases={
     ...baseline('按资源需求查找挂机地点。','Compare locations for idle farming.')
   ],
   'guide/growth-route':[
+    entry('1.2.0','2026-12-28','新增基于当前 0.6.342 战斗引擎重新求解的通关路线：按现行「每队最多 1 只传说/幻兽」规则给出 183 关的合法阵容与练度目标，并全部通过 1,000 场复核；旧版 v0.5.22 路线保留作历史参考。','Added a roadmap re-solved with the current 0.6.342 battle engine: legal lineups and training targets for 183 clears under the current 1-Legendary rule, all verified with 1,000 trials. The legacy v0.5.22 route remains as historical reference.'),
     entry('1.1.2','2026-12-27','世界首领链接直接打开精英挑战中的对应栏目。','World Boss links now open the matching Elite Challenge tab.'),
     entry('1.1.1','2026-12-24','地下队伍预览按当前洞窟显示属性，远古洞窟补上妖精属性。','Underground team previews now show current cave types, including Fairy in Ancient Cavern.'),
     entry('1.1.0','2026-12-22','按章节查看当前行动、首战表现和每日真碎片，折算收益保留在明细里。','See the next action, first-battle results and actual daily shards for each chapter. Converted values remain in the breakdown.'),
