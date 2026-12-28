@@ -14,6 +14,15 @@ const { t, tf, pokeName, typeName, isEn } = useLocale();
 const filter = ref<'all' | 'league' | 'zone'>('all');
 const query = ref('');
 const visible = ref(40);
+const expanded = ref(new Set<string>());
+const toggle = (key: string) => {
+  const next = new Set(expanded.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  expanded.value = next;
+};
+const expandAll = () => { expanded.value = new Set(filtered.value.map((s) => s.key)); };
+const collapseAll = () => { expanded.value = new Set(); };
 const steps = route.steps as Step[];
 const pct = (n: number) => n.toFixed(1) + '%';
 const gemLabel = (type: string | null) => (type ? typeName(type as any) : '');
@@ -63,6 +72,8 @@ const tasteText = (b: Build) => (b.t ? `+${b.pct ?? 0}%` : '');
         </button>
       </div>
       <input v-model="query" type="search" :placeholder="t('搜索关卡或宝可梦…','Search a clear or Pokémon…')" :aria-label="t('搜索关卡','Search clears')" @input="visible=40" />
+      <button type="button" class="gr8-toggle" @click="expandAll">{{ t('全部展开','Expand all') }}</button>
+      <button type="button" class="gr8-toggle" @click="collapseAll">{{ t('全部收起','Collapse all') }}</button>
     </div>
     <div v-if="!shown.length" class="gr8-empty">{{ t('没有匹配的关卡。','No matching clears.') }}</div>
     <ol class="gr8-list">
@@ -73,8 +84,12 @@ const tasteText = (b: Build) => (b.t ? `+${b.pct ?? 0}%` : '');
           <span v-if="step.gemType" class="pc-badge pc-badge-purple">{{ gemLabel(step.gemType) }}</span>
           <span class="pc-badge" :class="{'pc-badge-ok':step.winRate>=10}">{{ pct(step.winRate) }}</span>
           <span class="pc-meta">{{ tf('{w} / {n} 胜', '{w} / {n} wins', { w: step.wins, n: step.trials }) }}</span>
+          <button type="button" class="gr8-toggle" :aria-expanded="expanded.has(step.key)" @click="toggle(step.key)">
+            {{ expanded.has(step.key) ? t('收起阵容','Hide team') : t('展开阵容','Show team') }}
+            <span aria-hidden="true">{{ expanded.has(step.key) ? '▴' : '▾' }}</span>
+          </button>
         </div>
-        <div class="gr8-team">
+        <div v-if="expanded.has(step.key)" class="gr8-team">
           <span v-for="b in step.builds" :key="b.id" class="gr8-mon" :title="pokeName(b.id)">
             <PokedexSprite :mon-id="b.id" alt="" loading="lazy" />
             <b>{{ pokeName(b.id) }}</b>
@@ -102,6 +117,9 @@ const tasteText = (b: Build) => (b.t ? `+${b.pct ?? 0}%` : '');
 .gr8-list { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
 .gr8-step { border:1px solid var(--pc-border); border-radius:10px; padding:10px 12px; background:var(--pc-surface); }
 .gr8-head { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; }
+.gr8-toggle { margin-left:auto; min-height:30px; padding:4px 10px; border:1px solid var(--pc-border); border-radius:7px; background:var(--pc-surface); color:var(--accent); font:inherit; font-size:13px; font-weight:650; cursor:pointer; }
+.gr8-controls .gr8-toggle { margin-left:0; }
+.gr8-toggle:hover { background:var(--tint); }
 .gr8-no { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; border-radius:6px; background:var(--tint); color:var(--accent); font-weight:750; }
 .gr8-team { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:6px; margin-top:8px; }
 .gr8-mon { display:flex; align-items:center; gap:6px; background:var(--vp-c-bg-soft); border-radius:7px; padding:4px 6px; }
