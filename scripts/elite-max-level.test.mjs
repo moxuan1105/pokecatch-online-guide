@@ -21,3 +21,9 @@ test('assumeMaxLevel is declared before rememberFields consumes it', () => {
   const source = readFileSync(new URL('../docs/.vitepress/theme/components/EliteBoxSettings.vue', import.meta.url), 'utf8');
   assert.ok(source.indexOf('const assumeMaxLevel=ref(false);') < source.indexOf("rememberFields('elite',{teamCount,assumeMaxLevel});"));
 });
+
+test('Elite Earnings uses the Lv.100 solver Box with a separate report namespace', () => {
+  const earnings = readFileSync(new URL('../docs/.vitepress/theme/components/EliteEarningsView.vue', import.meta.url), 'utf8');
+  assert.match(earnings, /useEliteEarnings\(solverBox,solverRevision\)/);
+  assert.match(earnings, /:box="box"/);
+});

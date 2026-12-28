@@ -14,10 +14,16 @@ import TeamSimulationLink from './TeamSimulationLink.vue';
 import BoxDayCareNotice from './BoxDayCareNotice.vue';
 import BoxTieNotice from './BoxTieNotice.vue';
 import EliteBoxResult from './EliteBoxResult.vue';
+import {rememberFields} from '../utils/boxTeam/session';
+import {maxLevelBox} from '../utils/eliteMaxLevel.mjs';
 
 const {t,tf,localePath,regionName,pokeName,typeName}=useLocale();
 const {box,error,revision}=useBox();
-const {results,active,count,quality,calendar,total,recheck,workers,maxWorkers,threshold,split,region,input,forme,loading,unavailable,failure,run,stop}=useEliteEarnings(box,revision);
+const assumeMaxLevel=ref(false);
+rememberFields('elite-earnings',{assumeMaxLevel});
+const solverBox=computed(()=>assumeMaxLevel.value?maxLevelBox(box.value):box.value);
+const solverRevision=computed(()=>assumeMaxLevel.value?`${revision.value}:lvl100`:revision.value);
+const {results,active,count,quality,calendar,total,recheck,workers,maxWorkers,threshold,split,region,input,forme,loading,unavailable,failure,run,stop}=useEliteEarnings(solverBox,solverRevision);
 const search=ref(''),filter=ref('all'),kind=ref(''),selected=ref(null);
 const chroma=computed(()=>selected.value?.tier===0);
 const qualityName=q=>({quick:t('快速','Quick'),standard:t('标准','Standard'),deep:t('深度','Deep')})[q];
@@ -166,7 +172,7 @@ const taskName=({id,tier})=>tier===0?pokeName(id)+' · '+t('异色捕捉','Shiny
 const running=computed(()=>active.value&&(active.value.size===1?taskName(active.value.first):
   t('检测中','Scanning')));
 watch([filter,kind,search],()=>{selected.value=null;},{flush:'sync'});
-watch(revision,()=>{selected.value=null;filter.value='all';});
+watch(solverRevision,()=>{selected.value=null;filter.value='all';});
 </script>
 
 <template>
@@ -194,6 +200,9 @@ watch(revision,()=>{selected.value=null;filter.value='all';});
         <p v-else class="notice">{{ t('旧 Box 可以测胜率。进度和奖励未知，按从 I 阶开始估算。要同步记录，请更新书签，在游戏里重新导出再导入。','This Box can simulate battles. Clears and rewards are unknown, so projections start at Tier I. Update the bookmark, export from the game and import again to sync records.') }}</p>
         <label v-if="split">{{ t('连接目标地区','Linked region') }}
           <select v-model="region"><option value="" disabled>{{ t('请选择','Choose') }}</option><option v-for="r in regions" :key="r" :value="r">{{ regionName(r) }}</option></select>
+        </label>
+        <label class="max-level"><input type="checkbox" v-model="assumeMaxLevel" data-assume-max-level :disabled="!!active">
+          {{ t('按 100 级计算（未达 100 级的成员将在结果中标注）','Calculate at Lv. 100 (members below Lv. 100 are marked in results)') }}
         </label>
         <div class="precision" role="group" :aria-label="t('每关复测场数','Trials per stage')">
           <button v-for="q in qualities" :key="q" :data-scan="q" :aria-pressed="quality===q" :disabled="!!active" @click="quality=q">
@@ -317,7 +326,7 @@ watch(revision,()=>{selected.value=null;filter.value='all';});
           <p v-if="stage.plan?.unavailable">{{ t('该地区没有可用队员。','No eligible team in this region.') }}</p>
           <template v-if="sim">
             <BoxDayCareNotice :box="box" :order="stage.plan.order" />
-            <EliteBoxResult :report="{revision,plans:[stage.plan]}" :revision="revision" :simulation="sim" />
+            <EliteBoxResult :report="{revision:solverRevision,plans:[stage.plan]}" :revision="solverRevision" :simulation="sim" :box="box" />
             <BoxTieNotice v-if="stage.plan.tie" :impact="stage.plan.tie" :box="box" />
           </template>
           <div class="line"><a :href="fullUrl">{{ t('前往精英挑战','Open Elite Challenges') }} →</a><TeamSimulationLink v-if="sim" :request="sim" /></div>
@@ -353,6 +362,8 @@ watch(revision,()=>{selected.value=null;filter.value='all';});
 .workers {margin-top:10px;font-size:13px;color:var(--sub)}
 .workers summary {cursor:pointer;width:fit-content;font-weight:600}
 .workers label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.max-level {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:var(--tone);cursor:pointer;margin:10px 0 0}
+.max-level input {width:17px;height:17px;flex-shrink:0;accent-color:var(--accent)}
 .precision,.review-bar {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;margin:14px 0 10px}
 .precision {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;background:var(--vp-c-bg-soft);border-radius:11px}
 .precision button,.review-bar button {border-radius:8px;line-height:1.35;padding:9px 10px;border:1px solid transparent}
