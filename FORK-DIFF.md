@@ -18,6 +18,7 @@ git diff upstream/main HEAD
 | --- | --- | --- |
 | 精英挑战按 Lv.100 推算并标注待练成员 | `docs/.vitepress/theme/utils/eliteMaxLevel.mjs`、`docs/.vitepress/theme/components/EliteBoxSettings.vue`、`BoxTeamPanel.vue`、`EliteBoxResult.vue`、`EliteEarningsView.vue` | 精英挑战「我的 Box」与「劳动所得」可切换「按 100 级计算」，求解与带队模拟使用 Lv.100 派生 Box，结果、复制配队与核对配置中标注未练满成员的「当前等级 → Lv.100」 |
 | 新增功能：当前版本成长路线求解器 | `scripts/solve-growth-route-v8.mjs`、`scripts/validate-growth-route-v8.mjs`、`docs/.vitepress/data/growth-route-v8.json`、`docs/.vitepress/theme/components/GrowthRouteV8View.vue` | 按站点当前 0.6.342 战斗引擎与现行「精英联盟每队最多 1 只传说/幻兽」规则，重新求解 183 关（25 联盟 + 158 区域精英）的合法阵容与练度目标，每关 1,000 场复核；旧版 16 周 `growth-route.json`（v0.5.22）保留为历史参考 |
+| 模拟页快捷切换 Box 存档位 | `docs/.vitepress/theme/components/BoxSlotSwitcher.vue`、`BoxTeamPanel.vue`、`EliteEarningsView.vue`、`WorldBossBoxView.vue`、`WinRateView.vue` | 在使用「我的 Box」的各个模拟/攻略页显示 5 个存档位与数量，点击即可切换当前存档并重算，无需返回「我的 Box」页 |
 | 新增功能：抓宠推荐位置 | `docs/tools/catch-locations.md`、`docs/en/tools/catch-locations.md`、`docs/.vitepress/theme/components/CatchLocationView.vue`、`docs/.vitepress/config.mts` | 新增「抓宠推荐位置 / Catch Locations」工具页，搜索宝可梦并查看推荐捕捉位置，章节号展开为地区与章节名称，含进化链与天气入口 |
 | 新增功能：BOX 导入联动图鉴 | `docs/.vitepress/theme/utils/dexProgress.ts`、`docs/.vitepress/theme/components/MyBoxView.vue`、`shared/feature-releases.mjs` | 在「我的 Box」确认导入或替换时，把 Box 中的宝可梦同步点亮为图鉴大全的「已抓」，与手动标记合并、不清除已有进度 |
 | 新增功能：世界首领我的 Box 配队与捕获养成路线 | `docs/.vitepress/theme/utils/worldBossBox.mjs`、`docs/.vitepress/theme/components/WorldBossBoxView.vue`、`docs/.vitepress/theme/components/WorldBossCapturePlan.vue`、`docs/.vitepress/theme/components/WorldBossView.vue` | 世界首领页（上游 v0.19.0 新版大众推荐页）保留 fork 的「我的 Box」视图：护盾战按 Box 实际等级、进阶与异色计算 18 人三轮配队并均衡战力；捕获战用固定种子模拟 100 场，从 Box 中选拔胜率最高、回合更短的 6 人队；捕获结果可「带队去模拟」，下方按 50/90/95% 累计捕获概率、24/8 小时窗口与 4×/1× 速度换算所需胜率与预计捕获概率，并用练度规划引擎模拟等级/进阶养成路线。计算模块沿用 fork 原路径 `worldBossBox.mjs`，与上游同名导出合并到同一模块（上游 `worldRequest` / `worldKey` / `solveWorld` + fork 护盾/捕获计算）；上游 `WorldBossBox.vue` 等保留供其测试使用，fork 自有测试改名为 `world-boss-mybox.test.mjs` |
@@ -41,6 +42,7 @@ git diff upstream/main HEAD
 - `tools/elite-earnings` `1.2.4`：劳动所得按 100 级推算并标注待练成员
 - `sim/elite` `1.5.1` / `guide/legendary-challenges` `1.12.0`：精英挑战「我的 Box」按 100 级推算并标注待练成员
 - `guide/growth-route` `1.2.0`：当前版本成长路线求解器（183 关合法阵容与 1,000 场复核）
+- `tools/box` `1.7.3`：模拟页快捷切换 5 个 Box 存档位
 - `tools/box` `1.7.2`：导入 Box 时跳过当前数据未收录的新宝可梦并提示数量，其余成员与地下/工厂位置索引正常映射（同步上游 v0.19.1 的 1.7.1 后上移）
 - `reference/pokedex` `1.2.2`：我的 Box 导入后自动点亮已抓并与手动标记合并
 - `tools/catch-locations` `baseline`：抓宠推荐位置页首次登记
