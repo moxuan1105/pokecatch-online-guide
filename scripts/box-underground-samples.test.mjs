@@ -64,6 +64,48 @@ test('over 8192 shortlist blocks and 2048 worker blocks survive rescans within b
   }
 });
 
+test('complete deep totals survive block eviction but never cross a seed change or clear',async t=>{
+  const calls=[],samples=createUndergroundSamples(mock(q=>calls.push(q.seed)));
+  t.after(()=>samples.dispose());
+  const c=formation(),input={...c.condition,team:c.team},deep=blocks('deep');
+  const cold=await samples.finalists(1,[c],deep,()=>{});
+  const {baseline}=cold.plans[0];
+  assert.equal(cold.computed,10100);
+  for(const [first,limit] of [[deep.verify[0],128],[deep.screen[0],2304]]){
+    for(let i=0;i<limit;i++)samples.panel({...input,target:String(i)},first);
+    assert.equal(samples.panel(input,first).size(),0);
+  }
+  const warm=await samples.scan(1,[input],deep.verify,()=>{});
+  assert.equal(warm.computed,0);assert.equal(warm.reused,10000);
+  assert.deepEqual(warm.stats,[baseline]);
+  warm.stats[0].counts={};
+  const again=await samples.finalists(1,[c],deep,()=>{});
+  assert.equal(again.reused,10100);assert.deepEqual(again.plans,cold.plans);
+  assert.equal(calls.length,110);
+  const changed=ranges('deep','verify',{verify:33001});
+  assert.equal((await samples.scan(1,[input],changed,()=>{})).computed,10000);
+  samples.clear();
+  assert.equal((await samples.finalists(2,[c],deep,()=>{})).computed,10100);
+});
+
+test('a large new shortlist cannot evict the previous objective’s verified totals',async t=>{
+  const samples=createUndergroundSamples(mock(()=>{}));
+  t.after(()=>samples.dispose());
+  const c=formation(),input={...c.condition,team:c.team},deep=blocks('deep');
+  const before=await samples.scan(1,[input],deep.verify,()=>{});
+  for(let i=0;i<128;i++)samples.panel({...input,target:String(i)},deep.verify[0]);
+  assert.equal(samples.panel(input,deep.verify[0]).size(),0);
+  // Fill more than the former combined summary limit, with distinct screen inputs.
+  for(let i=0;i<25;i++){
+    const rows=Array.from({length:250},(_,j)=>({...input,target:String(250*i+j)}));
+    await samples.scan(1,rows,deep.screen.slice(0,2),()=>{});
+  }
+  const after=await samples.scan(1,[input],deep.verify,()=>{});
+  assert.equal(after.computed,0);
+  assert.equal(after.reused,10000);
+  assert.deepEqual(after.stats,before.stats);
+});
+
 test('quality upgrades extend only the missing seed suffix and downgrades take exact prefixes',async t=>{
   const posted=[],cache=createUndergroundSamples(mock(q=>posted.push(q.seed)));
   t.after(()=>cache.dispose());
@@ -79,6 +121,28 @@ test('quality upgrades extend only the missing seed suffix and downgrades take e
   assert.equal(paired.computed,110);assert.equal(paired.reused,110);
   assert.deepEqual(paired.plans[0].baseline,quick.plans[0].baseline);
   assert.equal(paired.plans[0].adjusted.n,100);
+});
+
+test('reuse the actual prefix after eviction on both promotion and demotion',async t=>{
+  const posted=[],cache=createUndergroundSamples(mock(q=>posted.push(q.seed)));
+  t.after(()=>cache.dispose());
+  const c=formation(),run=quality=>cache.finalists(1,[c],blocks(quality),()=>{});
+  const evict=()=>{
+    for(const [first,limit] of [[blocks('quick').screen[0],2304],[blocks('quick').verify[0],128]]){
+      for(let i=0;i<limit;i++)cache.panel({...c.condition,target:String(i)},first);
+      assert.equal(cache.panel({...c.condition,team:c.team},first).size(),0);
+    }
+  };
+  const standard=await run('standard');
+  evict();
+  const deep=await run('deep');
+  assert.deepEqual([deep.computed,deep.reused],[9070,1030]);
+  evict();
+  const back=await run('standard');
+  assert.equal(back.computed,0);assert.deepEqual(back.plans,standard.plans);
+  assert.deepEqual((await run('deep')).plans,deep.plans);
+  assert.equal(posted.length,110);
+  assert.equal(new Set(posted).size,110);
 });
 
 test('sample identity includes final order, actual member state, cave, start, time and seed',t=>{
@@ -113,6 +177,6 @@ test('cancel an in-flight final block, re-import and ignore the late worker repl
   q.revision++;q.box.mons[0].level++;
   const next=solver.start(q);release();
   const result=await next.result;assert(!result.cached);assert(result.computed>0);
-  assert.equal(result.revision,q.revision);assert.equal(result.borrow.search.candidates.length,1);
+  assert.equal(result.revision,q.revision);assert(result.borrow.search.shortlisted>0);assert(!('fallback' in result.borrow));
   solver.clear();assert.deepEqual(await solver.start(q).result,result);
 });

@@ -9,13 +9,14 @@ import TeamSimulationLink from './TeamSimulationLink.vue';
 import { candySimulationRequest, validCandyDate } from '../utils/candySimulation.mjs';
 import { useBoxClock } from '../utils/boxTeam/simulation.mjs';
 import BoxTeamPanel from './BoxTeamPanel.vue';
+import CandyFactoryTypes from './CandyFactoryTypes.vue';
 import CandyFactoryPayout from './CandyFactoryPayout.vue';
 import CandyBoxSettings from './CandyBoxSettings.vue';
 import CandyBoxResult from './CandyBoxResult.vue';
 import { rememberFields } from '../utils/boxTeam/session';
 
 onBeforeUnmount(() => { source.value = 'public'; });
-const boxSelection = shallowRef<{revision:number; theme:string}>();
+const boxSelection = shallowRef<{revision:number; theme:string; selectedOn?:string}>();
 const request = shallowRef<{
   target: { type: string; date: string; fromFloor: number } | null;
   context: Record<string, unknown>;
@@ -42,21 +43,30 @@ const date = computed({
 });
 const night = ref(false);
 const autoSwitch = ref(true);
-const simulation = computed(() => candySimulationRequest(current.value, tier.value, {
-  date: date.value, night: night.value, autoSwitch: autoSwitch.value
-}));
+function requestFor(day: string) {
+  return candySimulationRequest(current.value, tier.value, {
+    date: day, night: night.value, autoSwitch: autoSwitch.value
+  });
+}
+const simulation = computed(() => requestFor(date.value));
+// Clearing the opponent date disables import, but the published team stays visible.
+const members = computed(() => (simulation.value ?? requestFor(today.value))?.team);
 
 const sample = computed(() => 'sample' in team.value ? team.value.sample : undefined);
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const checkpoints = [50, 70, 90, 110] as const;
 const high = computed(() => tier.value === 'r5');
 const names = computed(() => team.value.ids.map(id => pokeName(id, namesById[id])));
-const captions = computed(() => high.value
-  ? current.value.r5.flavors?.map(flavor => `${trFlavor(flavor)} +20%`)
-  : undefined);
+const captions = computed(() => team.value.ids.map((_, i) => {
+  const member = members.value?.[i];
+  return [
+    member?.shiny ? tf('异色图鉴 +{n}%', 'Shiny Dex +{n}%', { n: member.shinyBonus }) : '',
+    member?.taste ? `${trFlavor(current.value.r5.flavors[i])} +${member.tastePct}%` : ''
+  ].filter(Boolean).join('\n');
+}));
 const title = computed(() => tf('{type}属性队', '{type} team', { type: typeName(current.value.type, current.value.zh) }));
 const setup = computed(() => high.value
-  ? t('异色 R5 · 满单味 · 异色图鉴全满', 'Shiny R5 · Max single flavor · Full Shiny Dex')
+  ? t('异色 R5 · 满单味', 'Shiny R5 · Max single flavor')
   : t('普通 R0 · 未开味', 'Non-shiny R0 · No flavor'));
 
 const copyState = ref<'idle' | 'done' | 'error'>('idle');
@@ -70,7 +80,7 @@ onBeforeUnmount(resetCopy);
 
 async function copyTeam() {
   const source = team.value;
-  const lineup = names.value.map((name, i) => captions.value ? `${name} (${captions.value[i]})` : name);
+  const lineup = names.value.map((name, i) => captions.value[i] ? `${name} (${captions.value[i].replace('\n', ' · ')})` : name);
   resetCopy();
   try {
     await navigator.clipboard.writeText(`${title.value} · Lv.100 · ${setup.value}\n${lineup.join(' / ')}`);
@@ -84,7 +94,7 @@ async function copyTeam() {
 </script>
 
 <template>
-  <BoxTeamPanel v-model:source="source" mode="candy" :target="request?.target"
+  <BoxTeamPanel class="cf-panel" v-model:source="source" mode="candy" :target="request?.target"
     :context="request?.context" :night="request?.night">
     <template #settings="{ box, revision }">
       <CandyBoxSettings :key="revision" :box="box"
@@ -96,28 +106,7 @@ async function copyTeam() {
     </template>
   </BoxTeamPanel>
   <div v-if="source === 'public'" class="cf-wrap">
-    <div class="cf-types" role="group" :aria-label="t('选择属性主题', 'Select factory type')">
-      <div class="cf-label">
-        <b>{{ t('选择属性主题', 'Select factory type') }}</b>
-        <span>{{ t('每趟平均通过层数', 'Average floors cleared per run') }}</span>
-      </div>
-      <div class="cf-type-grid">
-        <button v-for="row in data.types" :key="row.type" type="button" class="cf-type-btn"
-          :style="{ '--tp-color': row.color }" :aria-pressed="row.type === current.type"
-          @click="selected = row.type">
-          <span class="cf-type-name">{{ typeName(row.type, row.zh) }}</span>
-          <span class="cf-floor">{{ row[tier].avg }}{{ t(' 层', 'F') }}</span>
-        </button>
-      </div>
-    </div>
-    <label class="cf-picker">
-      {{ t('属性主题', 'Factory type') }}
-      <select v-model="selected" class="pc-select">
-        <option v-for="row in data.types" :key="row.type" :value="row.type">
-          {{ typeName(row.type, row.zh) }} · {{ tf('平均 {n} 层', 'Avg. {n} floors', { n: row[tier].avg }) }}
-        </option>
-      </select>
-    </label>
+    <CandyFactoryTypes v-model="selected" :tier="tier" />
 
     <CandyFactoryPayout :candy="team.perRun" :floors="team.avg" :runs="sample?.trials ?? data.trials" historical />
     <div class="cf-head">
@@ -141,7 +130,7 @@ async function copyTeam() {
       :ids="team.ids"
       :names="names"
       :captions="captions"
-      :shinies="team.ids.map(() => high)"
+      :shinies="team.ids.map((_, i) => members?.[i]?.shiny ?? high)"
       show-order
       size="lg"
     />
@@ -213,30 +202,22 @@ async function copyTeam() {
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-.cf-head, .cf-label, .cf-title, .cf-reach, .cf-copy, .cf-type-btn, .cf-type-name {
-  display: flex; align-items: center; gap: 6px;
-}
-.cf-label { gap: 12px; align-items: baseline; margin-bottom: 7px; }
-.cf-label span, .cf-floor { color: var(--vp-c-text-2); font-size: 13px; }
-.cf-label b { font-size: 16px; }
-.cf-type-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
-.cf-type-btn {
-  justify-content: space-between; min-height: 38px; padding: 4px 9px;
-  border: 1px solid var(--keyline); border-radius: 6px; background: var(--pc-surface);
-}
-.cf-type-name { font-weight: 600; }
-.cf-type-name::before, .cf-title::before {
+.cf-panel :deep(.workspace > .arena) { border-radius: 10px; margin-bottom: 14px; }
+.cf-panel :deep(.workspace > .setup) { padding: 0; border: 0; background: transparent; }
+.cf-head, .cf-title, .cf-reach, .cf-copy { display: flex; align-items: center; gap: 6px; }
+.cf-title::before {
   content: ''; width: 10px; height: 10px; border-radius: 50%;
   background: var(--tp-color); box-shadow: inset 0 0 0 1px #0002;
 }
-.cf-type-btn:hover, .cf-type-btn[aria-pressed="true"] { border-color: var(--accent); }
-.cf-type-btn[aria-pressed="true"] { background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
-.cf-type-btn[aria-pressed="true"] .cf-floor { color: var(--accent); font-weight: 700; }
-.cf-wrap :is(button, select, input):focus-visible, .cf-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cf-picker { display: none; }
+.cf-wrap :is(button, input):focus-visible, .cf-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cf-head { justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .cf-title { font-size: 17px; }
 .cf-setup { display: block; margin-top: 2px; font-weight: 600; }
+.cf-wrap :deep(.ps-avatar-chip .ps-avatar-cap) {
+  white-space: pre-line;
+  word-break: keep-all;
+  font-size: 12px;
+}
 .cf-copy { flex: none; justify-content: center; min-height: 40px; }
 .cf-error { margin-bottom: 8px; color: var(--pc-warn); }
 .cf-reach { flex-wrap: wrap; gap: 5px 20px; padding: 12px 0; }
@@ -253,21 +234,12 @@ async function copyTeam() {
 .cf-details { margin: 0; padding: 0; border-top: 1px solid var(--keyline); font-size: 14px; line-height: 1.6; }
 .cf-details summary { cursor: pointer; color: var(--accent); font-weight: 650; padding-block: 10px; }
 .cf-details div { margin-bottom: 8px; }
-@container candy (max-width: 930px) {
-  .cf-type-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @container candy (max-width: 660px) {
-  .cf-types { display: none; }
-  .cf-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; font-weight: 650; }
-  .cf-picker select { width: 100%; min-width: 0; min-height: 42px; font: inherit; }
   .cf-head { align-items: start; gap: 8px; }
   .cf-setup { font-size: 13px; word-break: keep-all; text-wrap: balance; }
   .cf-reach { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
   .cf-reach b { grid-column: 1 / -1; }
   .cf-sim b, .cf-date { flex-basis: 100%; }
   .cf-sim .pc-input { height: 40px; font-size: 16px; }
-}
-@container candy (max-width: 345px) {
-  .cf-picker { grid-template-columns: 1fr; gap: 5px; }
 }
 </style>

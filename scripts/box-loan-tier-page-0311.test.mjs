@@ -12,6 +12,7 @@ import * as request from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import * as simulation from '../docs/.vitepress/theme/utils/undergroundSimulation.mjs';
 import {teamSimulation} from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
 import {sideForSimulation} from '../docs/.vitepress/theme/utils/boxTeam/simulation.mjs';
+import * as opening from '../docs/.vitepress/theme/utils/undergroundPublic.mjs';
 import * as themes from '../docs/.vitepress/theme/utils/undergroundThemes.mjs';
 
 // Compile the page itself. Only locale, clock and visual children are stubs.
@@ -26,6 +27,7 @@ function component(name,en=false){
   const t=(zh,english)=>en?english:zh;
   const locale={t,tf:(zh,english,vars)=>t(zh,english).replace(/\{(\w+)\}/g,(_,key)=>vars[key]),pokeName:id=>'P'+id};
   const imports={vue,'vue/server-renderer':renderer,'../utils/undergroundThemes.mjs':themes,
+    '../utils/undergroundPublic.mjs':opening,'./UndergroundMine.vue':()=>null,'./UndergroundPublicGoals.vue':()=>null,
     './UndergroundCaveSelect.vue':()=>null,'./UndergroundTypes.vue':()=>null,
     '../utils/i18n':{useLocale:()=>locale},'../utils/domainI18n':{useDomainI18n:()=>({trUgTheme:name=>name})},
     '../utils/undergroundBoxPage.mjs':dispatch,'../utils/box.mjs':box,'../utils/boxTeam/request.mjs':request,
@@ -41,11 +43,51 @@ function component(name,en=false){
 }
 function settings(q,saved){
   const events={},scope=vue.effectScope();
-  const {form}=scope.run(()=>component('UndergroundBoxSettings').setup({...q,saved},{
+  const {form,pickCave}=scope.run(()=>component('UndergroundBoxSettings').setup({...q,saved},{
     emit:(name,value)=>events[name]=value,expose(){}
   }));
-  return {form,events,stop:()=>scope.stop()};
+  return {form,pickCave,events,stop:()=>scope.stop()};
 }
+
+test('opening cards preserve physical bay assignments while editing caves and rewards',async t=>{
+  const q=example(32,4);
+  const a=settings(q);t.after(()=>a.stop());
+  const caves=['flooded','dark','crystal','ancient'];
+  for(const i of [2,0,3,1])a.pickCave(i,caves[i]);
+  await vue.nextTick();
+  assert.deepEqual(a.events.change.target.themes,caves);
+  a.pickCave(1,'volcanic');await vue.nextTick();
+  assert.deepEqual(a.events.change.target.themes,['flooded','volcanic','crystal','ancient']);
+  a.pickCave(1,'');await vue.nextTick();
+  assert.equal(a.events.change.target,null);
+  assert.deepEqual(a.form.themes,['flooded','','crystal','ancient']);
+  a.pickCave(1,'galleries');a.form.goal=opening.goalFromMask(60);await vue.nextTick();
+  assert.deepEqual(a.events.change.target.themes,['flooded','galleries','crystal','ancient']);
+  assert.deepEqual(a.events.change.context.goal,{stones:[2,3,4],candy:true});
+  a.form.goal=opening.goalFromMask(0);await vue.nextTick();
+  assert.equal(a.events.change.target,null);
+});
+
+test('only open bays count and saved gaps never shift a later cave',async t=>{
+  for(const slots of [1,2,3,4]){
+    const q=example(32,slots);
+    const a=settings(q);t.after(()=>a.stop());
+    const caves=['dark','crystal','ancient','galleries'].slice(0,slots);
+    for(const i of caves.keys())a.pickCave(i,caves[i]);
+    await vue.nextTick();
+    assert.deepEqual(a.events.change.target.themes,caves);
+    a.pickCave(0,'');await vue.nextTick();
+    const b=settings(q,JSON.parse(JSON.stringify(a.events.remember)));t.after(()=>b.stop());
+    assert.equal(b.events.change.target,null);
+    assert.deepEqual(b.form.themes.slice(0,slots),['',...caves.slice(1)]);
+    if(slots>1){
+      b.pickCave(0,caves[1]);await vue.nextTick();
+      assert.equal(b.events.change.target,null);
+    }
+    b.pickCave(0,'flooded');await vue.nextTick();
+    assert.deepEqual(b.events.change.target.themes,['flooded',...caves.slice(1)]);
+  }
+});
 
 test('off omits borrowTier, zero is active and restoring a saved selection respects the import',async()=>{
   const q=example(3,1);
@@ -108,11 +150,8 @@ function fixture(){
   const trip={slot:0,wave:0,start:0,end:20,claim:21,theme:'dark',fromFloor:1,meanFloor:25,trials:100,changes:[],
     order:['1:0','loan:1:X:g','1:2'],loan:offer,loanShinyBonus:10,eq:24,shards:15,geodeEq:9};
   const income={trips:[trip],eq:24,shards:15,geodeEq:9,count:1,visits:1,minutes:21,returns:[21]};
-  const baseline={eq:20,shards:12,geodeEq:8,count:1,visits:1,minutes:22};
-  const delta={eq:4,shards:3,geodeEq:1,count:0,visits:0,minutes:-1};
-  const borrow={tier:4,bonus:.15,income:{used:1,baseline,delta},easy:{used:1,baseline:{...baseline,eq:26,shards:18,visits:2},
-    delta:{...delta,eq:-2,shards:-3,visits:-1}}};
-  const report={revision:1,seeds:{verify:23001},income,easy:structuredClone(income),borrow,difference:{eq:0,shards:0,visits:0,minutes:0}};
+  const borrow={tier:4,bonus:.15,income:{used:1},easy:{used:1}};
+  const report={revision:1,seeds:{verify:23001},income,easy:structuredClone(income),borrow};
   return {...q,night:false,borrowTier:4,target:{maxTrips:8,themes:['dark']},report};
 }
 const render=(q,plan='income',en=false)=>renderer.renderToString(vue.createSSRApp(component('UndergroundBoxResults',en),{...q,plan}));
@@ -149,19 +188,17 @@ test('ten independent loans of the same form share one icon and an explicit quan
   assert.match(mixed,/×8/);
 });
 
-test('missing baseline, a reserved loan and no new gain remain distinct',async()=>{
+test('new and reserved loans stay distinct with no fallback or comparison controls',async()=>{
   const q=fixture(),{borrow,income,easy}=q.report;
-  for(const c of [borrow.income,borrow.easy])Object.assign(c,{baseline:null,delta:null});
   const absent=await render(q);assert.match(absent,/建议借/);assert.doesNotMatch(absent,/ug-fallback/);assert.doesNotMatch(absent,/NaN|比不借/);
   for(const plan of [income,easy])plan.trips[0].protected=true;
-  borrow.income=borrow.easy={used:0,baseline:{...income},delta:{eq:0,visits:0}};
+  borrow.income=borrow.easy={used:0,held:1};
   const held=await render(q);assert.match(held,/已借/);assert.doesNotMatch(held,/borrow-result|data-delta/);
   assert.doesNotMatch(held,/巴黎时间午夜/);
   assert.doesNotMatch(held,/建议借|不含好友加成/);
-  borrow.status='budget-exhausted';
-  const limited=await render(q);assert.match(limited,/借位比较未完成/);
-  assert.doesNotMatch(limited,/未找到更好的借位|建议借/);
-  assert.match(await render(q,'easy',true),/Loan comparison incomplete/);
+  const en=await render(q,'easy',true);
+  assert.doesNotMatch(en,/Loan comparison|View no-loan|borrow-result/);
+  assert.match(en,/72481/);
   delete q.report.borrow;delete q.borrowTier;
   const off=await render(q);assert.doesNotMatch(off,/未找到更好的借位|建议借|不含好友加成/);
 });
@@ -170,12 +207,13 @@ test('switching to an owned-only plan drops the other plan’s guest and compari
   const q=fixture(),{borrow,easy}=q.report;
   const [trip]=easy.trips;
   delete trip.loan;delete trip.loanShinyBonus;trip.order[1]='1:1';
-  borrow.easy={used:0,baseline:{...easy},delta:{eq:0,visits:0}};
+  borrow.easy={used:0};
   const view=await render(q,'easy');
   assert.doesNotMatch(view,/borrow-result|data-delta/);
   assert.match(view,/data-member="1"/);assert.doesNotMatch(view,/建议借|ug-guest|不借预计全天/);
   delete q.report.borrow;
-  assert.match(await render(q,'easy'),/没有借位对照数据/);
+  const owned=await render(q,'easy');assert.match(owned,/data-member="1"/);
+  assert.doesNotMatch(owned,/没有借位对照数据|查看不借方案|返回借位方案|ug-fallback/);
 });
 
 test('a real guest trip stays replayable with borrowing off even if only two members are owned',async t=>{

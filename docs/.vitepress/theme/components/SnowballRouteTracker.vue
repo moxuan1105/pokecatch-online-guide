@@ -6,6 +6,7 @@ import pokedexFull from '../../data/pokedex-full.json';
 import challengesData from '../../data/legend-challenges.json';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale } from '../utils/i18n';
+import { expandChapterPlacesInText } from '../utils/chapterPlace';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import PokemonSlot from './PokemonSlot.vue';
 import TeamAvatarStrip from './TeamAvatarStrip.vue';
@@ -36,7 +37,7 @@ function getSpawnInfo(foeId: number): LegendSpawnInfo | null {
 }
 
 function spawnPlace(info: LegendSpawnInfo) {
-  return isEn.value ? info.placeEn || info.place : info.place;
+  return expandChapterPlacesInText(isEn.value ? info.placeEn || info.place : info.place, isEn.value);
 }
 function spawnRoam(info: LegendSpawnInfo) {
   return isEn.value ? info.roamChaptersEn || info.roamChapters : info.roamChapters;
@@ -45,7 +46,7 @@ function spawnEnv(info: LegendSpawnInfo) {
   return isEn.value ? info.envEn || info.env : info.env;
 }
 function spawnCond(info: LegendSpawnInfo) {
-  return isEn.value ? info.condEn || info.cond : info.cond;
+  return expandChapterPlacesInText(isEn.value ? info.condEn || info.cond : info.cond, isEn.value);
 }
 
 function hasEnvLimit(info: LegendSpawnInfo | null): boolean {

@@ -72,6 +72,41 @@ const references = [
     version: '0.6.32', build: 'd26d21e3d6',
     sha256: 'a209244c0ee7265284ae49e44d7bfd1a301a923fc2432ec23890ff89291ccbf5',
     features: features29
+  },
+  {
+    version: '0.6.32', build: 'd26d21e3d6',
+    sha256: '84d26a2ecc717f1928f64b7470f8b66652a7e8346cae6fb7f8c07fb768cbfe40',
+    features: features29
+  },
+  {
+    version: '0.6.33', build: '85caf67db8',
+    sha256: 'b88fc5fa8a885616082db9fe458ee8b8216ec60a9ee9bbd3775764d9929c3dad',
+    features: features29
+  },
+  {
+    version: '0.6.331', build: '3590dc75ba',
+    sha256: 'b8edcb91214f91a62c02ff50515eb1cf3e59629691310c64c46f9fdcbf5aab4e',
+    features: features29
+  },
+  {
+    version: '0.6.332', build: 'e2057e16bb',
+    sha256: '6c8ff59690b3d37b59ad5ceb15d233ccaf3992e8e46c1346df2325d122954367',
+    features: features29
+  },
+  {
+    version: '0.6.332', build: 'e2057e16bb',
+    sha256: 'c66a5bfb2905558a9461b7262ca97c0689b6693031aa5c8d346c11de140b5734',
+    features: features29
+  },
+  {
+    version: '0.6.341', build: '2211e63b0a',
+    sha256: '69ed3ef6022f3442df2b899b8e1384fe3d2a2f35f79162f29a229f4ecad91bb2',
+    features: features29
+  },
+  {
+    version: '0.6.342', build: '89eb0ac82c',
+    sha256: '9cd34683c1bceb74f19f53de068e52e0629d502dc4a2f80499b1b9dacac8727b',
+    features: features29
   }
 ];
 

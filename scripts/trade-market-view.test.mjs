@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { getTradeMarket, getTradeOfferStages, TRADE_SPECIES } from '../shared/trade-market.mjs';
+import { getTradeDemand, getTradeMarket, getTradeOfferStages, TRADE_SPECIES, TRADE_MARKET_BUILD, TRADE_MARKET_VERSION } from '../shared/trade-market.mjs';
 
 // Compile the actual components, locale utilities and market snapshot in memory.
 // Only VitePress's page context is substituted; tests never need a cache or a game session.
@@ -50,23 +50,32 @@ async function render({ lang = 'zh-CN', now = null, pair = {}, picker } = {}) {
 }
 
 test('中英文静态首屏无过时倒计时，收集工具链接保留语言和站点前缀', async () => {
+  assert.deepEqual([TRADE_MARKET_VERSION, TRADE_MARKET_BUILD], ['0.6.342', '89eb0ac82c']);
   const zh = await render();
   const en = await render({ lang: 'en-US' });
-  assert.match(zh, /市场规则预览 0\.6\.32 · d26d21e3d6/);
-  assert.match(en, /Market rules preview 0\.6\.32 · d26d21e3d6/);
+  assert.ok(zh.includes(`市场规则预览 ${TRADE_MARKET_VERSION} · ${TRADE_MARKET_BUILD}`));
+  assert.ok(en.includes(`Market rules preview ${TRADE_MARKET_VERSION} · ${TRADE_MARKET_BUILD}`));
   assert.match(zh, /6%、13%、80%.*0\.9%、0\.9%、12%.*整单成交率/);
   assert.match(en, /6%, 13% or 80%.*0\.9%, 0\.9% or 12%.*entire listing/);
-  assert.match(zh, /45%、23%、16%、23%.*取消神秘状态/);
-  assert.match(en, /45%, 23%, 16% and 23%.*removes mystery status/);
+  assert.match(zh, /15% 的机会保留原奖励.*取消神秘状态/);
+  assert.match(en, /15% chance to stay.*removes mystery status/);
+  assert.match(zh, /同时挂 3 笔异色.*0\.45、0\.8、2\.5.*18 个整天.*20、8、12 分钟.*第 120 分钟/s);
+  assert.match(en, /All three can be Shiny.*0\.45, 0\.8 and 2\.5.*18 full days.*20, 8 or 12 minutes.*minute 120/s);
   assert.match(zh, /收货时若原目标.*再选一次.*需求和计时/);
   assert.match(en, /at delivery.*picks again once without changing demand or timing/);
   assert.match(zh, /主动挂单目标失效.*收货失败.*退回原个体和手续费/);
   assert.match(en, /delivery fails.*original Pokémon back.*refund/);
+  assert.match(await render({ now: golden, pair: { giveId: 1, wantId: 4 } }), /提前撤单不退费.*游戏确认框.*到期未成交退回宝可梦和手续费/);
+  assert.match(await render({ lang: 'en-US', now: golden, pair: { giveId: 1, wantId: 4 } }), /Early withdrawal forfeits the fee.*confirmation dialog.*at expiry/);
   assert.match(zh, /href="\/test\/guide\/shiny-trade"/);
   assert.match(en, /href="\/test\/en\/guide\/shiny-trade"/);
   assert.match(en, /Bulbasaur/);
-  assert.match(zh, /未知图腾各字母的普通登记互不替代/);
-  assert.match(en, /Unown letters require separate regular registrations/);
+  assert.match(zh, /指定异色.*无需先登记普通色.*未知图腾/);
+  assert.match(zh, /第 175 分钟兜底/);
+  assert.doesNotMatch(zh, /必须登记过该形态|已登记普通和异色|符合普通登记|发单前确认目标形态或本体已有普通登记/);
+  assert.match(en, /without registering its regular form first.*Unown/);
+  assert.match(en, /final fallback at minute 175/);
+  assert.doesNotMatch(en, /regularly registered Shiny|requires regular registration|check regular registration/);
   assert.match(zh, /彩粉蝶、粉蝶蛹和粉蝶虫一起退出优先池/);
   assert.match(en, /skips Vivillon, Spewpa and Scatterbug/);
   assert.doesNotMatch(en, /[\u4e00-\u9fff]/);
@@ -100,14 +109,14 @@ test('整点前后显示共享行情，限时黄金时段不重复，错误时�
 
 test('四种需求和条件判定表：前次落空、跨小时换速、保底与无需求', async () => {
   const now = golden - 60000;
-  for (const [wantId, label] of [[2, '需求低'], [3, '没人想要'], [4, '需求高'], [5, '有需求']]) {
+  for (const [wantId, label] of [[653, '需求低'], [704, '没人想要'], [4, '需求高'], [7, '有需求']]) {
     const html = await render({ now, pair: { wantId } });
     assert.ok(html.includes(`<strong>${label}</strong>`));
     const { stages } = getTradeOfferStages({ giveId: 1, wantId, postedAtMs: now });
     assert.equal((html.match(/<tr><td>/g) ?? []).length, stages.length);
-    if (wantId === 3) assert.doesNotMatch(html, /首次判定范围/);
+    if (wantId === 704) assert.doesNotMatch(html, /首次判定范围/);
     if (wantId === 4) assert.match(html, /<b>保底<\/b>/);
-    if (wantId === 5) {
+    if (wantId === 7) {
       assert.match(html, /市场平稳 ×1<\/td><td>13%/);
       assert.match(html, /<td>0\.225%<\/td>/);
       const english = await render({ now, lang: 'en-US', pair: { wantId } });
@@ -124,17 +133,17 @@ test('挂单预付按稀有度取值，跨 UTC 午夜显示次日日期，档位
     const html = await render({ now, pair: { giveId, wantId } });
     assert.ok(html.includes('挂单预付 ' + price + ' ₽'));
   }
-  assert.match(await render({ now }), /12-22 01:00 UTC/);
+  assert.match(await render({ now, pair: { wantId: 7 } }), /12-22 01:00 UTC/);
   assert.doesNotMatch(await render({ now, pair: { giveId: 10 } }), /class="upfront"/);
 });
 
-test('第 30 分钟的判定落空后立即保底，不显示第二次等待', async () => {
-  const now = Date.parse('2026-12-20T02:15:00Z');
-  const pair = { giveId: 3, wantId: 1 };
+test('第 120 分钟的判定落空后立即保底，不显示第二次等待', async () => {
+  const now = golden + 3600000;
+  const pair = { giveId: 1, wantId: 4 };
   for (const lang of ['zh-CN', 'en-US']) {
     const html = await render({ lang, now, pair });
-    assert.equal(html.split('<td>30:00</td>').length - 1, 1);
-    assert.match(html, /13.41%/);
+    assert.equal(html.split('<td>120:00</td>').length - 1, 1);
+    assert.match(html, /19\.94%/);
     assert.match(html, lang === 'zh-CN' ? /同一时刻.*未命中立即保底/s : /Same instant.*Guaranteed if missed/s);
   }
   const separate = await render({ now, pair: { ...pair, roll: 0 } });
@@ -144,11 +153,36 @@ test('第 30 分钟的判定落空后立即保底，不显示第二次等待', a
 test('冷清档首次浮动可能使整单没有判定，空表不伪装成成交', async () => {
   const now = golden + 3600000;
   assert.equal(getTradeMarket(now).key, 'quiet');
-  const pair = { giveId: 1, wantId: 2, ivs: Array(6).fill(0), custom: true, roll: 0.975 };
+  const pair = { giveId: 2, wantId: 123, roll: 0.975 };
   const html = await render({ now, pair });
   assert.match(html, /此情景没有判定机会/);
   assert.doesNotMatch(html, /class="timeline"/);
   assert.match(await render({ now, pair: { ...pair, roll: 0 } }), /class="timeline"/);
+});
+
+test('同档目标按实时需求降序，同分维持图鉴顺序，越界个体值不显示需求', async () => {
+  const now = Date.parse('2026-12-26T20:00Z');
+  for (const iv of [0, 31, 32]) {
+    const ivs = Array(6).fill(iv);
+    let inspected = false;
+    const html = await render({ now, pair: { custom: true, ivs }, picker(state, { preferredTier }) {
+      if (preferredTier === undefined) return;
+      inspected = true;
+      state.open = true;
+      state.tier = preferredTier;
+      const rows = state.matches;
+      assert.ok(rows.length > 100);
+      assert.ok(rows.every(row => row.tier === preferredTier));
+      if (iv > 31) return assert.ok(rows.every(row => row.rank === undefined));
+      const expected = rows.map(row => getTradeDemand({ giveId: 1, wantId: row.id, postedAtMs: now, ivs }).rank);
+      assert.deepEqual(rows.map(row => row.rank), expected.sort((a, b) => b - a));
+      for (const [i, row] of rows.entries()) {
+        if (row.rank === rows[i - 1]?.rank) assert.ok(row.num >= rows[i - 1].num);
+      }
+    } });
+    assert.ok(inspected);
+    assert.equal(html.includes('同档目标按需求从高到低排列'), iv <= 31);
+  }
 });
 
 test('双方使用真实候选，独立筛选名称和形态编号，排除无资格目标', async () => {

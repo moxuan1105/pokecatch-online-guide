@@ -1,97 +1,158 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
-import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
-import {simulate} from '../docs/.vitepress/theme/utils/winRate.mjs';
-import {buildShieldPlan, splitShieldTeams, teamDamage, wbPower, worldBossRoster, recommendCaptureTeam} from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
+import {pickBox,parseBox,boxMembers} from '../docs/.vitepress/theme/utils/box.mjs';
+import targets from '../docs/.vitepress/data/win-targets.json' with {type:'json'};
+import {partyIssue} from '../docs/.vitepress/theme/utils/boxTeam/party.mjs';
+import {solveWorld,worldRequest,worldKey} from '../docs/.vitepress/theme/utils/worldBossBox.mjs';
+import {meanHit,shieldDay,shieldPower} from '../docs/.vitepress/theme/utils/worldBossShield.mjs';
+import {captureModel,budgets} from '../docs/.vitepress/theme/utils/worldBossCapture.mjs';
+import {randomStream} from '../docs/.vitepress/theme/utils/winFloors.mjs';
+import {fight} from '../docs/.vitepress/theme/utils/winCombat.mjs';
+import {prepare} from '../docs/.vitepress/theme/utils/winRate.mjs';
 
-const member = (id, patch = {}) => ({
-  id, level: 100, rank: 0, shiny: false, source: 'box', away: false,
-  up: {}, h: '', ban: [], taste: '', shinyBonus: 0, key: String(id), ...patch
-});
-
-test('shield power matches the published table and scales with level, rank and Shiny', () => {
-  const ramp = wb.shield.powerRanking.find((row) => row.id === 409);
-  assert.ok(ramp);
-  assert.equal(wbPower(member(409), db.stats[409]), ramp.pow.r0);
-  assert.equal(wbPower(member(409, { shiny: true }), db.stats[409]), ramp.pow.s0);
-  assert.equal(wbPower(member(409, { shiny: true, rank: 1 }), db.stats[409]), ramp.pow.r1);
-  assert.equal(wbPower(member(409, { shiny: true, rank: 2 }), db.stats[409]), ramp.pow.r2);
-  assert.equal(wbPower(member(409, { shiny: true, rank: 5 }), db.stats[409]), ramp.pow.r5);
-  assert.ok(wbPower(member(409, { level: 50 }), db.stats[409]) < ramp.pow.r0);
-  assert.equal(wbPower(member(409, { level: 100, shiny: true }), db.stats[409]),
-    Math.floor((Math.floor(2 * ramp.maxOff) + 5) * 1.1));
-  const legendary = wb.shield.powerRanking.find((row) => row.isLegend);
-  assert.ok(legendary);
-  assert.equal(wbPower(member(legendary.id, { shiny: true }), db.stats[legendary.id]), legendary.pow.r0);
-});
-
-test('roster follows the selected Sinnoh side and excludes Arceus', () => {
-  const box = {
-    format: 'pc-box-1', autoSwitch: true, shinyDex: [],
-    mons: [
-      member(25, { away: false }),
-      member(26, { away: true }),
-      member(493, { away: false }),
-      member(49301, { away: false })
-    ]
-  };
-  assert.deepEqual(worldBossRoster(box, null).map((m) => m.id), [25]);
-  assert.deepEqual(worldBossRoster(box, 'sinnoh').map((m) => m.id), [26]);
-  assert.deepEqual(worldBossRoster(box, 'unova').map((m) => m.id), [25]);
-  assert.deepEqual(worldBossRoster(box, undefined), []);
-});
-
-test('shield plan selects 18 unique forms, splits three rounds and balances at the cap', () => {
-  const ids = [409, 409, 38601, 289, 64601, 612, 486, 475, 534, 560, 214, 448, 143, 477, 297, 620, 68, 257, 237, 639, 493];
-  const roster = ids.map((id, i) => member(id, { key: '7:' + i, shiny: true, rank: 2 }));
-  const plan = buildShieldPlan(roster, 1);
-  assert.equal(plan.selected.length, 18);
-  assert.equal(new Set(plan.selected.map((m) => m.id)).size, 18);
-  assert.ok(!plan.selected.some((m) => m.id === 493));
-  assert.equal(plan.teams.length, 3);
-  for (const team of plan.teams) {
-    assert.ok(team.members.length <= 6);
-    assert.ok(team.members.length > 0);
+const fixture=ids=>pickBox({mons:ids.map((id,i)=>({id,uid:'synthetic'+i,rank:i%6,level:100}))});
+const run=(box,phase='shield',extra={})=>solveWorld({box,phase,revision:1,...extra});
+function check(box,expected){
+  const report=run(box),all=report.teams.flatMap(t=>t.order);
+  assert.equal(new Set(all).size,all.length);
+  assert.equal(report.teams.length,expected);
+  for(const t of report.teams){
+    assert(t.order.length>0&&t.order.length<=6);
+    const ms=t.order.map(k=>box.mons[k.split(':')[1]]);
+    assert.equal(partyIssue('worldboss',ms),null);
+    assert.equal(t.power,ms.reduce((s,m)=>s+shieldPower(m),0));
   }
-  assert.equal(plan.totalDmg, plan.teams.reduce((sum, team) => sum + team.stat.dmg, 0));
-  assert.ok(plan.totalDmg >= plan.greedyDmg);
-  const doubled = buildShieldPlan(roster, 2);
-  assert.ok(doubled.totalDmg > plan.totalDmg);
-
-  const small = buildShieldPlan([member(409), member(289), member(612), member(486)], 1);
-  assert.equal(small.selected.length, 4);
-  assert.equal(small.shortfall, 14);
-  assert.equal(small.teams.length, 1);
+  assert.equal(report.expected,report.teams.reduce((s,t)=>s+t.expected,0));
+  return all;
+}
+test('separate daily identities, even if all three copies have the same stats',()=>{
+  for(const n of [1,2,3,7,17,18,25]){
+    const box=fixture(Array.from({length:n},(_,i)=>i+1));
+    assert.equal(check(box,Math.min(3,n)).length,Math.min(18,n));
+  }
+  const three=fixture([25,25,25,25]);
+  for(const m of three.mons)m.rank=0;
+  assert.equal(check(three,3).length,3);
+  const megas=fixture([72141,72481,72821,72141,25,25,25,25]);
+  assert.equal(check(megas,3).length,6);
 });
 
-test('team damage follows the 80s cap and spread formula', () => {
-  const powers = [487, 482, 472, 456, 434, 429];
-  const stat = teamDamage(powers, 1);
-  assert.equal(stat.sum, 2760);
-  assert.equal(stat.dur, wb.mechanics.maxS);
-  assert.equal(stat.dmg, powers.reduce((sum, p) => sum + Math.round(p * wb.mechanics.maxS), 0));
-  assert.equal(stat.minDmg, powers.reduce((sum, p) => sum + Math.round(p * wb.mechanics.maxS * 0.9), 0));
-  assert.equal(stat.maxDmg, powers.reduce((sum, p) => sum + Math.round(p * wb.mechanics.maxS * 1.1), 0));
-  const split = splitShieldTeams(Array.from({ length: 18 }, (_, i) => ({ id: 100 + i, pow: 400 + i })), 1);
-  assert.equal(split.teams.length, 3);
-  assert.equal(split.teams.reduce((sum, team) => sum + team.members.length, 0), 18);
+test('expected damage integrates slot rounding rather than rounding the midpoint',()=>{
+  for(const x of [100,161.275,2994.389,10430.17]){
+    let total=0;
+    for(let i=Math.floor(.9*x);i<=Math.ceil(1.1*x);i++)
+      total+=i*Math.max(0,Math.min(i+.5,1.1*x)-Math.max(i-.5,.9*x));
+    assert(Math.abs(meanHit(x)-total/(.2*x))<1e-8);
+  }
+  assert.equal(shieldPower({id:25,rank:0,level:100,shiny:false}),115);
+  assert.equal(shieldPower({id:25,rank:0,level:100,shiny:true}),126);
 });
 
-test('capture recommendation is deterministic and matches an independent simulation', () => {
-  const ids = [475, 477, 143, 560, 534, 68, 214, 448];
-  const roster = ids.map((id, i) => member(id, { key: '9:' + i, rank: 2, taste: '', shinyBonus: 0 }));
-  const first = recommendCaptureTeam(roster, { seed: 23001, runs: 100, poolLimit: 8 });
-  const second = recommendCaptureTeam(roster, { seed: 23001, runs: 100, poolLimit: 8 });
-  assert.equal(first.status, 'ready');
-  assert.equal(first.team.length, 6);
-  assert.equal(new Set(first.team.map((m) => m.id)).size, 6);
-  assert.ok(first.team.every((m) => ids.includes(m.id)));
-  assert.deepEqual(first.team.map((m) => m.id), second.team.map((m) => m.id));
-  const check = simulate({ mode: 'worldCatch', target: wb.capture.boss.id, team: first.team, night: false, seed: 23001, runs: 100, autoSwitch: true });
-  assert.equal(first.stats.rate, check.rate);
-  assert.equal(first.stats.avgTurns, check.avgTurns);
-  const off = recommendCaptureTeam(roster, { seed: 23001, runs: 100, poolLimit: 4, autoSwitch: false });
-  assert.equal(off.status, 'ready');
-  assert.ok(off.team.length > 0);
+test('partition matches exhaustive assignment with skips, repeated families and fusion exclusions',()=>{
+  const rand=randomStream(233010000);
+  for(let i=0;i<40;i++){
+    const ids=[643,644,64601,64602,646,149,149,149,645,645,72141,72481,493,49301,68];
+    const xs=Array.from({length:7+i%2},(_,key)=>({key,id:ids[Math.floor(rand()*ids.length)],
+      level:1+Math.floor(rand()*100),rank:Math.floor(rand()*6),shiny:rand()>.5}));
+    const teams=[[],[],[]],boost=[1,1.5,2][i%3];
+    let best=0;
+    function brute(k){
+      if(k===xs.length){
+        if(teams.some(t=>!t.length))return;
+        let score=0;
+        for(const team of teams){
+          const p=team.map(shieldPower);
+          const d=Math.max(20,Math.min(80,60*Math.sqrt(p.reduce((a,b)=>a+b)/1300)));
+          for(const n of p)score+=meanHit(n*d*boost);
+        }
+        best=Math.max(best,score);
+        return;
+      }
+      brute(k+1);
+      for(const t of teams){
+        if(t.length===6||partyIssue('worldboss',[...t,xs[k]]))continue;
+        t.push(xs[k]);brute(k+1);t.pop();
+        if(!t.length)break;
+      }
+    }
+    brute(0);
+    const found=shieldDay(xs,boost);
+    assert(Math.abs(found.expected-best)<1e-7,JSON.stringify({xs,best,found}));
+  }
+});
+
+test('temporary assignments remain available, synthetic friend never joins, original bans survive',()=>{
+  const raw={mons:[{id:25,level:50,uid:'a',ban:['thunder-shock']},{id:214,level:100,lent:{from:'outside'}}],
+    candy:{run:{mons:[{src:'a'}]}},under:{slots:[{mons:[{id:12,level:38}]}]},
+    pension:{mons:[{mon:{id:20,level:45}}]}};
+  const box=parseBox(JSON.stringify(raw)),before=structuredClone(box);
+  assert.equal(box.mons.length,3);
+  assert.equal(check(box,3).length,3);
+  assert.equal(run(box,'capture').eligible,3);
+  assert.deepEqual(box,before);
+});
+
+test('world picker allows both colors, multiple legends, not two Megas or a loan',()=>{
+  const q={bossId:493,autoSwitch:true};
+  const team=boxMembers(fixture([25,25,145,146,72141,72481]));
+  team[1].shiny=true;
+  assert.equal(captureModel(q,team.slice(0,5)).allies.length,5);
+  assert.throws(()=>captureModel(q,team),/INVALID_PARTY/);
+  assert.throws(()=>captureModel(q,[{...team[0],source:'loan'}]),/INVALID_PARTY/);
+  team[1].shiny=false;
+  assert.throws(()=>captureModel(q,team.slice(0,2)),/INVALID_PARTY/);
+});
+
+test('world previews ignore Sinnoh progress but keep phase-specific side selection',()=>{
+  const box=fixture([25,12]);
+  box.linkTo='unova';box.mons[1].away=true;
+  assert.equal(run(box).eligible,2);
+  assert.equal(run(box,'capture').eligible,1);
+  const shield=run(box),capture=run(box,'capture');
+  assert.deepEqual(capture.order,['1:0']);
+  box.eliteProgress={leagues:{},zones:{},access:{underground:true,forms:false,regions:['kanto']}};
+  assert.deepEqual(run(box),shield);
+  assert.deepEqual(run(box,'capture'),capture);
+  box.linkTo='sinnoh';
+  assert.deepEqual(run(box,'capture').order,['1:1']);
+  delete box.eliteProgress;
+  delete box.linkTo;
+  assert.deepEqual(run(box,'capture'),capture);
+});
+
+test('phase, boss, rules, revision, quality and boost isolate requests',()=>{
+  const box=fixture([25]),request={revision:1,box};
+  const stamp=patch=>worldKey(worldRequest({...request,...patch}));
+  assert.equal(stamp({}),stamp({quality:'deep'}));
+  assert.equal(new Set([{}, {revision:2},{boost:1.5},{boost:2},...Object.keys(budgets).map(quality=>({phase:'capture',quality}))].map(stamp)).size,7);
+  assert.match(stamp({}),/9cd34683c1.*0\.6\.342.*89eb0ac82c/);
+  for(const key of ['version','build','sha256']){
+    const original=targets[key];
+    try{
+      targets[key]='unknown';
+      assert.throws(()=>stamp({}),/RULE_MISMATCH/);
+    }finally{targets[key]=original}
+  }
+  for(const q of [{bossId:145},{phase:'elite'},{boost:1.1},{phase:'capture',quality:'old'}])
+    assert.throws(()=>stamp(q),RangeError);
+  assert.throws(()=>run({...box,format:'truncated'}));
+});
+
+test('independent world capture verification matches battle model with moves open, handles zero wins',()=>{
+  const box=fixture([68,286,214,72141,534,448]);
+  box.mons[0].ban=['seismic-toss'];
+  const updates=[];
+  const report=solveWorld({revision:1,box,phase:'capture'},p=>updates.push(p));
+  const team=report.order.map(k=>({...boxMembers(box)[k.split(':')[1]],ban:[]}));
+  const model=prepare({target:493,mode:'worldCatch',team,night:false,autoSwitch:true});
+  assert.equal(model.catchRate,report.catchGivenWin);
+  const wins=Array.from({length:report.runs},(_,i)=>fight(model,randomStream(233200000+i))).filter(r=>r.win);
+  assert.equal(wins.length,report.wins);
+  assert.equal(wins.reduce((v,r)=>v+r.turns,0),report.winTurns);
+  assert.equal(updates.at(-1).done,updates.at(-1).total);
+  assert(updates.every((p,i)=>!i||p.done>updates[i-1].done));
+  const weak=run(pickBox({mons:[{id:25,level:1}]}),'capture');
+  assert.equal(weak.meanWinTurns,null);
+  assert.equal(weak.wins,0);
+  assert(!('throws' in weak));
 });

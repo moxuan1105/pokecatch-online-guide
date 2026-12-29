@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useLocale } from '../utils/i18n';
-import { flavors, lootTable } from '../utils/blocBoxRewards.mjs';
+import { blocStageLabel, blocSteps, flavors, lootTable } from '../utils/blocBoxRewards.mjs';
 import { tasteText } from '../utils/teamSimulation.mjs';
-import BoxMoveSettings from './BoxMoveSettings.vue';
+import { copyTeamText } from '../utils/copyTeamText.mjs';
+import BoxMoveSettings, { moveName } from './BoxMoveSettings.vue';
 import BlocBossPayout from './BlocBossPayout.vue';
 import PokemonSlot from './PokemonSlot.vue';
 
@@ -22,7 +23,7 @@ type Report = {
 };
 
 const props = defineProps<{ report: Report }>();
-const { t, tf, pokeName } = useLocale();
+const { t, tf, pokeName, typeName } = useLocale();
 const plan = computed(() => props.report.recommended);
 const stats = computed(() => plan.value.selected);
 const flavorNames = computed<Record<string, string>>(() => ({
@@ -35,14 +36,42 @@ const delta = (n: number) => n === 0 ? t('不变', 'unchanged') : (n > 0 ? '+' :
 
 const thresholds = computed(() => {
   const { reach } = stats.value;
+  const steps = blocSteps(props.report.target.flavor);
   const reachedEveryRun = reach.lastIndexOf(1);
   return lootTable(props.report.target)
     .slice(Math.max(1, reachedEveryRun))
     .filter(({ stage }) => reach[stage] > 0 || stage === 1)
     .map(({ stage, blocks, rainbow }) => ({
-      stage, blocks, rainbow, percentage: number(100 * reach[stage]) + '%'
+      stage, label: blocStageLabel(steps[stage], t), blocks, rainbow, percentage: number(100 * reach[stage]) + '%'
     }));
 });
+const copied = ref(false), copyFailed = ref(false);
+let copyTimer;
+onBeforeUnmount(() => clearTimeout(copyTimer));
+function copyTeam() {
+  const move = key => moveName(key, t, typeName);
+  const header = [
+    t('宝可方块首领推荐队', 'Pokéblock boss team'),
+    pokeName(props.report.target.id),
+    label(props.report.target.flavor),
+    props.report.target.date
+  ].filter(Boolean).join(' · ');
+  const text = copyTeamText(header, plan.value.team.map(m => {
+    const tags = [`Lv.${m.level}`, `R${m.rank}`];
+    if (m.shiny) tags.push(t('闪', 'S'), `${t('图鉴', 'Dex')} +${m.shinyBonus}%`);
+    const taste = tasteText(m, label).replaceAll(' / ', ' · ');
+    if (taste) tags.push(taste);
+    if (m.ban?.length) tags.push(`${t('禁用', 'Disable')} ${m.ban.map(move).join('+')}`);
+    const restore = plan.value.changes.find(c => c.key === m.key)?.restore;
+    if (restore?.length) tags.push(`${t('恢复', 'Enable')} ${restore.map(move).join('+')}`);
+    return { name: pokeName(m.id), tags };
+  }));
+  clearTimeout(copyTimer);
+  copied.value = false;
+  copyFailed.value = false;
+  navigator.clipboard.writeText(text).then(() => { copied.value = true; }, () => { copyFailed.value = true; });
+  copyTimer = setTimeout(() => { copied.value = false; copyFailed.value = false; }, 1500);
+}
 </script>
 
 <template>
@@ -68,6 +97,9 @@ const thresholds = computed(() => {
       <span>{{ plan.team.length === 10
         ? t('按编号组队，换位可能影响收益。', 'Follow the numbers. Changing positions can affect rewards.')
         : t('未满十人也可挑战，请按编号组队。', 'A party under ten can enter. Follow the numbers shown.') }}</span>
+      <button type="button" class="pc-btn copy-team" @click="copyTeam">
+        {{ copyFailed ? t('复制失败', 'Copy failed') : copied ? t('已复制', 'Copied') : t('复制配队', 'Copy team') }}
+      </button>
     </div>
     <p v-if="plan.changes.length" class="edits">
       {{ tf('按下方标注调整招式后，每趟普通 {b}，虹色 {r}。上方已计入。',
@@ -89,7 +121,7 @@ const thresholds = computed(() => {
       <span>{{ t('达到该档时的累计奖励', 'Cumulative rewards at each stage') }}</span>
     </div>
     <div v-for="row in thresholds" :key="row.stage" class="threshold" :data-stage="row.stage">
-      <b>{{ tf('至少 {n} 阶', 'Stage {n}+', { n: row.stage }) }}</b>
+      <b>{{ tf('至少 {label}', '≥ {label}', { label: row.label }) }}</b>
       <span class="bar" aria-hidden="true"><i :style="{ width: row.percentage }"></i></span>
       <strong>{{ row.percentage }}</strong>
       <span class="stage-loot">{{ tf('{b} 普通 · {r} 虹色', '{b} regular · {r} rainbow',
@@ -101,9 +133,10 @@ const thresholds = computed(() => {
 <style scoped>
 .bloc-result { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--vp-c-text-1); }
 .bloc-result .section-heading {
-  display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
   margin: 16px 0 8px; font-size: 15px;
 }
+.copy-team { margin-left: auto; }
 .section-heading span, .bloc-result .method, .stage-loot, .member { font-size: 13px; color: var(--vp-c-text-2); }
 .bloc-result p { margin: 6px 0 10px; line-height: 1.55; }
 .warning { color: var(--pc-warn); font-weight: 650; }
@@ -124,7 +157,7 @@ const thresholds = computed(() => {
 [data-flavor="spa"] i { background: #4a8ee5; }
 [data-flavor="spd"] i { background: #47ad79; }
 [data-flavor="spe"] i { background: #ec77ad; }
-.threshold { display: grid; grid-template-columns: 6em minmax(24px,1fr) 5.5em 11em; align-items: center; gap: 8px; padding: 5px 0; }
+.threshold { display: grid; grid-template-columns: 7em minmax(24px,1fr) 5.5em 11em; align-items: center; gap: 8px; padding: 5px 0; }
 .threshold strong, .stage-loot { text-align: right; }
 .bar, .bar i { height: 7px; border-radius: 10px; }
 .bar { background: var(--keyline); }

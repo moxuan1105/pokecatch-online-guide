@@ -1,14 +1,21 @@
 import {loanMembers,loanIssue,resolveLoanDay} from './loans.mjs';
-import {withBans} from './openMoves.mjs';
-import {parseBox,boxMembers} from '../box.mjs';
+import {restores,withBans} from './openMoves.mjs';
+import {parseBox,boxMembers,undergroundStarts} from '../box.mjs';
 import {available,modeLimit,sameBuild,tastePenalty} from '../winModes.mjs';
+import {eliteGuests} from '../eliteBoxGuest.mjs';
 import {challengeRegion,validChallenge} from '../eliteBoxTarget.mjs';
 import db from '../../../data/win-rules.json' with {type:'json'};
 import data from '../../../data/win-targets.json' with {type:'json'};
 import rules from '../../../data/box-rules.json' with {type:'json'};
 import {beingOf,boxModes,editMoves,effectiveSwitch,partyIssue} from './party.mjs';
 
-export const version='box-team-7-open/'+db.version+'/'+db.build;
+// Multiple game bundles can share both the version and the Build.
+export const version='box-team-8-combat/'+db.sha256+'/'+db.version+'/'+db.build;
+// Bump only the affected persisted results when selection or scoring changes.
+// All three earnings stores use the Elite solver and its winning-turn ranking.
+const algorithms={underground:'under-11-pairs-1',bloc:'bloc-2',candy:'candy-1',elite:'elite-win-turns-1'};
+export const borrowKey='borrow-friends-30-goals-1';
+export const reportAlgorithm=mode=>algorithms[mode.startsWith('elite-earnings')?'elite':mode];
 export const tripLimit=slots=>[0,8,9,10,10][slots];
 export function inventory(revision,input){
   if(!(Number.isSafeInteger(revision)&&revision>=0)&&
@@ -21,7 +28,7 @@ export function inventory(revision,input){
   return {revision,members,shinyDex:box.shinyDex,byKey:new Map(members.map(m=>[m.key,m])),autoSwitch:box.autoSwitch,
     factory:box.factoryIndices?.map(i=>members[i].key),
     linkTo:box.linkTo,underground:ug&&{slots:ug.slots,maxTrips:tripLimit(ug.extra+1),
-      starts:data.underground.starts.filter(f=>f<=Math.max(1,ug.best))}};
+      starts:undergroundStarts(ug)}};
 }
 
 const day=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&
@@ -140,6 +147,18 @@ export function requestContext(input,stock=inventory(input.revision,input.box)){
   const autoSwitch=effectiveSwitch(mode,stock.autoSwitch);
   const eligibility=stock.members.map(m=>({key:m.key,reason:availability(m,mode,target,effective,linkTo)}));
   let pool;
+  if(mode==='elite'&&context.eliteTeamCount!==undefined&&
+    (!context.eliteRoster||![1,5,10].includes(context.eliteTeamCount)))return invalid;
+  if(mode==='elite'&&context.eliteRoster!==undefined&&
+    (!simulation||!['own','guest'].includes(context.eliteRoster)||
+      (context.eliteRoster==='guest')!==(context.eliteGuest!==undefined)))return invalid;
+  if(mode==='elite'&&simulation&&context.eliteGuest!==undefined){
+    if(!context.eliteGuest)return invalid;
+    const guests=eliteGuests(target,linkTo,stock.revision,context);
+    if(!guests)return invalid;
+    const {loans,reason}=guests;
+    pool={loans,guestReason:reason,loanByKey:new Map(loans.map(m=>[m.key,m]))};
+  }
   if(mode==='underground'&&context.useLoans!==false&&input.loans!==undefined){
     let loans;
     try{loans=loanMembers(stock.revision,input.loans,stock.shinyDex);}
@@ -215,7 +234,7 @@ export function orderedTeam(scope,{order,changes=[],bans,theme,fromFloor}){
     catch(e){if(e instanceof RangeError)return invalid(e.message);throw e;}
     changes=team.flatMap((m,i)=>{
       if(m.source==='loan')return [];
-      const before=baseline[i].ban,disable=m.ban.filter(k=>!before.includes(k)),restore=before.filter(k=>!m.ban.includes(k));
+      const before=baseline[i].ban,disable=m.ban.filter(k=>!before.includes(k)),restore=restores(baseline[i],m.ban);
       return disable.length||restore.length?[{key:m.key,disable,restore}]:[];
     });
   }else for(const change of changes){

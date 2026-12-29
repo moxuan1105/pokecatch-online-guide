@@ -22,7 +22,8 @@ test('Box export and raw import retain combat fields only, including fractional 
   const portable=pickBox(save);
   assert(!JSON.stringify(portable).includes('private'));
   const box=read(save);
-  assert.deepEqual(read({...portable,extra:'private'}),box);
+  assert.deepEqual(read({...portable,extra:'private'}),portable);
+  assert.deepEqual(box,{...portable,boxSource:'save'});
   assert.deepEqual(read(box),box);
   assert.equal(box.autoSwitch,false);
   const mons=boxMembers(box);
@@ -93,10 +94,19 @@ test('Seed 2026 starts before the trainer name, including the first floor',()=>{
     const rng=randomStream(q.seed);
     let draws=0;
     // Resetting after entry is only a counterfactual for the opening draw.
-    return fight(prepare({...q,team,toFloor:50}),()=>reset&&draws++===0?0:rng());
+    const result=fight(prepare({...q,team,toFloor:50}),()=>reset&&draws++===0?0:rng());
+    return [result.stage,result.turns];
   };
-  assert.deepEqual([climb(team).stage,climb(solo).stage],[34,33]);
-  assert.deepEqual([climb(team,true).stage,climb(solo,true).stage],[34,42]);
+  const native=[climb(team),climb(solo)],shifted=[climb(team,true),climb(solo,true)];
+  if(['0.6.33','0.6.332','0.6.341','0.6.342'].includes(db.version)){
+    // Native startTower after map initialization. The same final floor can
+    // hide a different battle sequence, so also check the action clock.
+    assert.deepEqual(native,[[32,133],[33,110]]);
+    assert.deepEqual(shifted,[[32,143],[42,150]]);
+  }else{
+    assert.deepEqual(native.map(r=>r[0]),[34,33]);
+    assert.deepEqual(shifted.map(r=>r[0]),[34,42]);
+  }
 });
 
 test('Paired trainer names redraw duplicates before the opening format roll',()=>{

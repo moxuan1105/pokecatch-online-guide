@@ -22,11 +22,11 @@
 
 | 数据文件 | 用途 | 当前版本 |
 | --- | --- | --- |
-| `docs/.vitepress/data/win-rules.json` | 宝可梦基础种族值、招式与学习等级、属性克制、天气/昼夜、暴击/命中/异常状态、怒气/光环/反击/回合上限等战斗规则 | 游戏 `0.6.313` / build `9e78ef7b17` |
-| `docs/.vitepress/data/win-targets.json` | 各个玩法的目标（区域、精英、联盟、对战塔、糖果工厂、地下、方块、世界首领等）与对应的 HP/倍率/步数/种子参数 | `0.6.313` / `9e78ef7b17` |
-| `docs/.vitepress/data/win-reference.json` | 部分模式的历史对照样本 | `0.6.313` / `9e78ef7b17` |
+| `docs/.vitepress/data/win-rules.json` | 宝可梦基础种族值、招式与学习等级、属性克制、天气/昼夜、暴击/命中/异常状态、怒气/光环/反击/回合上限等战斗规则 | 游戏 `0.6.342` / build `89eb0ac82c` |
+| `docs/.vitepress/data/win-targets.json` | 各个玩法的目标（区域、精英、联盟、对战塔、糖果工厂、地下、方块、世界首领等）与对应的 HP/倍率/步数/种子参数 | `0.6.342` / `89eb0ac82c` |
+| `docs/.vitepress/data/win-reference.json` | 部分模式的历史对照样本 | `0.6.342` / `89eb0ac82c` |
 | `docs/.vitepress/data/box-rules.json` | Box 解析、地区图鉴池、口味点上限/上限分布/忌口、形态对应规则 | 随 `win-rules` 同步 |
-| `docs/.vitepress/data/pokemon-index.json` | 宝可梦基础资料、传说/幻之标记 | `0.6.313` |
+| `docs/.vitepress/data/pokemon-index.json` | 宝可梦基础资料、传说/幻之标记 | `0.6.342` |
 | `docs/.vitepress/data/pokedex-full.json` / `pokedex-grid.json` | 图鉴页与模拟器间共用的基础资料 | 随版本更新 |
 | `docs/.vitepress/data/world-boss.json` | 世界首领公开护盾表、捕获对策、护盾/捕获机制参数 | 游戏 `0.6.21` / build `f4cf2d402b`（2026-12-10 生成，由 `scripts/solve-world-boss.mjs` 产出） |
 | 各攻略数据（`elite-*`、`bloc-boss.json`、`candy-guide.json`、`underground-*`、`league-challenges.json` 等） | 攻略页推荐队和公开预设模拟的输入 | 各自由 `scripts/build-*.mjs` / `solve-*.mjs` 生成 |
@@ -36,7 +36,7 @@
 
 - `winModes.mjs` 导出 `sameBuild`，要求 `win-rules.json`、`win-targets.json`、`win-reference.json` 的 `version` 与 `build` 一致；不一致时多类模式会隐藏或拒绝模拟。
 - `boxTeam/request.mjs` 的 `inventory()` 校验 `box-rules.json`、`win-targets.json` 与 `win-rules.json` 同版本，不一致抛出 `RULE_MISMATCH`。
-- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.313）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`。
+- `world-boss.json` 的公开表版本目前与战斗规则数据不同（0.6.21 对 0.6.342）；升级任一侧数据时需同时重跑世界首领数据生成与 `scripts/world-boss-box.test.mjs`（上游）、`scripts/world-boss-mybox.test.mjs`（fork 我的 Box 扩展）。
 - 数据生成脚本包括 `scripts/build-win-rate.mjs`、`scripts/build-win-reference.mjs`、`scripts/solve-bloc-boss.mjs`、`scripts/solve-candy-*.mjs`、`scripts/solve-world-boss.mjs`、`scripts/solve-legend-challenges.mjs`、`scripts/solve-league-challenges.mjs`、`scripts/solve-underground*.mjs`、`scripts/solve-chapter-mega-raids.mjs` 等；校验脚本包括 `scripts/validate-*.mjs`。
 
 ## 3. 基础战斗模型
@@ -163,9 +163,26 @@ stat(k) = floor(raw(k) * multiplier * tasteMultiplier(k))
 
 各求解器在 `recommendationReport()`（`openMoves.mjs`）中统一包装为 `status`、`plans`/`recommended`/`recommendation` 等页面报告；`BoxTeamPanel.vue` 根据模式选择展示不同结果组件，并通过 `simulationLink.mjs` 提供「去模拟」链接。
 
+### 6.4 练度规划（神兽战与精英战）
+
+`EliteTrainingPlan.vue` 位于「我的 Box」推荐结果下方，计算模块为 `boxTrainingPlan.mjs`，在 `boxTrainingPlan.worker.mjs` 中执行，避免阻塞页面。它以当前 Box 推荐队（含已接受的招式调整）为起点，回答「还差多少练度、下一步该练谁」：
+
+1. 目标通关/击败率可选 80% / 95% / 99%，默认 80%（与公开榜单的 80 胜稳定线一致）。
+2. 候选升级只考虑等级与进阶：每只成员按下一整十级（至 Lv.100）与进阶 +1 / +2 / 满 R5 生成候选，不修改口味、招式、异色或队伍顺序。
+3. 同一轮候选全部使用固定种子 `23001` 的 100 场 `simulateBatch()`；按「胜率增益 / 估算培养成本（等级 1 点、进阶 25 点）」贪心选出下一步，再基于新队伍重复生成候选，最多 8 步。
+4. 对初始队伍与最终队伍分别用固定种子 `33001` 做 1,000 场复测，显示当前与规划后胜率、下一步优先培养对象、逐步练度变化和最终目标。
+
+边界：贪心搜索只寻找单步等级/进阶升级，不保证全局最优，也不替代换队或补招式调整；100 场初筛与 1,000 场复测都有抽样波动。对应功能版本为 `guide/legendary-challenges 1.11.0`，测试见 `scripts/box-training-plan.test.mjs`。同一规划引擎也被世界首领阿尔宙斯捕获战复用，见 7.3.1。
+
+### 6.5 带队去模拟与导入配队
+
+- `TeamSimulationLink.vue` 把配队请求写入 `sessionStorage` 的 `pokecatch-guide:team-sim:v1`，再跳转到 `/tools/win-rate?from=team`。`WinRateView` 先用上游 `worldBossTransfer.mjs` 的 `receiveWorldTeam()` 识别 `worldboss` / `worldCatch` 请求（校验目标 `#493`、`night: false`、种子、场次、`autoSwitch`、护盾 `targetDmg`/`boost` 与合法队伍并剥离库存字段），再用 `teamSimulation.mjs` 的 `receiveTeam()` 处理四种 Box 玩法；两者读取一次后都立即删除。世界首领捕获战的「我的 Box」结果通过该入口把捕获队带队去模拟。
+- 胜率模拟的「导入配队」使用 `teamImport.mjs` 的 `parseTeamText(text, { maxSize })`：忽略首行标题（标题中含 `·` 且不含 `/` 等分隔符时整行忽略），按 `/`、逗号、分号、竖线、制表符或换行拆分成员；名称支持中英文、`#编号`、形态全名（如 `代欧奇希斯（攻击形态）`）以及 JSON 数组 / `team` / `mons`。括号内解析 `Lv.`、`R`、`闪`/`S`/`★`、`图鉴`/`Dex +X%`、口味属性（正负百分比按 `tasteBoost` 反函数换算为加点点数，非 20% 的单项减成保留百分比配置）与 `禁用`/`Disable` 招式（用中英文招式字典反查招式 key）。单次最多导入 `modeLimit` 只（通常 6），重复或超出上限的成员计入提示。
+
+
 ## 7. 世界首领「我的 Box」
 
-世界首领页（`WorldBossView.vue`）增加「大众推荐 / 我的 Box」切换，独立组件为 `WorldBossBoxView.vue`，计算模块为 `worldBossBox.mjs`。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
+同步上游 v0.19.0 后，世界首领页（`WorldBossView.vue`）采用上游新版大众推荐（`world-teams.json` 的破盾三队与捕捉队，并带 `WorldBossLink` 带队模拟）；「我的 Box」仍使用 fork 的独立组件 `WorldBossBoxView.vue`，计算模块沿用 fork 原路径 `worldBossBox.mjs`（同一模块内同时保留上游 `worldRequest` / `worldKey` / `solveWorld` 与 fork 的护盾/捕获计算；上游 `worldBossCapture.mjs`、`worldBossShield.mjs`、`WorldBossBox.vue` 等保留给上游库与测试；fork 自有测试改名 `world-boss-mybox.test.mjs`）。它不属于通用 `boxTeam` 四玩法调度器，直接使用 Box 数据、世界首领机制参数与 `winRate.simulate()`。
 
 ### 7.1 成员筛选与地区归属
 
@@ -248,28 +265,43 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
 
 `recommendCaptureTeam(roster, {seed, runs, poolLimit, autoSwitch})` 的贪心步骤：
 
-1. **候选池预筛**（默认最多 24 只）：按 `capturePotential` 排序；物种在公开 `counterPool` 中时取公开 `soloScore`，否则用 `15 * max(atk, spa) + 8 * ((hp/2 + def + spd)/2.5)`，再乘 `level/100`、非传说异色的 `1.1` 与 `1.15^rank`。仅用于限制参与模拟的数量。
+1. **候选池预筛**（默认最多 40 个形态家族）：按 `capturePotential` 排序，同一 `beingOf` 家族只保留潜力最高的一只（避免多种 Mega / 形态占满名额）。物种在公开 `counterPool` 中时取公开 `soloScore`；否则用 `15 * max(atk, spa) + 8 * ((hp/2 + def + spd)/2.5)`，并按对一般属性阿尔宙斯的属性适配加权（幽灵免疫一般 ×1.6、抗一般 ×1.15、格斗克制一般 ×1.4 等），再乘 `level/100`、非传说异色的 `1.1` 与 `1.15^rank`。仅用于限制参与模拟的数量。
 2. **合法队伍**：最多 6 只、ID 不重复，并通过 `partyIssue('zone', team)`（形态/身份与 `TEAM_APART` 检查；不额外套用公开表的「最多 1 传说」筛选）。
-3. **逐只贪心**：最多 6 轮；每轮对候选池中所有还能加入的成员分别组成临时队并 `simulate` 100 场，按 `[胜率, -平均回合, 平均伤害]` 选最优；选中者固定进入队伍，直到 6 只或无合法候选。
+3. **逐只贪心与单只替换**：最多 6 轮；每轮对候选池中所有还能加入的成员分别组成临时队并 `simulate` 100 场。有胜场时按 `[胜率, -平均回合, 平均伤害]` 选最优；全部 0 胜时改用 `[胜率, 平均伤害, -平均回合]`，避免把「更快战败」当成优点。选中者固定进入队伍后，再用剩余候选对 6 个位置做最多 2 轮单只替换，只接受评分严格提高的交换，减少贪心路径造成的次优停滞。
 4. **输出**：最终队伍、最后一次模拟统计（`rate`、`avgTurns`、`avgDamage`）、种子与场次。
 
 面板显示模拟胜率 `rate * 100%`、平均回合 `avgTurns`、预估捕获场次 `round(100 / rate)`（单场胜率 `rate`、每次胜利独立 1% 捕获，故期望 100 场胜利，需战斗约 `100/rate` 场；公开页面中的 P50/P90/P95 是所需胜场数，不是战斗场次）。捕获配队需点击「生成捕获配队」显式触发，重新导入、切换地区归属或卸载组件会清空旧结果。
 
+#### 7.3.1 捕获胜率条件与养成路线
+
+`WorldBossCapturePlan.vue` 显示在捕获配队结果下方，读取 `captureRequest()` 同一份 100 场模拟统计（`avgSteps`、`rate`），把「在有限捕获期内靠 1% 单胜捕获率拿到目标累计概率」换算为所需胜率，并用同一练度规划引擎给出升级路线：
+
+1. 单场耗时：`captureStepMs(speed)`，4× 时 `2800 / 2.5 = 1120 ms/步`，1× 时 `2800 ms/步`；`captureBattleTime(stats, speed)` 给出 `battleSeconds = avgSteps * stepMs / 1000`。统计数据缺少 `avgSteps` 时返回 `no-data`。
+2. 所需胜场：`world-boss.json` 的 `mechanics.catchP50Wins / catchP90Wins / catchP95Wins` = 69 / 230 / 299，分别为 50% / 90% / 95% 累计捕获概率所需胜场（按 1% 单胜捕获率、每次胜利独立重复计算）。
+3. 期限内最多场次：`maxBattles = floor(windowHours * 3600 / battleSeconds)`，窗口可选 24 小时捕获期或 8 小时离线补算（`catchHours` / `offlineHours`）。
+4. 所需胜率：`requiredRate = requiredWins / maxBattles`；若 `maxBattles < requiredWins` 则即使全胜也无法达标，返回 `impossible`。当前预计捕获概率：`captureChance(rate, maxBattles, catchRate)` → `expectedWins = max(0, rate * maxBattles)`，`chance = 1 - (1 - catchRate) ^ expectedWins`。
+5. 养成路线：点击「生成养成路线」后在 `boxTrainingPlan.worker.mjs` 中调用 `buildTrainingPlan()`，额外传入 `target = { requiredWins, windowSeconds, stepMs }`：
+   - 目标改为期限内预计胜场 `expectedWins = rate * maxBattles(avgSteps)`，避免「胜率涨了但场次变少导致预计胜场下降」的误导；达到 `requiredWins` 即视为满足捕获条件。
+   - 候选仍是每只成员的下一整十级 / Lv.100 与进阶 +1 / +2 / R5；每轮 100 场（种子 `23001`）用 `simulate()` 计算 `rate` 与 `avgSteps`，按「预计胜场增益 / 培养成本」贪心选一步，最多 8 步。
+   - 当所有候选的预计胜场增益都不大于 0（典型为模拟胜率仍为 0、单步升级还看不到胜场）时，改用平均战斗步数增量 / 成本作为后备进展指标，直到首次胜场出现后再切回预计胜场。
+   - 最终用固定种子 `33001` 的 1,000 场复测计算 `met`（预计胜场是否达到 `requiredWins`）、`baselineGoal` / `finalGoal`（按各自平均步数重新折算的所需胜率）以及规划后捕获概率。
+6. 规划结果同时返回每个步骤的 `gain`（初筛胜率增量）、`auxGain`（平均步数增量）与 `screenSteps`，面板按实际发生变化展示；测试见 `scripts/box-training-plan.test.mjs`（`capture training plan advances even while the win rate is still zero`）与 `scripts/world-boss-mybox.test.mjs`。
+
 ### 7.4 世界首领边界与限制
 
 1. 护盾为确定性公式；捕获为 100 场抽样模拟，换种子或增加场次可能改变排序。
-2. 捕获队采用候选池前 24 名 + 逐只贪心，属于启发式近似最优；不保证全局最优 6 人组合，也不包含树果、临时换人策略或临时修改招式（使用 Box 现有禁招）。
+2. 捕获队采用候选池前 40 个形态家族 + 逐只贪心 + 单只替换，属于启发式近似最优；不保证全局最优 6 人组合，也不包含树果、临时换人策略或临时修改招式（使用 Box 现有禁招）。
 3. 护盾对传说/幻之忽略异色系数；Box 中异色传说仍显示异色标记但不加 10% 战力。
 4. 护盾只按形态身份去重，不套用公开池的「纯非传说 / 神奥及以前」等筛选。
 5. 在途/寄养/工厂成员按已归队计算，不模拟「当日已出战休息到次日」的占位。
-6. 公开护盾数据版本（0.6.21）与战斗规则数据版本（0.6.313）当前不同；升级任一数据前重跑第 9 节验证。
+6. 公开护盾数据版本（0.6.21）与战斗规则数据版本（0.6.342）当前不同；升级任一数据前重跑第 9 节验证。
 7. 分两地旧 Box 需先选择神奥归属，未选择前不生成配队。
 
 ## 8. 捕获用时与概率（`captureClock.mjs`）
 
 `captureClock(condition, stats, {speed})` 将模拟得到的平均战斗步数、胜率 `rate` 与单胜捕获率 `catchRate` 换算为用时估计：
 
-- 仅对已审计构建启用（当前包含 `0.6.292/34d9d7d808`、`0.6.31/3414d6b575`、`0.6.311/3d4b31f6fd`、`0.6.313/9e78ef7b17`）；其他构建或不在范围内的目标返回 `unsupported`。
+- 仅对已审计构建启用（当前包含 `0.6.292/34d9d7d808`、`0.6.31/3414d6b575`、`0.6.311/3d4b31f6fd`、`0.6.313/9e78ef7b17`、`0.6.32/d26d21e3d6`、`0.6.33/85caf67db8`、`0.6.341/2211e63b0a`、`0.6.342/89eb0ac82c`、`0.6.332/e2057e16bb`，其中带 SHA256 校验的构建需摘要一致）；其他构建或不在范围内的目标返回 `unsupported`。从 `0.6.33` 起，普通静态首领的失败投球会累计保底进度（`LEGEND_PITY`）。
 - 每步基础耗时 `2800 ms`；4× 速度使用 `SPEED_PACE[4] = 2.5`，即每步 `2800 / 2.5 = 1120 ms`。战斗步数与「Elapsed」字段分别处理 `battleStart` 与结算刻的差异。
 - 支持目标范围：普通区域 `zone`（tier 0）、超级团体战 `mega`、异色 `chroma`、游走 `roam`、章节团体战 `chapterRaid`、世界首领捕捉 `worldCatch`；部分目标有昼夜/轮换门禁标记（`gates`）。
 - 特殊状态：`chapterRaid` 不投球（`no-throw`）；`roam` 为游走目标；`worldCatch` 受世界首领窗口限制；初始队伍进入部分区域的 `approach` 节点需要额外步骤（`approach`）。
@@ -281,7 +313,7 @@ maxDmg   = Σ round(power_i * duration * boost * 1.1)
 
 ```bash
 # 世界首领我的 Box：公式、地区归属、分队均衡、捕获模拟与独立复算
-node --test scripts/world-boss-box.test.mjs
+node --test scripts/world-boss-box.test.mjs scripts/world-boss-mybox.test.mjs
 
 # 功能版本登记与日期/顺序校验
 node --test scripts/win-rate-feature-versions.test.mjs
@@ -289,8 +321,8 @@ node --test scripts/win-rate-feature-versions.test.mjs
 # 主要模拟引擎/Box 配队/攻略带入测试（完整环境包含本地引擎时）
 node --test scripts/win-rate*.test.mjs scripts/box-team*.test.mjs scripts/box-*.test.mjs \
   scripts/elite-public-simulation.test.mjs scripts/bloc-public-simulation.test.mjs \
-  scripts/candy-sim-entry.test.mjs scripts/team-simulation.test.mjs scripts/capture-clock.test.mjs \
-  scripts/capture-metrics.test.mjs scripts/world-boss-box.test.mjs
+  scripts/candy-sim-entry.test.mjs scripts/team-simulation.test.mjs scripts/team-import.test.mjs scripts/capture-clock.test.mjs \
+  scripts/capture-metrics.test.mjs scripts/world-boss-box.test.mjs scripts/world-boss-mybox.test.mjs
 
 # 数据生成/校验脚本示例
 node scripts/validate-world-boss.mjs
@@ -302,7 +334,7 @@ node scripts/validate-legend-challenges.mjs
 说明：单靠独立站点仓库克隆时，部分测试（如涉及原生游戏引擎的 `box-team-native` 或 `sim/core/engine.mjs` 的历史复核）会因缺少父级 `sim` 引擎目录而失败；这类失败不是站点代码回归。生产构建统一使用：
 
 ```bash
-CODEBUDDY_SAFE_DELETE_ENABLED=0 npm run build
+CODEBUDDY_SAFE_DELETE_ENABLED=0 NODE_OPTIONS=--max-old-space-size=6144 npm run build
 ```
 
 （`CODEBUDDY_SAFE_DELETE_ENABLED=0` 用于避免 IDE 终端的安全删除守卫在清理 VitePress 临时目录时误拦，线上构建不需要。）

@@ -9,27 +9,31 @@ import {example,nodeSolver} from './box-factory-example.mjs';
 import {moveOptions} from '../docs/.vitepress/theme/utils/boxTeam/party.mjs';
 import {simulateBatch} from '../docs/.vitepress/theme/utils/winRate.mjs';
 import {summarize} from '../docs/.vitepress/theme/utils/boxTeam/statistics.mjs';
+import {candySimulationRequest} from '../docs/.vitepress/theme/utils/candySimulation.mjs';
 import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
 import guide from '../docs/.vitepress/data/candy-guide.json' with {type:'json'};
 import dex from '../docs/.vitepress/data/pokemon-index.json' with {type:'json'};
 
-let server,Report,Settings,Payout;
+let server,Report,Settings,Payout,Types;
 const solver=nodeSolver();
 before(async()=>{
-  // Only the document locale comes from the test harness. Pass complete
+  // Only the VitePress page and router come from the test harness. Pass complete
   // production Box results directly into the real Vue components.
   server=await createServer({
     root:fileURLToPath(new URL('..',import.meta.url)),
-    configFile:false,ssr:{noExternal:['vitepress']},server:{middlewareMode:true,hmr:false,watch:null},
+    configFile:false,ssr:{noExternal:['vitepress']},server:{middlewareMode:true,hmr:false,ws:false,watch:null},
     optimizeDeps:{noDiscovery:true},plugins:[vue(),{
       name:'factory-locale', enforce:'pre',
       resolveId(id){if(id==='vitepress')return '\0factory-locale';},
-      load(id){if(id==='\0factory-locale')return "import {inject} from 'vue';export function useData(){return inject('page')}";}
+      load(id){
+        if(id==='\0factory-locale')return "import {inject} from 'vue';export const useData=()=>inject('page'),withBase=x=>x,useRouter=()=>({});";
+      }
     }]
   });
   const load=async name=>(await server.ssrLoadModule('/docs/.vitepress/theme/components/'+name+'.vue')).default;
   Report=await load('CandyBoxResult');
   Settings=await load('CandyBoxSettings');
+  Types=await load('CandyFactoryTypes');
   Payout=await load('CandyFactoryPayout');
 });
 after(async()=>{await solver.close();await server?.close();});
@@ -49,7 +53,7 @@ test('only the theme needs input, including for a new run after an active one',a
     assert.equal(change.context.simulation,true);
     assert.match(html,/通关卡洛斯联盟后的对手池/);
     assert.match(html,/data-candy="type"/);
-    assert.doesNotMatch(html,/data-candy="(entry|time|date|assume)"|<input/);
+    assert.doesNotMatch(html,/data-candy="(entry|time|date|assume)"|<input|<select|aria-pressed="true"/);
     const busy=await render(Settings,{box,selection:{theme:'water'},onChange},'en-US');
     assert.equal(change.target.type,'water');
     assert.equal(change.target.fromFloor,1);
@@ -62,13 +66,72 @@ test('only the theme needs input, including for a new run after an active one',a
   }
 });
 
-test('the theme survives remount while the date is automatic',async()=>{
+test('both sources offer the same 18 type buttons, only public tiers show historical floors',async()=>{
+  for(const lang of ['zh-CN','en-US']){
+    const box=await render(Settings,{box:example().box,selection:{theme:'water'}},lang);
+    const buttons=html=>[...html.matchAll(/<button [^>]*data-type="([^"]+)" aria-pressed="([^"]+)"[^>]*>(.*?)<\/button>/g)]
+      .map(([,type,pressed,body])=>[type,pressed,body.match(/<span class="cf-type-name">(.*?)<\/span>/)[1]]);
+    const personal=buttons(box);
+    assert.deepEqual(personal.map(([key])=>key),guide.types.map(row=>row.type));
+    assert.equal(new Set(personal.map(([, ,name])=>name.match(/<path d="([^"]+)"/)[1])).size,18);
+    assert.deepEqual(personal.filter(([,pressed])=>pressed==='true').map(([key])=>key),['water']);
+    assert(box.includes(lang==='zh-CN'?'请选择游戏内显示的属性':'Select the type shown in game'));
+    assert.doesNotMatch(box,/cf-floor|factory-yield|<select|<img/);
+    for(const tier of ['r0','r5']){
+      const html=await render(Types,{modelValue:'water',tier},lang);
+      assert.deepEqual(buttons(html),personal);
+      assert.deepEqual([...html.matchAll(/class="cf-floor">([\d.]+)/g)].map(m=>Number(m[1])),
+        guide.types.map(row=>row[tier].avg));
+    }
+  }
+});
+
+test('public factory cards separate each shiny Dex bonus from flavor and omit both on plain R0',async t=>{
+  const {default:Factory}=await server.ssrLoadModule('/docs/.vitepress/theme/components/CandyFactoryView.vue');
+  const {candyTier}=await server.ssrLoadModule('/docs/.vitepress/theme/utils/pageContext.ts');
+  const initial=candyTier.value;
+  t.after(()=>{candyTier.value=initial;});
+  const grass=guide.types.find(row=>row.type==='grass');
+  for(const lang of ['zh-CN','en-US']){
+    const en=lang==='en-US';
+    for(const tier of ['r5','r0']){
+      candyTier.value=tier;
+      const html=await render(Factory,{},lang);
+      const setup=html.match(/class="cf-setup">([^<]+)</)[1];
+      const captions=[...html.matchAll(/class="ps-avatar-cap">([^<]+)</g)].map(m=>m[1]);
+      const training=tier==='r5'?(en?'Shiny R5 · Max single flavor':'异色 R5 · 满单味')
+        :(en?'Non-shiny R0 · No flavor':'普通 R0 · 未开味');
+      assert.equal(setup,'Lv.100 · '+training);
+      const {team}=candySimulationRequest(grass,tier,{date:'2026-12-25',night:false,autoSwitch:true});
+      const flavors=en?{atk:'Spicy',spa:'Dry'}:{atk:'辣',spa:'涩'};
+      assert.deepEqual(captions,team.filter(m=>m.shiny).map(m=>
+        (en?'Shiny Dex':'异色图鉴')+' +'+m.shinyBonus+'% '+flavors[m.taste]+' +'+m.tastePct+'%'));
+    }
+  }
+});
+
+test('a type selection cannot override a fully unavailable Box',async()=>{
+  const box=example().box;
+  box.mons.forEach(m=>{m.away=true;});
+  let change;
+  const html=await render(Settings,{box,selection:{theme:'water'},onChange:v=>{change=v;}});
+  assert.equal(change.target,null);
+  assert.match(html,/没有可用成员/);
+});
+
+test('legacy theme survives remount, a stamped selection expires on the next Paris day',async()=>{
   let change,restored;
   await render(Settings,{box:example().box,selection:{theme:'water',date:'2000-01-01'},
     onChange:v=>{change=v;},onSelection:v=>{restored=v;}});
-  assert.deepEqual(restored,{theme:'water'});
+  assert.deepEqual(restored,{theme:'water',selectedOn:change.target.date});
   assert.equal(change.target.type,restored.theme);
   assert.notEqual(change.target.date,'2000-01-01');
+  await render(Settings,{box:example().box,selection:restored,onChange:v=>{change=v;}});
+  assert.equal(change.target.type,'water');
+  const expired=await render(Settings,{box:example().box,selection:{...restored,selectedOn:'2000-01-01'},
+    onChange:v=>{change=v;}});
+  assert.equal(change.target,null);
+  assert.doesNotMatch(expired,/aria-pressed="true"/);
 });
 
 test('public estimates use the selected team, per-run amounts and its own sample size',async()=>{

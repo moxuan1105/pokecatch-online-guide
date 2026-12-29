@@ -160,11 +160,11 @@ if (meta.build !== dexReference.build || meta.gameVersion !== dexReference.versi
   throw new Error(`Extracted data ${meta.gameVersion}/${meta.build} does not match cached engine ${g.CONFIG.VERSION}/${eng.manifest.build} or its appUrl`);
 }
 checkTradeSource({ ...dexReference, sourceVersion: dexReference.version });
-validateTradeEngine(g, dexReference.build);
+validateTradeEngine(g, dexReference.build, dexReference.sha256);
 const { worldTrade } = tradeInfoFor(dexReference.version, dexReference.build, dexReference.sha256);
 // The home page and the market share one separately published snapshot. Never
 // overwrite it during reference sync, including when generating historical builds.
-if (referenceFeatures(dexReference).tradeMarket && !isDeepStrictEqual(buildTradeMarket(g), marketSnapshot(dexReference.build))) {
+if (referenceFeatures(dexReference).tradeMarket && !isDeepStrictEqual(buildTradeMarket(g, dexReference.sha256), marketSnapshot(dexReference.build, dexReference.sha256))) {
   throw new Error('交易市场：当前引擎的规则或候选数据与共享快照不符，请重新核验。');
 }
 const typesRaw = readJson('raw/types.json');
@@ -1399,10 +1399,14 @@ const DROP_ITEM_NOTE_EN = {
   'sachet': ' (Ch.87 drop, 10%, or ₽500,000 in shop)',
   'whipped-dream': ' (Ch.86 drop, 10%, or ₽500,000 in shop)'
 };
+const formatItemEvolution = (e, isEn) => {
+  const item = isEn ? itemEnMap[e.item] || tEn(e.item) : e.itemNameZh || tZh(e.item);
+  const note = (isEn ? DROP_ITEM_NOTE_EN : DROP_ITEM_NOTE)[e.item] || '';
+  const when = g.CONFIG.TIME_EVOLUTIONS[e.toId];
+  return (isEn ? 'Item: ' : '道具：') + item + note + (when ? ' · ' + formatWhen(when, isEn) : '');
+};
 const formatEvoCond = (e) => {
-  const dropNote = e.item && DROP_ITEM_NOTE[e.item] ? DROP_ITEM_NOTE[e.item] : '';
-  if (e.itemNameZh) return `道具：${e.itemNameZh}${dropNote}`;
-  if (e.item) return `道具：${tZh(e.item)}${dropNote}`;
+  if (e.itemNameZh || e.item) return formatItemEvolution(e, false);
   if (e.party) return `队伍携带${pokeNameById(e.party)}时升级`;
   if (e.level) {
     const conditions = [`Lv.${e.level}`];
@@ -1415,8 +1419,7 @@ const formatEvoCond = (e) => {
   return '特殊条件';
 };
 const formatEvoCondEn = (e) => {
-  const dropNote = e.item && DROP_ITEM_NOTE_EN[e.item] ? DROP_ITEM_NOTE_EN[e.item] : '';
-  if (e.item) return `Item: ${itemEnMap[e.item] || tEn(e.item)}${dropNote}`;
+  if (e.item) return formatItemEvolution(e, true);
   if (e.party) return `Level up with ${pokeNameEnById(e.party)} in party`;
   if (e.level) {
     const conditions = [`Lv.${e.level}`];
@@ -2777,4 +2780,34 @@ for (const [srcRel, dstName, transform] of referenceOnly ? [] : refTransforms) {
 }
 
 writeJson('mega-guide.json', megaGuide);
+{
+  const chaptersOut = JSON.parse(fs.readFileSync(path.join(OUT_DATA_DIR, 'chapters.json'), 'utf8'));
+  const pokedexOut = JSON.parse(fs.readFileSync(path.join(OUT_DATA_DIR, 'pokedex-full.json'), 'utf8'));
+  const placeTokens = { zh: [], en: [] };
+  const addToken = (list, raw) => {
+    const base = raw.replace(/[（(].*$/, '').trim();
+    if (base && !list.includes(base)) list.push(base);
+  };
+  for (const entry of pokedexOut.list || []) {
+    for (const h of entry.habitats || []) {
+      const m = /^Ch\.\d+\s+(.+)$/.exec(h);
+      if (m) addToken(placeTokens.zh, m[1]);
+    }
+    for (const h of entry.habitatsEn || []) {
+      const m = /^Ch\.\d+\s+(.+)$/.exec(h);
+      if (m) addToken(placeTokens.en, m[1]);
+    }
+  }
+  placeTokens.zh.sort((a, b) => b.length - a.length);
+  placeTokens.en.sort((a, b) => b.length - a.length);
+  writeJson('chapter-place-data.json', {
+    chapters: (chaptersOut.chapters || []).map((ch) => ({
+      chapterNo: ch.chapterNo,
+      region: ch.region,
+      nameZh: ch.nameZh,
+      nameEn: ch.nameEn || ch.nameZh
+    })),
+    placeTokens
+  });
+}
 console.log('同步完成。');

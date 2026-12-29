@@ -1,10 +1,9 @@
-import chaptersData from '../../data/chapters.json' with { type: 'json' };
-import pokedexFull from '../../data/pokedex-full.json' with { type: 'json' };
+import chapterPlaceData from '../../data/chapter-place-data.json' with { type: 'json' };
 
 type ChapterInfo = { chapterNo: number; region: string; nameZh: string; nameEn?: string };
 
 const chapterMap = new Map<number, ChapterInfo>();
-for (const ch of (chaptersData as { chapters?: ChapterInfo[] }).chapters || []) {
+for (const ch of (chapterPlaceData as { chapters?: ChapterInfo[] }).chapters || []) {
   chapterMap.set(ch.chapterNo, ch);
 }
 
@@ -72,25 +71,7 @@ export function expandChapterPlace(text: string, isEn: boolean): string {
   return chapterPlace(Number(match[1]), match[2], isEn);
 }
 
-const placeTokens: { zh: string[]; en: string[] } = { zh: [], en: [] };
-
-function addToken(list: string[], raw: string) {
-  const base = raw.replace(/[（(].*$/, '').trim();
-  if (base && !list.includes(base)) list.push(base);
-}
-
-for (const entry of (pokedexFull as { list?: { habitats?: string[]; habitatsEn?: string[] }[] }).list || []) {
-  for (const h of entry.habitats || []) {
-    const m = /^Ch\.\d+\s+(.+)$/.exec(h);
-    if (m) addToken(placeTokens.zh, m[1]);
-  }
-  for (const h of entry.habitatsEn || []) {
-    const m = /^Ch\.\d+\s+(.+)$/.exec(h);
-    if (m) addToken(placeTokens.en, m[1]);
-  }
-}
-placeTokens.zh.sort((a, b) => b.length - a.length);
-placeTokens.en.sort((a, b) => b.length - a.length);
+const placeTokens = (chapterPlaceData as { placeTokens?: { zh: string[]; en: string[] } }).placeTokens || { zh: [], en: [] };
 
 const ZH_PLACE_HINT = /(道路|洞窟|洞穴|发电厂|洋馆|森林|花田|后院|荒野名胜区|狩猎|遗迹|之塔|塔|湖|山|市|镇|研究所|基地|之路|水道|洞|桥|岛|公园|花园|农场|工厂|博物馆|宫殿|场馆|沙漠|刷图|掉落|\d+\s*号)/;
 const EN_PLACE_HINT = /\b(Route|Routes|Cave|Forest|City|Town|Lake|Tower|Island|Park|Lab|Museum|Mountain|Bridge|Windworks|Chateau|Safari|Path|Desert|Ruins|Garden|Tunnel|Woods|Manor|Valley|Hideout|Plant|Drop|Underwater)\b/i;
