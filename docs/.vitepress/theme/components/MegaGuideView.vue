@@ -11,6 +11,7 @@ import megaGuide from '../../data/mega-guide.json';
 import metaData from '../../data/meta.json';
 import { megaTab, megaDetail, type MegaTabKey } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
+import { chapterBadge, chapterPlaceOnly, expandChapterPlacesInText } from '../utils/chapterPlace';
 import { getTypeTextColor } from '../utils/typeColor';
 import PokemonSlot from './PokemonSlot.vue';
 
@@ -1049,8 +1050,8 @@ function fmtDiff(v: number): string {
               <tbody>
                 <tr v-for="r in megaGuide.multiStoneRoutes" :key="r.chapter" :id="'farm-route-' + r.chapter">
                   <td class="mega-nowrap">
-                    <div><strong>Ch.{{ r.chapter }} {{ isEn ? r.regionEn : r.regionZh }}</strong></div>
-                    <div class="pc-meta">{{ isEn ? r.chapterNameEn : r.chapterNameZh }} · {{ tf('{n} 战/轮', '{n} fights/loop', { n: r.totalBattles }) }}</div>
+                    <div><strong>{{ chapterBadge(r.chapter, isEn) }}</strong></div>
+                    <div class="pc-meta">{{ tf('{n} 战/轮', '{n} fights/loop', { n: r.totalBattles }) }}</div>
                   </td>
                   <td class="mega-nowrap">
                     <span class="pc-badge" :class="r.maxStones >= 3 ? 'pc-badge-ok' : 'pc-badge-purple'">
@@ -1127,11 +1128,11 @@ function fmtDiff(v: number): string {
               {{ t('假设候选石都还缺至少一种颜色。喷火龙 X 和 Y 平分一次判定。树果只改变遇敌权重，不提高掉石率或异色石概率。群战只在最后一次击败时判定。', 'These estimates assume every candidate still lacks at least one color. X and Y split one shared roll. Berries change encounters, not stone rates or color odds. Hordes roll only on the final defeat.') }}
             </li>
             <li>
-              <strong>{{ t('注意（Ch.102 朋友狩猎不能多石同刷）：', 'Caution (Ch.102 Friend Safari cannot multi-farm): ') }}</strong>
+              <strong>{{ expandChapterPlacesInText(t('注意（Ch.102 朋友狩猎不能多石同刷）：', 'Caution (Ch.102 Friend Safari cannot multi-farm): '), isEn) }}</strong>
               {{ t('朋友狩猎场按每日单属性轮换，幼基拉斯／沙基拉斯（岩／地）与大嘴娃（钢／妖精）不会同日刷新；戴鲁比在此仅白天出现，无法满足黑鲁加进化石的夜晚条件。', 'Friend Safari rotates one type per day, so Larvitar/Pupitar (Rock/Ground) and Mawile (Steel/Fairy) never spawn on the same day; Houndour only spawns during daytime there, so Houndoominite (Night) cannot drop.') }}
             </li>
             <li>
-              <strong>{{ t('说明（Ch.39 送神山山顶）：', 'Ch.39 Mt. Pyre Summit: ') }}</strong>
+              <strong>{{ expandChapterPlacesInText(t('说明（Ch.39 送神山山顶）：', 'Ch.39 Mt. Pyre Summit: '), isEn) }}</strong>
               {{ t('夜间浓雾时同时携带恰雷姆和诅咒娃娃，两种石头分别计数。恰雷姆进化石待拾取时，诅咒娃娃进化石仍可判定。', 'Bring Medicham and Banette on foggy nights. Each stone has its own counter. A pending Medichamite pickup does not block Banettite checks.') }}
             </li>
           </ul>
@@ -1187,7 +1188,7 @@ function fmtDiff(v: number): string {
               </thead>
               <tbody>
                 <tr v-for="r in filteredChapterRaids" :key="r.key" :id="`chapter-raid-${r.megaId}`">
-                  <td class="pc-num mega-nowrap"><strong>Ch.{{ r.chapter }}</strong></td>
+                  <td class="pc-num mega-nowrap"><strong>{{ chapterBadge(r.chapter, isEn) }}</strong></td>
                   <td>
                     <PokemonSlot
                       :id="r.megaId"
@@ -1200,13 +1201,13 @@ function fmtDiff(v: number): string {
                     <a class="jump" :href="withBase(localePath('/guide/legendary-challenges?mode=chapter-mega-raid&boss=' + r.megaId + '&diff=' + (r.shinyOnly || color === true ? 'shiny' : 'normal')))">{{ t('查看配队', 'View teams') }} →</a>
                   </td>
                   <td :data-label="t('唯一开战节点', 'Battle Node')">
-                    <div><strong>{{ isEn ? r.placeEn : r.placeZh }}</strong></div>
+                    <div><strong>{{ chapterPlaceOnly(r.chapter, t(r.placeZh, r.placeEn), isEn) }}</strong></div>
                     <div v-if="r.extraWeatherPlacesZh.length" class="pc-meta">
                       {{
                         tf(
                           '{p} 仅同步天气，不开战',
                           '{p} syncs weather only',
-                          { p: (isEn ? r.extraWeatherPlacesEn : r.extraWeatherPlacesZh).join(isEn ? ', ' : '、') }
+                          { p: (isEn ? r.extraWeatherPlacesEn : r.extraWeatherPlacesZh).map(p => chapterPlaceOnly(r.chapter, p, isEn)).join(isEn ? ', ' : '、') }
                         )
                       }}
                     </div>
@@ -1387,7 +1388,7 @@ function fmtDiff(v: number): string {
               <select class="pc-input pc-select" :aria-label="t('同刷章节', 'Multi-stone chapters')" :value="sharedChapter?.chapter ?? ''" @change="pickRoute">
                 <option value="">{{ t('同刷章节', 'Shared routes') }}</option>
                 <option v-for="route in sharedRoutes" :key="route.chapter" :value="route.chapter">
-                  Ch.{{ route.chapter }} · {{ tf('同刷 {n} 种', '{n} at once', { n: route.maxStones }) }}
+                  {{ chapterBadge(route.chapter, isEn) }} · {{ tf('同刷 {n} 种', '{n} at once', { n: route.maxStones }) }}
                 </option>
               </select>
               <select v-model="farmPhase" class="pc-input pc-select" :aria-label="t('刷取时段', 'Time of day')">

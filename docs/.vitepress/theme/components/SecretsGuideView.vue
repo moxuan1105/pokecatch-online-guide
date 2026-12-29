@@ -11,6 +11,7 @@ import {
 import PokemonSlot from './PokemonSlot.vue';
 import { secretCategory, type SecretCategoryKey } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
+import { expandChapterPlacesInText } from '../utils/chapterPlace';
 
 const { t, tf, isEn, localePath } = useLocale();
 
@@ -1236,7 +1237,7 @@ const visibleGroups = computed(() => {
       }).map(item => ({
         ...item,
         titleMatch: terms.some(term => (item.title + ' ' + item.titleEn).toLowerCase().includes(term)),
-        steps: isEn.value ? item.methodEn : item.method,
+        steps: (isEn.value ? item.methodEn : item.method).map(step => expandChapterPlacesInText(step, isEn.value)),
         shown: revealed.value[item.id] ?? 0
       }));
       items.sort((a, b) => Number(b.titleMatch) - Number(a.titleMatch));
@@ -1247,6 +1248,18 @@ const visibleGroups = computed(() => {
 });
 
 const resultCount = computed(() => visibleGroups.value.reduce((sum, group) => sum + group.items.length, 0));
+
+function locationLine(item: SecretItem) {
+  const region = isEn.value ? item.regionEn : item.region;
+  const raw = isEn.value ? item.locationEn : item.location;
+  const expanded = expandChapterPlacesInText(raw, isEn.value);
+  if (!expanded) return region;
+  return expanded.startsWith(`${region} · `) ? expanded : `${region} · ${expanded}`;
+}
+
+function proseLine(zh: string, en?: string) {
+  return expandChapterPlacesInText(isEn.value ? en || zh : zh, isEn.value);
+}
 
 const showBraille = computed(() => visibleGroups.value.some(group =>
   group.items.some(item => item.cipherTypeEn === 'Braille')));
@@ -1336,7 +1349,7 @@ function clearSearch() {
           <div>
             <h3 :id="item.id" class="sc-title">{{ isEn ? item.titleEn : item.title }}</h3>
             <div class="location">
-              {{ isEn ? item.regionEn : item.region }} · {{ isEn ? item.locationEn : item.location }}
+              {{ locationLine(item) }}
             </div>
           </div>
           <div v-if="item.pokemonIds.length" class="sc-mons">
@@ -1345,7 +1358,7 @@ function clearSearch() {
         </header>
         <div class="sc-prereq">
           <strong>{{ t('前置条件', 'Requirements') }}</strong>
-          <span>{{ isEn ? item.prereqEn : item.prereq }}</span>
+          <span>{{ proseLine(item.prereq, item.prereqEn) }}</span>
           <strong v-if="item.statusTag" :class="item.statusTag.tone">
             {{ isEn ? item.statusTag.labelEn : item.statusTag.label }}
           </strong>
@@ -1399,7 +1412,7 @@ function clearSearch() {
             </p>
           </details>
           <div v-if="item.note && item.shown === item.steps.length" :id="item.noteId" class="note">
-            {{ isEn ? item.noteEn || item.note : item.note }}
+            {{ proseLine(item.note, item.noteEn) }}
           </div>
         </div>
         <div class="step-actions" role="group" :aria-labelledby="item.id">

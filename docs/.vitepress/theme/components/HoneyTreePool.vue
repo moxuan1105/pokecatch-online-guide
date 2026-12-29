@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue';
 import schedule from '../../data/honey-tree.json';
 import { useLocale } from '../utils/i18n';
+import { chapterPlace } from '../utils/chapterPlace';
 import { openQuickDex } from '../utils/quickDex';
 import { pokemonSpriteUrl } from '../utils/sprite';
 
-const { t, tf, pokeName } = useLocale();
+const { t, tf, pokeName, isEn } = useLocale();
 type Mode = 'base' | 'sun';
 type Row = { id: number; weight: number; poolShare: number };
 type Examples = Partial<Record<Mode, Record<number, number>>>;
@@ -56,7 +57,7 @@ const pool = computed(() => {
           {{ t('蜜树地点', 'Tree location') }}
           <select ref="picker" :value="selected" @change="select(($event.target as HTMLSelectElement).value)">
             <option v-for="loc in schedule.locations" :key="loc.en" :value="loc.en">
-              Ch.{{ loc.chapter }} · {{ t(loc.zh, loc.en) }}
+              {{ chapterPlace(loc.chapter, t(loc.zh, loc.en), isEn) }}
             </option>
           </select>
         </label>

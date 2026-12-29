@@ -11,6 +11,7 @@ import reference from '../../data/win-reference.json';
 import meta from '../../data/meta.json';
 import index from '../../data/pokemon-index.json';
 import { useLocale, isMegaPokemon } from '../utils/i18n';
+import { chapterBadge } from '../utils/chapterPlace';
 import PokedexSprite from './PokedexSprite.vue';
 import SimSearch from './SimSearch.vue';
 import SimArena from './SimArena.vue';
@@ -151,7 +152,7 @@ const bossName=b=>{
   if(mode.value==='underground')return trUgTheme(caves[b.id])+' · '+b.types.map(k=>typeName(k)).join(' / ');
   if(mode.value==='candy')return typeName(b.id);
   if(mode.value==='league')return regionName(b.region);
-  if(mode.value==='chapter')return t('第','Ch. ')+b.id+t('章 · ',' · ')+(isEn.value?b.english:b.name);
+  if(mode.value==='chapter')return chapterBadge(b.id,isEn.value)+' · '+(isEn.value?b.english:b.name);
   if(mode.value==='duel')return enemies.value.length===1?pokeName(enemies.value[0].id):t(enemies.value.length+' 只对手',enemies.value.length+' opponents');
   return pokeName(b.id);
 };

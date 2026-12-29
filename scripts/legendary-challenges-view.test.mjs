@@ -139,6 +139,11 @@ function view(ctx, normal = sample(), elite = sample(), chroma = sample(), megaR
     '../utils/i18n': { regionZh: identity, useLocale: () => ({ isEn, t, tf, regionName: identity, pokeName: String }) },
     '../utils/domainI18n': { useDomainI18n: () => ({ trCostText: identity, trMove: identity, trTerm: identity }) },
     '../utils/legendChallengeMeta': meta.exports,
+    '../utils/chapterPlace': {
+      chapterBadge: (chapterNo) => `Ch.${chapterNo}`,
+      chapterPlace: (chapterNo, place) => `Ch.${chapterNo} ${place}`,
+      expandChapterPlacesInText: (text) => text
+    },
     '../utils/quickDex': {}, '../utils/sprite': { pokemonSpriteUrl: String },
     // This harness renders the public archive. The Box panel has its own tests.
     './EliteBoxResult.vue': {render:()=>null},

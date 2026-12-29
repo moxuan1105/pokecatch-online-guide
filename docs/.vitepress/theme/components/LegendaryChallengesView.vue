@@ -28,6 +28,7 @@ import TeamAvatarStrip from './TeamAvatarStrip.vue';
 import { openQuickDex } from '../utils/quickDex';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import { useLocale, regionZh } from '../utils/i18n';
+import { chapterBadge } from '../utils/chapterPlace';
 import { useDomainI18n } from '../utils/domainI18n';
 import { GEM_FUSE, GEM_FUSE_TOP, GEM_PRICES, NORMAL_ZONE_KNOBS, R5_MILESTONE_MEGA_IDS, RANK_GEM_TIERS } from '../utils/legendChallengeMeta';
 
@@ -1281,7 +1282,7 @@ const UNIVERSAL_GROUPS = computed(() => [
               :aria-current="currentChapterMegaRaid?.foeId === raid.foeId ? 'true' : undefined"
               @click="selectedChapterMegaRaidId = raid.foeId"
             >
-              <span class="pc-badge pc-badge-purple">Ch.{{ raid.chapterNum }} · {{ t(raid.regionZh, raid.regionEn) }}</span>
+              <span class="pc-badge pc-badge-purple">{{ chapterBadge(raid.chapterNum, isEn) }}</span>
               <img :src="spriteUrl(raid.foeId)" alt="" width="40" height="40" class="lc-boss-sprite" loading="lazy" />
               <span>{{ t(raid.nameZh, raid.nameEn) }}</span>
               <span v-if="raid.shinyOnly" class="pc-badge pc-badge-neutral">{{ t('必定闪光', 'Always Shiny') }}</span>
@@ -1372,7 +1373,7 @@ const UNIVERSAL_GROUPS = computed(() => [
               </div>
               <div v-else-if="currentChapterMegaRaid" class="mega-raid-tags">
                 <span class="pc-badge pc-badge-purple">
-                  Ch.{{ currentChapterMegaRaid.chapterNum }}
+                  {{ chapterBadge(currentChapterMegaRaid.chapterNum, isEn) }}
                   {{ t(currentChapterMegaRaid.regionZh, currentChapterMegaRaid.regionEn) }} ·
                   {{ t(currentChapterMegaRaid.zoneZh, currentChapterMegaRaid.zoneEn) }}
                 </span>

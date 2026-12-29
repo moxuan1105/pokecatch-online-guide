@@ -49,8 +49,8 @@ aside: false
 | --- | --- | --- | --- | --- | --- | --- |
 | 16 | Sinnoh | Acuity Cavern | Uxie (#480) | Snow | Register 75 Pokémon in Sinnoh Dex | - |
 | 17 | Sinnoh | Valor Cavern | Azelf (#482) | Any | Defeat 1,000 Trainers in Sinnoh | - |
-| 18 | Sinnoh | Spear Pillar | Dialga (#483) | Day | Own Uxie, Mesprit, Azelf; Drop Adamant Orb at Ch.51 / Ch.58 Mt. Coronet (5% rate, requires Lake Trio) | - |
-| 19 | Sinnoh | Spear Pillar | Palkia (#484) | Night | Own Uxie, Mesprit, Azelf; Drop Lustrous Orb at Ch.51 / Ch.58 Mt. Coronet (5% rate, requires Lake Trio) | - |
+| 18 | Sinnoh | Spear Pillar | Dialga (#483) | Day | Own Uxie, Mesprit, Azelf; Drop Adamant Orb at Sinnoh · Ch.51 Relic Badge / Sinnoh · Ch.58 Distortion · Mt. Coronet (5% rate, requires Lake Trio) | - |
+| 19 | Sinnoh | Spear Pillar | Palkia (#484) | Night | Own Uxie, Mesprit, Azelf; Drop Lustrous Orb at Sinnoh · Ch.51 Relic Badge / Sinnoh · Ch.58 Distortion · Mt. Coronet (5% rate, requires Lake Trio) | - |
 | 20 | Sinnoh | Turnback Cave | Giratina (#487) | Any | Own Dialga, Palkia | - |
 | 21 | Sinnoh | Distortion | Giratina (Origin Forme) (#48701) | Any | Own Giratina; Defeat Elite I Giratina for Griseous Orb (guaranteed) | - |
 | 22 | Sinnoh | Heart of Stark Mountain | Heatran (#485) | Volcanic Ash | Collect all Fire / Steel-type Pokémon (#1~#493) | - |
@@ -58,14 +58,14 @@ aside: false
 | 52 | Sinnoh | Fullmoon Island | Cresselia (#488) | Full Moon | Clear Sinnoh League | - |
 | 53 | Sinnoh | Newmoon Island | Darkrai (#491) | New Moon | Own Cresselia | - |
 | 54 | Sinnoh | Flower Paradise | Shaymin (#492) | Night | Complete Sinnoh Pokédex | - |
-| 55 | Sinnoh | Flower Paradise | Shaymin (Sky Forme) (#49201) | Day | Own Shaymin; Bring Shaymin to Ch.50 Floaroma Meadow in daytime for Gracidea (100%) | - |
+| 55 | Sinnoh | Flower Paradise | Shaymin (Sky Forme) (#49201) | Day | Own Shaymin; Bring Shaymin to Sinnoh · Ch.50 Forest Badge · Floaroma Meadow in daytime for Gracidea (100%) | - |
 
 ### Unova (21)
 
 | # | Region | Location | Pokémon | Weather / Time | Unlock Condition | Elite Mult |
 | --- | --- | --- | --- | --- | --- | --- |
-| 24 | Unova | Dragonspiral Tower | Reshiram (#643) | Day | Clear Unova League; Drop Light Stone at Ch.70 Relic Castle (5% rate) | - |
-| 25 | Unova | Dragonspiral Tower | Zekrom (#644) | Night | Clear Unova League; Drop Dark Stone at Ch.70 Relic Castle (5% rate) | - |
+| 24 | Unova | Dragonspiral Tower | Reshiram (#643) | Day | Clear Unova League; Drop Light Stone at Unova · Ch.70 Relic Castle (5% rate) | - |
+| 25 | Unova | Dragonspiral Tower | Zekrom (#644) | Night | Clear Unova League; Drop Dark Stone at Unova · Ch.70 Relic Castle (5% rate) | - |
 | 26 | Unova | Giant Chasm | Kyurem (#646) | Snow | Own Reshiram, Zekrom | - |
 | 27 | Unova | Giant Chasm | Black Kyurem (#64601) | Snow | Own Kyurem; Defeat Elite I Zekrom | - |
 | 28 | Unova | Giant Chasm | White Kyurem (#64602) | Snow | Own Kyurem; Defeat Elite I Reshiram | - |
@@ -82,9 +82,9 @@ aside: false
 | 39 | Unova | Nimbasa City Musical Theater | Meloetta (Pirouette Forme) (#64801) | Night | Own Meloetta | - |
 | 40 | Unova | Moor of Icirrus | Keldeo (#647) | Any | Solve corresponding puzzle (see Section 4) | - |
 | 41 | Unova | Abundant Shrine | Landorus (#645) | Any | Solve corresponding puzzle (see Section 4) | - |
-| 42 | Unova | Abundant Shrine | Tornadus (Therian Forme) (#64101) | Any | Own Tornadus; Drop Reveal Glass at Ch.84 Route 14 (10% rate, requires Landorus) | - |
-| 43 | Unova | Abundant Shrine | Thundurus (Therian Forme) (#64201) | Any | Own Thundurus; Drop Reveal Glass at Ch.84 Route 14 (10% rate, requires Landorus) | - |
-| 44 | Unova | Abundant Shrine | Landorus (Therian Forme) (#64501) | Any | Own Landorus; Drop Reveal Glass at Ch.84 Route 14 (10% rate, requires Landorus) | - |
+| 42 | Unova | Abundant Shrine | Tornadus (Therian Forme) (#64101) | Any | Own Tornadus; Drop Reveal Glass at Unova · Ch.84 Giant Chasm · Route 14 (10% rate, requires Landorus) | - |
+| 43 | Unova | Abundant Shrine | Thundurus (Therian Forme) (#64201) | Any | Own Thundurus; Drop Reveal Glass at Unova · Ch.84 Giant Chasm · Route 14 (10% rate, requires Landorus) | - |
+| 44 | Unova | Abundant Shrine | Landorus (Therian Forme) (#64501) | Any | Own Landorus; Drop Reveal Glass at Unova · Ch.84 Giant Chasm · Route 14 (10% rate, requires Landorus) | - |
 
 ### Kalos (7)
 

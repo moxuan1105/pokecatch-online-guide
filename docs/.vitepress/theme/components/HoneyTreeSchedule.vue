@@ -3,11 +3,12 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import HoneyTreePool from './HoneyTreePool.vue';
 import schedule from '../../data/honey-tree.json';
 import { useLocale } from '../utils/i18n';
+import { chapterPlace } from '../utils/chapterPlace';
 import { nextVisits, parisDay } from '../utils/honeyTree';
 import { openQuickDex } from '../utils/quickDex';
 import { pokemonSpriteUrl } from '../utils/sprite';
 
-const { t, tf, pokeName } = useLocale();
+const { t, tf, pokeName, isEn } = useLocale();
 const day = ref<number | null>(null);
 const visits = computed(() => day.value === null ? [] : nextVisits(schedule, day.value));
 const today = computed(() => visits.value[0]);
@@ -58,13 +59,13 @@ onUnmounted(() => {
     <div v-if="today" class="itinerary">
       <div class="today" aria-live="polite">
         <div class="label">{{ t('今日预测 · 巴黎', 'Today’s forecast · Paris') }} <time :datetime="today.date">{{ today.date }}</time></div>
-        <strong>Ch.{{ today.chapter }} · {{ t(today.zh, today.en) }}</strong>
+        <strong>{{ chapterPlace(today.chapter, t(today.zh, today.en), isEn) }}</strong>
         <button type="button" class="burmy" @click="openQuickDex(today.cloak)">
           <img :src="pokemonSpriteUrl(today.cloak)" alt="" width="64" height="64" />
           <span>{{ tf('结草儿（{cloak}）', 'Burmy ({cloak})', { cloak: cloakName(today.cloak) }) }}</span>
         </button>
         <span>{{ t('在神奥冒险路线找到甜甜蜜图标，直接刷野生遭遇。无需买蜜或等待。', 'Find the Honey icon on the Sinnoh route and battle wild Pokémon there. No Honey or waiting required.') }}</span>
-        <span v-if="allowsNaturalSun(today) === false">{{ t('此处没有自然大晴天。想找晴天樱花儿，可在白天大晴天去 Ch.84 的 12号道路。', 'No natural Sunny weather here. For Sunshine Cherrim, try Ch.84 Route 12 on a Sunny day.') }}</span>
+        <span v-if="allowsNaturalSun(today) === false">{{ t(`此处没有自然大晴天。想找晴天樱花儿，可在白天大晴天去 ${chapterPlace(84, '12号道路', false)}。`, `No natural Sunny weather here. For Sunshine Cherrim, try ${chapterPlace(84, 'Route 12', true)} on a Sunny day.`) }}</span>
         <span v-else-if="allowsNaturalSun(today)">{{ t('找晴天樱花儿要看当地天气。仅白天（含清晨）大晴天才会出现。', 'For Sunshine Cherrim, check for Sunny weather at this stop during the morning or day.') }}</span>
         <a href="#honey-encounters" @click="pool?.preview()">{{ t('查看今日地点遭遇率', 'See rates for today’s stop') }} ↓</a>
       </div>
@@ -77,7 +78,7 @@ onUnmounted(() => {
           </button>
           <a v-if="cloak.visit" href="#honey-encounters" @click="pool?.preview(cloak.visit.en)">
             <time :datetime="cloak.visit.date">{{ cloak.visit.today ? t('今天', 'Today') : cloak.visit.date }}</time>
-            <span>Ch.{{ cloak.visit.chapter }} · {{ t(cloak.visit.zh, cloak.visit.en) }} ↓</span>
+            <span>{{ chapterPlace(cloak.visit.chapter, t(cloak.visit.zh, cloak.visit.en), isEn) }} ↓</span>
           </a>
           <span v-else>{{ t('表内暂未排到', 'No date in this schedule') }}</span>
         </div>
@@ -91,13 +92,13 @@ onUnmounted(() => {
       <p v-if="nextDays.length < 3" class="label">{{ t('轮换表即将到期，后续地点请查游戏图鉴。', 'The schedule ends soon. Check the in-game Pokédex for later dates.') }}</p>
       <div v-for="spot in nextDays" :key="spot.date" class="visit full">
         <time :datetime="spot.date">{{ spot.date }}</time>
-        <span>Ch.{{ spot.chapter }} · {{ t(spot.zh, spot.en) }}</span>
+        <span>{{ chapterPlace(spot.chapter, t(spot.zh, spot.en), isEn) }}</span>
         <span>{{ cloakName(spot.cloak) }}</span>
       </div>
       <strong>{{ t('各地点下次出现', 'Next visit by location') }}</strong>
       <div v-for="spot in visits" :key="spot.en" class="visit full">
         <time :datetime="spot.date">{{ spot.date }}</time>
-        <span>Ch.{{ spot.chapter }} · {{ t(spot.zh, spot.en) }}
+        <span>{{ chapterPlace(spot.chapter, t(spot.zh, spot.en), isEn) }}
           <small v-if="allowsNaturalSun(spot) === false">{{ t('无自然大晴天', 'No natural Sunny weather') }}</small>
         </span>
         <span>{{ cloakName(spot.cloak) }}</span>

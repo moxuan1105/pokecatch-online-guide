@@ -16,6 +16,7 @@ import PokedexSprite from './PokedexSprite.vue';
 import { canBeShiny } from '../utils/specialForms.mjs';
 import { RARITY_ORDER, rarityLabel, type RarityKey } from '../utils/rarity';
 import PokedexGameGrid from './PokedexGameGrid.vue';
+import { expandChapterPlace, expandChapterPlacesInText } from '../utils/chapterPlace';
 
 const { t, tf, isEn, pokeName, typeName, regionName, localePath } = useLocale();
 const { box, error: boxError } = useBox();
@@ -358,32 +359,33 @@ function displayMonName(p: DexEntry): string {
 }
 
 function briefSummary(p: DexEntry) {
+  const expand = (text: string) => expandChapterPlacesInText(text, isEn.value);
   const note = p.questSteps ?? p.acquisition;
-  if (!p.legendInfo && note) return isEn.value ? note.en : note.zh;
-  if (p.num === 493 && p.id !== 493 && p.formNote) return isEn.value ? p.formNoteEn || p.formNote : p.formNote;
+  if (!p.legendInfo && note) return expand(isEn.value ? note.en : note.zh);
+  if (p.num === 493 && p.id !== 493 && p.formNote) return expand(isEn.value ? p.formNoteEn || p.formNote : p.formNote);
   if (p.legendInfo) {
     const place = isEn.value ? p.legendInfo.placeEn || p.legendInfo.place : p.legendInfo.place;
     const cond = isEn.value ? p.legendInfo.condEn || p.legendInfo.cond : p.legendInfo.cond;
-    return `${place} · ${cond}`;
+    return expand(`${place} · ${cond}`);
   }
-  if (p.formNote) return isEn.value ? p.formNoteEn || p.formNote : p.formNote;
+  if (p.formNote) return expand(isEn.value ? p.formNoteEn || p.formNote : p.formNote);
   if (p.evoFrom) {
     const fromName = isEn.value ? p.evoFrom.nameEn || pokeName(p.evoFrom.id, p.evoFrom.nameZh) : p.evoFrom.nameZh;
-    const cond = isEn.value ? p.evoFrom.condEn || p.evoFrom.cond : p.evoFrom.cond;
+    const cond = expand(isEn.value ? p.evoFrom.condEn || p.evoFrom.cond : p.evoFrom.cond);
     return tf('由 {name}（{cond}）进化', 'Evolves from {name} ({cond})', { name: fromName, cond });
   }
   if (p.evoTo.length) {
     const targets = p.evoTo
       .map((e) => {
         const name = isEn.value ? e.nameEn || pokeName(e.id, e.nameZh) : e.nameZh;
-        const cond = isEn.value ? e.condEn || e.cond : e.cond;
+        const cond = expand(isEn.value ? e.condEn || e.cond : e.cond);
         return `${name} (${cond})`;
       })
       .join(' / ');
     return tf('可进化为 {targets}', 'Evolves into {targets}', { targets });
   }
   if (p.habitats.length) {
-    const list = isEn.value && p.habitatsEn?.length ? p.habitatsEn : p.habitats;
+    const list = (isEn.value && p.habitatsEn?.length ? p.habitatsEn : p.habitats).map((h) => expandChapterPlace(h, isEn.value));
     const shown = list.slice(0, 3).join(isEn.value ? ', ' : '、');
     const more = list.length > 3 ? t(` 等 ${list.length} 处`, ` +${list.length - 3} more`) : '';
     return tf('出没：{list}', 'Found in: {list}', { list: shown + more });
@@ -583,7 +585,7 @@ function clearFilters() {
 
         <template v-if="p.legendInfo?.shinyUnlock">
           <div class="dc-unlock"><strong>{{ t('普通：', 'Regular: ') }}</strong>{{ briefSummary(p) }}</div>
-          <div class="dc-unlock"><strong>{{ t('异色：', 'Shiny: ') }}</strong>{{ isEn ? p.legendInfo.shinyUnlock.en : p.legendInfo.shinyUnlock.zh }}</div>
+          <div class="dc-unlock"><strong>{{ t('异色：', 'Shiny: ') }}</strong>{{ expandChapterPlacesInText(isEn ? p.legendInfo.shinyUnlock.en : p.legendInfo.shinyUnlock.zh, isEn) }}</div>
         </template>
         <div v-else :class="p.id === 42101 ? 'dc-unlock' : 'dc-summary'">{{ briefSummary(p) }}</div>
       </button>

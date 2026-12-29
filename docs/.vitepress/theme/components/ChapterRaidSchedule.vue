@@ -4,10 +4,11 @@ import { withBase } from 'vitepress';
 import megaGuide from '../../data/mega-guide.json';
 import { chapterRaidSchedule } from '../utils/chapterRaidSchedule';
 import { useLocale } from '../utils/i18n';
+import { chapterBadge } from '../utils/chapterPlace';
 import { openQuickDex } from '../utils/quickDex';
 import { pokemonSpriteUrl } from '../utils/sprite';
 
-const { t, tf, localePath } = useLocale();
+const { t, tf, localePath, isEn } = useLocale();
 const week = ref(false);
 const showPast = ref(false);
 const now = ref<number | null>(null);
@@ -54,7 +55,7 @@ const dateFormat = computed(() => new Intl.DateTimeFormat(t('zh-CN', 'en-US'), {
 }));
 
 function chapterLabel(chapter: number) {
-  return tf('第 {n} 章', 'Ch. {n}', { n: chapter });
+  return chapterBadge(chapter, isEn.value);
 }
 function teamLink(id: number) {
   return withBase(localePath(`/guide/legendary-challenges?mode=chapter-mega-raid&boss=${id}`));

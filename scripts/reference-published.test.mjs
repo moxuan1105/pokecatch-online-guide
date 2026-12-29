@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { expandChapterPlacesInText } from '../docs/.vitepress/theme/utils/chapterPlace.ts';
 
 // Check the files shipped to VitePress, without regenerating or enriching them first.
 const read = name => JSON.parse(readFileSync(new URL(`../docs/.vitepress/data/${name}.json`, import.meta.url), 'utf8'));
@@ -148,7 +149,7 @@ test('Published evolution and raid tables use the same sources as the Pokédex i
     const raids = page('legendary-obtaining');
     for (const { id } of mega.forms) {
       const source = dex.get(id).megaInfo;
-      const description = source[`sources${lang}`].join(separator);
+      const description = expandChapterPlacesInText(source[`sources${lang}`].join(separator), lang === 'En');
       const row = evolutions.find(line => line.startsWith(`| ${id} |`));
       assert.ok(row?.endsWith(`| ${description} |`), `evolutions ${lang} #${id}`);
       if (source.raid) {

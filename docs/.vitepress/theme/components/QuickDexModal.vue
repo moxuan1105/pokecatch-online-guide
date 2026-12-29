@@ -4,11 +4,11 @@ import { useRoute, withBase } from 'vitepress';
 import pokedexFull from '../../data/pokedex-full.json';
 import growth from '../../data/growth-route.json';
 import challengesData from '../../data/legend-challenges.json';
-import chaptersData from '../../data/chapters.json';
 import metaData from '../../data/meta.json';
 import { getTypeTextColor } from '../utils/typeColor';
 import { backQuickDex, closeQuickDex, openQuickDex, quickDexHistory, quickDexId } from '../utils/quickDex';
 import { useLocale } from '../utils/i18n';
+import { expandChapterPlace, expandChapterPlacesInText } from '../utils/chapterPlace';
 import PokedexSprite from './PokedexSprite.vue';
 import { canBeShiny } from '../utils/specialForms.mjs';
 import { rarityGemLabel, rarityLabel, type RarityKey } from '../utils/rarity';
@@ -113,35 +113,18 @@ type HabitatRegion = typeof HABITAT_REGION_ORDER[number];
 const monName = (p: { nameZh: string; nameEn?: string }) => (isEn.value ? p.nameEn || p.nameZh : p.nameZh);
 const monGenus = (p: DexEntry) => (isEn.value ? p.genusEn || '' : p.genusZh || '');
 const monFlavor = (p: DexEntry) => (isEn.value ? p.flavorEn || p.flavorZh : p.flavorZh);
-const monFormNote = (p: DexEntry) => (isEn.value ? p.formNoteEn ?? p.formNote : p.formNote);
+const monFormNote = (p: DexEntry) => {
+  const note = isEn.value ? p.formNoteEn ?? p.formNote : p.formNote;
+  return note ? expandChapterPlacesInText(note, isEn.value) : note;
+};
 const monHabitats = (p: DexEntry) => (isEn.value ? (p.habitatsEn?.length ? p.habitatsEn : p.habitats) : p.habitats);
 
-type ChapterInfo = { chapterNo: number; region: string; nameZh: string; nameEn?: string };
-const chapterMap = new Map<number, ChapterInfo>();
-for (const ch of (chaptersData as { chapters?: ChapterInfo[] }).chapters || []) chapterMap.set(ch.chapterNo, ch);
-
 function expandHabitat(habitat: string) {
-  const match = /^Ch\.(\d+)\s+(.*)$/.exec(habitat);
-  if (!match) return habitat;
-  const ch = chapterMap.get(Number(match[1]));
-  if (!ch) return habitat;
-  const name = isEn.value ? ch.nameEn || ch.nameZh : ch.nameZh;
-  return `${regionName(ch.region)} · Ch.${ch.chapterNo} ${name} · ${match[2]}`;
+  return expandChapterPlace(habitat, isEn.value);
 }
 
 function expandMegaSource(source: string) {
-  const match = /^Ch\.(\d+)\s+(.*)$/.exec(source);
-  if (!match) return source;
-  const ch = chapterMap.get(Number(match[1]));
-  if (!ch) return source;
-  const regionLabel = regionName(ch.region);
-  const name = isEn.value ? ch.nameEn || ch.nameZh : ch.nameZh;
-  let rest = match[2].trim();
-  if (rest.startsWith(regionLabel)) {
-    const after = rest.slice(regionLabel.length);
-    if (/^\s*·\s*/.test(after)) rest = after.replace(/^\s*·\s*/, '');
-  }
-  return `${regionLabel} · Ch.${ch.chapterNo} ${name}${rest ? ` · ${rest}` : ''}`;
+  return expandChapterPlace(source, isEn.value);
 }
 
 const allList = (pokedexFull as { list: DexEntry[] }).list || [];
@@ -218,7 +201,7 @@ const habitatGroups = computed(() => {
   });
 });
 
-const noteText = (note: DexNote) => isEn.value ? note.en : note.zh;
+const noteText = (note: DexNote) => expandChapterPlacesInText(isEn.value ? note.en : note.zh, isEn.value);
 const changesPlate = computed(() => selectedMon.value?.num === 493 && selectedMon.value.id !== 493);
 const guideLinks = computed(() => (selectedMon.value?.guideLinks || []).filter(path => path !== '/reference/honey-tree'));
 function guideLabel(path: string) {
@@ -558,11 +541,11 @@ onUnmounted(() => {
                   <span>
                     <span>{{ previous ? t('进化前', 'Evolves from') : t('进化后', 'Evolves into') }}</span>
                     <strong>{{ monName(link) }}</strong>
-                    <span class="qd-condition">{{ isEn ? link.condEn || link.cond : link.cond }}</span>
+                    <span class="qd-condition">{{ expandChapterPlacesInText(isEn ? link.condEn || link.cond : link.cond, isEn) }}</span>
                   </span>
                 </button>
                 <details v-if="link.itemSource" class="qd-source" :open="evolutions.length <= 2">
-                  <summary>{{ t('道具来源', 'Item source') }} · {{ isEn ? link.condEn || link.cond : link.cond }}</summary>
+                  <summary>{{ t('道具来源', 'Item source') }} · {{ expandChapterPlacesInText(isEn ? link.condEn || link.cond : link.cond, isEn) }}</summary>
                   <div>{{ noteText(link.itemSource.first) }}</div>
                   <div v-if="link.itemSource.repeat">{{ noteText(link.itemSource.repeat) }}</div>
                   <a v-if="link.itemSource.underground" :href="withBase(localePath('/guide/underground'))" @click="closeForGuideLink">{{ guideLabel('/guide/underground') }}</a>
@@ -627,12 +610,12 @@ onUnmounted(() => {
             <div v-if="selectedMon.legendInfo" class="qd-section qd-card-block">
               <div class="qd-sec-title">{{ t('神兽获取方式', 'Legendary Location & Unlock') }}</div>
               <div class="qd-kv-list">
-                <div><span class="pc-meta">{{ t('地点：', 'Location: ') }}</span><strong>{{ isEn ? selectedMon.legendInfo.placeEn || selectedMon.legendInfo.place : selectedMon.legendInfo.place }}</strong></div>
+                <div><span class="pc-meta">{{ t('地点：', 'Location: ') }}</span><strong>{{ expandChapterPlacesInText(isEn ? selectedMon.legendInfo.placeEn || selectedMon.legendInfo.place : selectedMon.legendInfo.place, isEn) }}</strong></div>
                 <div v-if="selectedMon.legendInfo.roamChapters && !selectedMon.legendInfo.place.includes(selectedMon.legendInfo.roamChapters)">
                   <span class="pc-meta">{{ t('游走刷新章节：', 'Roaming Chapters: ') }}</span><strong>{{ isEn ? selectedMon.legendInfo.roamChaptersEn || selectedMon.legendInfo.roamChapters : selectedMon.legendInfo.roamChapters }}</strong>
                 </div>
                 <div><span class="pc-meta">{{ t('天气 / 时段：', 'Weather / Time: ') }}</span>{{ isEn ? selectedMon.legendInfo.envEn || selectedMon.legendInfo.env : selectedMon.legendInfo.env }}</div>
-                <div><span class="pc-meta">{{ selectedMon.legendInfo.shinyUnlock ? t('普通：', 'Regular: ') : t('解锁条件：', 'Unlock: ') }}</span>{{ isEn ? selectedMon.legendInfo.condEn || selectedMon.legendInfo.cond : selectedMon.legendInfo.cond }}</div>
+                <div><span class="pc-meta">{{ selectedMon.legendInfo.shinyUnlock ? t('普通：', 'Regular: ') : t('解锁条件：', 'Unlock: ') }}</span>{{ expandChapterPlacesInText(isEn ? selectedMon.legendInfo.condEn || selectedMon.legendInfo.cond : selectedMon.legendInfo.cond, isEn) }}</div>
                 <div v-if="selectedMon.legendInfo.shinyUnlock"><span class="pc-meta">{{ t('异色：', 'Shiny: ') }}</span>{{ noteText(selectedMon.legendInfo.shinyUnlock) }}</div>
                 <div v-if="selectedMon.legendInfo.elite !== '-'"><span class="pc-meta">{{ t('精英强度系数：', 'Elite Mult: ') }}</span>{{ isEn ? selectedMon.legendInfo.eliteEn || selectedMon.legendInfo.elite : selectedMon.legendInfo.elite }}</div>
               </div>

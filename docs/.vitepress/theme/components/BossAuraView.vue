@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed } from 'vue';
 import { useLocale } from '../utils/i18n';
+import { chapterBadge } from '../utils/chapterPlace';
 import { evaluate, fixed, hasAura, modes, preset, presets, rules, type Mode } from '../utils/bossAura';
 import { modeCopy, presetName } from '../utils/bossAuraText';
 import BossAuraCalculator from './BossAuraCalculator.vue';
@@ -145,7 +146,7 @@ const questions = computed(() => [
             <div v-if="row.examples" class="ba-examples-strip" role="group" :aria-label="t('代表首领', 'Example bosses')">
               <div v-for="boss in row.examples" :key="boss.id" class="ba-boss">
                 <PokedexSprite :mon-id="boss.id" alt="" width="60" height="60" loading="lazy" />
-                <span v-if="boss.chapter" class="ba-chapter">{{ tf('第 {n} 章', 'Ch. {n}', { n: boss.chapter }) }}</span>
+                <span v-if="boss.chapter" class="ba-chapter">{{ chapterBadge(boss.chapter, isEn) }}</span>
                 <span>{{ boss.name }}</span>
               </div>
             </div>

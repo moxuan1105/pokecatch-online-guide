@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { withBase } from 'vitepress';
 import guide from '../../data/mega-guide.json';
 import { useLocale } from '../utils/i18n';
+import { chapterPlace, expandChapterPlace } from '../utils/chapterPlace';
 import { openQuickDex } from '../utils/quickDex';
 import { pokemonSpriteUrl, shinySpriteUrl } from '../utils/sprite';
 
@@ -63,22 +64,22 @@ function milestone(source: Route['source']) {
       <div v-for="{ source, places } in routes" :key="source.channel + source.color" class="source">
         <template v-if="source.channel === 'story'">
           <b>{{ t('主线剧情 · 仅普通', 'Story · Normal only') }}</b>
-          <span>{{ t(stone.normalSourcesZh[0], stone.normalSourcesEn[0]) }}</span>
+          <span>{{ isEn ? expandChapterPlace(stone.normalSourcesEn[0], true) : expandChapterPlace(stone.normalSourcesZh[0], false) }}</span>
         </template>
         <template v-else-if="source.channel === 'wild'">
           <b>{{ tf('野外击败{targets}', 'Defeat wild {targets}', { targets: wildTargets }) }}</b>
-          <span v-for="place in places" :key="place.en">{{ t(place.zh, place.en) }}</span>
+          <span v-for="place in places" :key="place.en">{{ isEn ? expandChapterPlace(place.en, true) : expandChapterPlace(place.zh, false) }}</span>
           <small v-if="form.baseId === 214">{{ t('朋友狩猎不掉落这颗石头。', 'This stone does not drop in Friend Safari.') }}</small>
         </template>
         <template v-else-if="source.channel === 'spot' && pickup">
           <b>{{ tf('带队拾取 · 携带{team}', 'Team pickup · Bring {team}', { team: t(pickup.teamZh, pickup.teamEn) }) }}</b>
-          <span>{{ t(pickup.placeZh, pickup.placeEn) }} · {{ t(pickup.whenZh, pickup.whenEn) }}</span>
+          <span>{{ isEn ? expandChapterPlace(pickup.placeEn, true) : expandChapterPlace(pickup.placeZh, false) }} · {{ t(pickup.whenZh, pickup.whenEn) }}</span>
           <span>{{ t('在此战斗，等拾取点出现。', 'Battle here until the pickup appears.') }}</span>
         </template>
         <template v-else-if="source.channel === 'chapter_raid' && chapter">
           <b>{{ chapter.shinyOnly ? t('章节团体战 · 击败可尔妮（仅异色）', 'Chapter raid · Beat Korrina (shiny only)')
             : t('章节团体战 · 击败同色首领', 'Chapter raid · Beat the matching boss') }}</b>
-          <span>Ch.{{ chapter.chapter }} {{ t(chapter.placeZh, chapter.placeEn) }} · {{ t(chapter.weatherZh, chapter.weatherEn) }}</span>
+          <span>{{ chapterPlace(chapter.chapter, t(chapter.placeZh, chapter.placeEn), isEn) }} · {{ t(chapter.weatherZh, chapter.weatherEn) }}</span>
           <div class="availability">
             <span v-if="openNow !== null" :class="{ open: openNow }">{{ openNow ? t('本小时开放', 'Open this hour') : t('本小时未开放', 'Closed this hour') }}</span>
             <button type="button" @click="$emit('chapter')">{{ t('开战条件与配队', 'Conditions & teams') }} →</button>

@@ -4,6 +4,7 @@ import { withBase } from 'vitepress';
 import casinoData from '../../data/casino.json';
 import { casinoTab } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
+import { expandChapterPlacesInText } from '../utils/chapterPlace';
 import PokemonSlot from './PokemonSlot.vue';
 
 const { t, tf, isEn, localePath } = useLocale();
@@ -398,10 +399,10 @@ const goldenRules = computed(() => [
           </div>
           <div class="verdict">
             <template v-if="p.routes.length">
-              <span>{{ t(p.routes[0].zh, p.routes[0].en) }}</span>
+              <span>{{ expandChapterPlacesInText(t(p.routes[0].zh, p.routes[0].en), isEn) }}</span>
               <details v-if="p.routes.length > 1">
                 <summary>{{ t('更多来源', 'More sources') }}</summary>
-                <div v-for="source in p.routes.slice(1)" :key="source.zh">{{ t(source.zh, source.en) }}</div>
+                <div v-for="source in p.routes.slice(1)" :key="source.zh">{{ expandChapterPlacesInText(t(source.zh, source.en), isEn) }}</div>
               </details>
             </template>
             <span v-else>{{ t('本表仅列兑换', 'Only exchange listed here') }}</span>

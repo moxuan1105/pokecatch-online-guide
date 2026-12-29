@@ -13,6 +13,7 @@ import { checkTradeSource, tradeInfoFor, validateTradeEngine, marketSnapshot } f
 import { buildDexRules, dexLearnset, validateBasculin } from './pokedex-rules.mjs';
 import { referenceFeatures, verifyReferenceBuild } from './reference-build.mjs';
 import { buildTradeMarket } from './build-trade-market.mjs';
+import { expandChapterPlacesInText } from '../docs/.vitepress/theme/utils/chapterPlace.ts';
 
 
 const referenceOnly = process.argv.includes('--reference-only');
@@ -1621,8 +1622,8 @@ for (const [srcRel, dstName, transform] of referenceOnly ? [] : refTransforms) {
   const dstEnPath = path.join(OUT_EN_REF_DIR, dstName);
   if (fs.existsSync(srcPath)) {
     const rawContent = fs.readFileSync(srcPath, 'utf8');
-    fs.writeFileSync(dstPath, transform(rawContent, false), 'utf8');
-    fs.writeFileSync(dstEnPath, transform(rawContent, true), 'utf8');
+    fs.writeFileSync(dstPath, expandChapterPlacesInText(transform(rawContent, false), false), 'utf8');
+    fs.writeFileSync(dstEnPath, expandChapterPlacesInText(transform(rawContent, true), true), 'utf8');
     console.log(`  ✓ reference/${dstName} & en/reference/${dstName}`);
   }
 }

@@ -21,6 +21,13 @@ function setup(name, props = {}) {
     vue: { ...require('vue'), onMounted() {} },
     vitepress: {}, './PokemonSlot.vue': {}, '../utils/quickDex': {}, '../utils/sprite': {},
     '../utils/pageContext': { casinoTab: ref('slots') },
+    '../utils/chapterPlace': {
+      chapterBadge: n => `Ch.${n}`,
+      chapterPlace: (n, p) => `Ch.${n} ${p}`,
+      chapterPlaceOnly: (_n, p) => p,
+      expandChapterPlace: t => t,
+      expandChapterPlacesInText: t => t
+    },
     '../utils/i18n': { useLocale: () => ({ isEn: ref(false), t: zh => zh, tf: zh => zh }) }
   };
   const mod = { exports: {} };

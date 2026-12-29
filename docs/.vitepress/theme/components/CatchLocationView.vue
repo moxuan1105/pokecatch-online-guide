@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import pokedexFull from '../../data/pokedex-full.json';
-import chaptersData from '../../data/chapters.json';
 import { useLocale } from '../utils/i18n';
+import { chapterBadge, expandChapterPlace } from '../utils/chapterPlace';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import { openQuickDex } from '../utils/quickDex';
 
@@ -46,13 +46,10 @@ type DexEntry = {
   evoTo?: EvoLink[];
 };
 
-type ChapterInfo = { chapterNo: number; region: string; nameZh: string; nameEn?: string };
 type WindowGroup = EncounterWindow & { key: string };
 
 const dexList = ((pokedexFull as { list?: DexEntry[] }).list || []);
 const dexById = new Map(dexList.map((entry) => [entry.id, entry]));
-const chapterMap = new Map<number, ChapterInfo>();
-for (const ch of (chaptersData as { chapters?: ChapterInfo[] }).chapters || []) chapterMap.set(ch.chapterNo, ch);
 
 const regionOrder = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos'];
 const locationByChapterZh = new Map<number, string>();
@@ -97,16 +94,11 @@ const selected = computed(() => dexList.find((entry) => entry.id === selectedId.
 const spriteUrl = (id: number) => pokemonSpriteUrl(id);
 
 function chapterLabel(chapterNo: number) {
-  const ch = chapterMap.get(chapterNo);
-  if (!ch) return `Ch.${chapterNo}`;
-  const name = isEn.value ? ch.nameEn || ch.nameZh : ch.nameZh;
-  return `${regionName(ch.region)} · Ch.${chapterNo} ${name}`;
+  return chapterBadge(chapterNo, isEn.value);
 }
 
 function expandHabitat(habitat: string) {
-  const match = /^Ch\.(\d+)\s+(.*)$/.exec(habitat);
-  if (!match) return habitat;
-  return `${chapterLabel(Number(match[1]))} · ${match[2]}`;
+  return expandChapterPlace(habitat, isEn.value);
 }
 
 function habitatsFor(entry: DexEntry) {

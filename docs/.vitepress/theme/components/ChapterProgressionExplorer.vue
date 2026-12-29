@@ -5,6 +5,7 @@ import { getTypeTextColor } from '../utils/typeColor';
 import { openQuickDex } from '../utils/quickDex';
 import { useLocale, isMegaPokemon } from '../utils/i18n';
 import { useDomainI18n } from '../utils/domainI18n';
+import { chapterBadge, chapterPlace } from '../utils/chapterPlace';
 import { pokemonSpriteUrl } from '../utils/sprite';
 import {
   progressionRegion,
@@ -254,29 +255,28 @@ const currentSecondStarterId = computed(() => selectedSecondStarters.value[activ
 const secondStarterLocationTitle = computed(() => {
   const starter = currentRegionMeta.value?.secondStarter;
   if (!starter) return '';
-  return `Ch.${starter.chapterNo} ${trTerm(starter.locationZh)} · ${t('附赠对应超级石', 'Includes the matching Mega Stone')}`;
+  return `${chapterPlace(starter.chapterNo, trTerm(starter.locationZh), isEn.value)} · ${t('附赠对应超级石', 'Includes the matching Mega Stone')}`;
 });
 const currentStarterId = computed(
   () => selectedStarters.value[activeRegion.value] ?? currentRegionMeta.value?.starters?.[0]?.id ?? 1
 );
 const starterGroupTitle = computed(() =>
   activeRegion.value === 'kalos'
-    ? t(
-        '从 v0.6.21 起，Ch.85 可遇到稀有的野生御三家：哈力栗（2 号道路，白天）、火狐狸（白檀森林，晴天）、呱呱泡蛙（3 号道路，雨天）。高门槛池关闭时只含所选御三家，开启后可跨分支共用。',
-        'Since v0.6.21, all Kalos starters are rare wild encounters in Ch.85: Chespin (Route 2, daytime), Fennekin (Santalune Forest, sun) and Froakie (Route 3, rain). With the high-barrier pool off, only your chosen starter is included. With it on, all three are available across branches.'
-      )
+    ? isEn.value
+      ? `Since v0.6.21, all Kalos starters are rare wild encounters in ${chapterBadge(85, true)}: Chespin (Route 2, daytime), Fennekin (Santalune Forest, sun) and Froakie (Route 3, rain). With the high-barrier pool off, only your chosen starter is included. With it on, all three are available across branches.`
+      : `从 v0.6.21 起，${chapterBadge(85, false)} 可遇到稀有的野生御三家：哈力栗（2 号道路，白天）、火狐狸（白檀森林，晴天）、呱呱泡蛙（3 号道路，雨天）。高门槛池关闭时只含所选御三家，开启后可跨分支共用。`
     : undefined
 );
 function starterOptionTitle(st: { id: number; noteZh?: string }) {
   if (st.noteZh) return t('选御三家界面按 Esc 键触发隐藏领取', 'Press Esc on starter selection to unlock');
   if (activeRegion.value === 'kalos') {
-    const wildHint: Record<number, [string, string]> = {
-      650: ['Ch.85 2号道路白天野生（稀有，开启高门槛池可跨分支共用）', 'Ch.85 Route 2 Day wild (Rare; shared when High-Barrier is On)'],
-      653: ['Ch.85 白檀森林晴天野生（稀有，开启高门槛池可跨分支共用）', 'Ch.85 Santalune Forest Sun wild (Rare; shared when High-Barrier is On)'],
-      656: ['Ch.85 3号道路雨天野生（稀有，开启高门槛池可跨分支共用）', 'Ch.85 Route 3 Rain wild (Rare; shared when High-Barrier is On)'],
+    const wildHint: Record<number, string> = {
+      650: chapterPlace(85, t('2号道路白天野生（稀有，开启高门槛池可跨分支共用）', 'Route 2 Day wild (Rare; shared when High-Barrier is On)'), isEn.value),
+      653: chapterPlace(85, t('白檀森林晴天野生（稀有，开启高门槛池可跨分支共用）', 'Santalune Forest Sun wild (Rare; shared when High-Barrier is On)'), isEn.value),
+      656: chapterPlace(85, t('3号道路雨天野生（稀有，开启高门槛池可跨分支共用）', 'Route 3 Rain wild (Rare; shared when High-Barrier is On)'), isEn.value),
     };
     const h = wildHint[st.id];
-    if (h) return `${monName(st.id)} · ${t(h[0], h[1])}`;
+    if (h) return `${monName(st.id)} · ${h}`;
   }
   return monName(st.id);
 }
@@ -288,11 +288,10 @@ const currentFossilItem = computed(() => {
 const fossilLocationTitle = computed(() => {
   const fossil = currentRegionMeta.value?.fossil;
   if (!fossil) return '';
-  const location = `Ch.${fossil.chapterNo} ${trTerm(fossil.locationZh)}`;
+  const location = chapterPlace(fossil.chapterNo, trTerm(fossil.locationZh), isEn.value);
   if (!fossil.reviveChapterNo) return location;
-  return location + tf(' · Ch.{ch} {loc}复活', ' · Revive Ch.{ch} {loc}', {
-    ch: fossil.reviveChapterNo,
-    loc: trTerm(fossil.reviveLocationZh || '')
+  return location + tf(' · 在{loc}复活', ' · Revive at {loc}', {
+    loc: chapterPlace(fossil.reviveChapterNo, trTerm(fossil.reviveLocationZh || ''), isEn.value)
   });
 });
 
@@ -708,7 +707,7 @@ async function copyTeam(selKey: number, tm: TeamEntry) {
   const key = teamKey(selKey);
   const buddy = buddyPlanForTeam(tm).ranks.indexOf(1);
   const text = [
-    `Ch.${selectedChapterNo.value} · ${regionName(activeRegion.value)}`,
+    chapterBadge(selectedChapterNo.value, isEn.value),
     currentItem.value?.ch.isLeague && (tm === leagueDefaultTeam.value ? rankLabel(tm) : t('仅本章参考，联盟中途不能换队', 'Single chapter only. No swaps during the League.')),
     tm.ids.map((id, i) => `${monName(id)} Lv.${memberLevel(tm, i)}`).join(' → '),
     buddy >= 0 && tf('首选伙伴 {name}', 'First buddy {name}', { name: monName(tm.ids[buddy]) }),
