@@ -16,6 +16,7 @@ import UndergroundPublicGoals from './UndergroundPublicGoals.vue';
 import UndergroundPublicYield from './UndergroundPublicYield.vue';
 import UndergroundMine from './UndergroundMine.vue';
 import UndergroundCaveSelect from './UndergroundCaveSelect.vue';
+import UndergroundFeaturedTeams from './UndergroundFeaturedTeams.vue';
 
 const { t, tf, pokeName, isEn } = useLocale();
 const { trUgTheme } = useDomainI18n();
@@ -332,6 +333,7 @@ onUnmounted(()=>{
           </h3>
         </div>
         <p class="ud-rule">{{ t('本波四洞','Check caves') }} · {{ visibleAt(plan,tab).map(cave).join(' / ') }}</p>
+        <UndergroundFeaturedTeams :caves="visibleAt(plan,tab)" compact />
         <template v-if="showingCurrent">
           <p><strong>{{ t('按编号编队 · 自动首发与替换 · 招式全开','Use numbered slots · Automatic lead and switching · All moves enabled') }}</strong></p>
           <p class="ud-warning">{{ t('两队都结束后按派出顺序收齐，再派下一波。','Wait for both teams, collect in dispatch order, then send the next wave.') }}</p>

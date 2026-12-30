@@ -4,6 +4,7 @@ import { withBase } from 'vitepress';
 import { undergroundGuideMode } from '../utils/pageContext';
 import { useLocale } from '../utils/i18n';
 import UndergroundBoxPlanner from './UndergroundBoxPlanner.vue';
+import UndergroundFeaturedTeams from './UndergroundFeaturedTeams.vue';
 
 const UndergroundDailyBatches = defineAsyncComponent(() => import('./UndergroundDailyBatches.vue'));
 const { localePath } = useLocale();
@@ -22,6 +23,7 @@ onMounted(() => {
     <div v-show="source === 'public'" class="ug-public">
       <UndergroundDailyBatches />
     </div>
+    <UndergroundFeaturedTeams />
   </div>
 </template>
 
