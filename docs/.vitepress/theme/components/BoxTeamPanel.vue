@@ -1,5 +1,6 @@
 <script setup>
 import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
+import BoxSlotSwitcher from './BoxSlotSwitcher.vue';
 import {computed,onMounted,ref,useId,watch} from 'vue';
 import {readSetting,saveSetting,rememberFields,storageWarning} from '../utils/boxTeam/session';
 import {withBase} from 'vitepress';
@@ -151,7 +152,7 @@ const notice=computed(()=>{
           <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="7.5"/><path d="m5 9 3 3 5-6"/></svg>
           {{ t('已导入 '+box.mons.length+' 只',box.mons.length+' Pokémon imported') }}
         </strong>
-        <a v-if="box" :href="boxPath">{{ t('管理 Box','Manage Box') }} →</a>
+        <BoxSlotSwitcher v-if="box" />
         <BoxBookmarkVersion v-if="box" :box="box" />
       </div>
     </div>

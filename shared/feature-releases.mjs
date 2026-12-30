@@ -165,6 +165,7 @@ export const releases={
   ],
 
   'tools/box':[
+    entry('1.7.3','2026-12-28','在精英挑战、劳动所得、世界首领和对战塔等「我的 Box」模拟页可直接切换 5 个存档位，无需返回「我的 Box」页面。','Switch between the five Box slots directly from Elite Challenges, Elite Earnings, World Boss and Battle Tower simulations without returning to My Box.'),
     entry('1.7.2','2026-12-27','导入 Box 时自动跳过当前数据尚未收录的新宝可梦（如新版本新增编号），其余成员正常导入，并提示忽略数量。','Box imports now skip Pokémon missing from the current data, such as IDs from a newer game version, keep the remaining members and show how many were skipped.'),
     entry('1.7.1','2026-12-27','读取本机 Box 失败时，显示原因和重新导入入口。首次使用时仍可直接导入。','If your saved Box cannot be read, see what went wrong and import it again. First-time users still see the import option.'),
     entry('1.7.0','2026-12-27','导出书签会把版本写入 Box。导入后可核对来源版本和最新版本，旧文件未记录版本时显示未知。','The export bookmark records its version in the Box file. Compare it with the latest version after import. Older files without a version show Unknown.'),

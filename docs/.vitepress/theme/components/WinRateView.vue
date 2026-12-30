@@ -1,5 +1,6 @@
 <script setup>
 import BoxBookmarkVersion from './BoxBookmarkVersion.vue';
+import BoxSlotSwitcher from './BoxSlotSwitcher.vue';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {withBase} from 'vitepress';
 import {useBox} from '../utils/useBox';
@@ -515,7 +516,8 @@ const count=n=>Math.round(n).toLocaleString('en-US');
                 <button :aria-pressed="!boxMode" @click="boxMode=false">{{ t('手动试队','Manual team') }}</button>
                 <button v-if="boxMode" type="button" @click="boxMode=false;openImport()">{{ t('导入配队','Import team') }}</button>
               </div>
-              <a v-if="box||!boxMode" :href="boxPath">{{ box?t('管理 Box','Manage Box'):t('导入 Box','Import Box') }} →</a>
+              <BoxSlotSwitcher v-if="boxMode&&box" />
+              <a v-else-if="!boxMode||!box" :href="boxPath">{{ box?t('管理 Box','Manage Box'):t('导入 Box','Import Box') }} →</a>
             </div>
             <div v-if="needsBox" class="empty-box" :role="boxError?'alert':'status'">
               <p>{{ configError }}</p>

@@ -9,6 +9,7 @@ import { buildShieldPlan, captureRequest, recommendCaptureTeam, worldBossRoster 
 import WorldBossCapturePlan from './WorldBossCapturePlan.vue';
 import TeamSimulationLink from './TeamSimulationLink.vue';
 import PokemonSlot from './PokemonSlot.vue';
+import BoxSlotSwitcher from './BoxSlotSwitcher.vue';
 
 const props = defineProps<{ phase: 'shield' | 'capture' }>();
 const { t, tf, pokeName, localePath } = useLocale();
@@ -137,7 +138,7 @@ const captureSimulation = computed(() => (capture.value?.status === 'ready' && b
               · {{ t('按 Box 实际等级、进阶与异色计算', 'Uses actual levels, ranks and Shinies') }}
             </span>
           </div>
-          <a :href="boxPath">{{ t('管理 Box', 'Manage Box') }} →</a>
+          <BoxSlotSwitcher />
         </div>
         <label v-if="side === undefined" class="wbb-field">
           {{ t('这份旧 Box 分为两地。神奥属于哪一侧？', 'This older Box has two sides. Which includes Sinnoh?') }}
