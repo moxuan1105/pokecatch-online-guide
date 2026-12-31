@@ -18,7 +18,7 @@ g.Game.load();
 const rules = buildMegaRules(g, { appSrc: app });
 const target = typeof g.Mega.dropChance === 'function';
 const separate = referenceFeatures(verifyReferenceBuild(app)).separateNormalCapture;
-const johtoIndoor = ['e2057e16bb', '2211e63b0a', '89eb0ac82c', 'ab134b0fa7', 'facbf5cb7b'].includes(g.BUILD);
+const johtoIndoor = ['e2057e16bb', '2211e63b0a', '89eb0ac82c', 'ab134b0fa7', 'facbf5cb7b', '8d943327fc'].includes(g.BUILD);
 const sources = key => rules.sourcesByKey[key];
 const plain = obj => JSON.parse(JSON.stringify(obj));
 
@@ -43,7 +43,8 @@ test('主包必须命中完整 SHA-256，版本号和构建号分别核对', () 
   const v342 = { version: '0.6.342', build: '89eb0ac82c', sha256: '9cd34683c1bceb74f19f53de068e52e0629d502dc4a2f80499b1b9dacac8727b' };
   const v351 = { version: '0.6.351', build: 'ab134b0fa7', sha256: 'a01ad7ce1a7f443b350689f72798802ebdee72b76c618d8e12c45731b1923ee4' };
   const v401 = { version: '0.6.401', build: 'facbf5cb7b', sha256: '95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336' };
-  const modern = [v26, v26b, v27, v29, v292, v31, v311, v313, v313b, v32, v32b, v33, v332, v332b, v341, v342, v351, v401];
+  const v041 = { version: '0.6.41', build: '8d943327fc', sha256: 'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9' };
+  const modern = [v26, v26b, v27, v29, v292, v31, v311, v313, v313b, v32, v32b, v33, v332, v332b, v341, v342, v351, v401, v041];
   const digest = verifyReferenceBuild(app).sha256;
   const current = [old, latest, ...modern].find(ref => ref.build === g.BUILD && ref.sha256 === digest);
   assert.ok(current, 'Missing verified Mega rule fixture for ' + g.BUILD + ' / ' + digest);
@@ -397,7 +398,7 @@ test('仅内存生成：42 石、84 色槽、50 形态、7 组同图、8 位传�
   const { legendRewards, normalCapture, normalCaptureZh, normalCaptureEn } = data.mechanics;
   assert.deepEqual(legendRewards, plain(g.CONFIG.MEGA_RAID.REWARDS));
   assert.deepEqual(Object.values(legendRewards), [separate ? 'gem' : 'capture','gem','frame','gem','gem']);
-  if (g.BUILD === 'facbf5cb7b') {
+  if (['facbf5cb7b','8d943327fc'].includes(g.BUILD)) {
     assert.deepEqual(normalCapture, { stage: 7, battleTier: 1, ballsPerWin: 1, rate: .01, unlocksTier: 1,
       pity: { firstBoostThrow: 251, increment: .001, separateColors: true } });
     assert.match(normalCaptureZh, /捕获战.*精英 I.*1 球.*1%.*失败.*重打.*成功.*开放正式精英 I.*分开累计.*251.*0\.1.*100%/);

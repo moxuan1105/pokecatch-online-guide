@@ -115,7 +115,7 @@ export function createEliteSolver({workerFactory,events=globalThis.window}={}){
     const requested=input.context?.eliteGoal;
     const goal=requested??'rate';
     // The four data files alone cannot upgrade a pre-active-rage Worker.
-    if(requested&&rules.version==='0.6.401'){
+    if(requested&&['0.6.401','0.6.41'].includes(rules.version)){
       const gain=Reflect.get(combat,'rageGain');
       if(!rules.battle?.activeRage||typeof gain!=='function'||gain(rules,6,2)!==3)
         return {status:'invalid',reason:'RULE_MISMATCH'};

@@ -14,6 +14,10 @@ const languages = {
  '0.6.401': {
   zhUrl: ['lang-zh-Hans.js','53326db6c1c8692ebfd75052842c6582ad740bf907d260881d916790d0dc24bb'],
   enUrl: ['lang-en.js','6d2772ff637f9da3b7f3164756c7535bcc3140dfd37c563d3ab209de50574fa6']
+ },
+ '0.6.41': {
+  zhUrl: ['lang-zh-Hans.js','1c9d54a1fae25cd367fac00836c3e330bff3efd973fc78040056f57d450b7b26'],
+  enUrl: ['lang-en.js','34346e2aaf577376d21a225cc0c7ad26d81689379e4477dc0e73d40f8d798966']
  }
 };
 

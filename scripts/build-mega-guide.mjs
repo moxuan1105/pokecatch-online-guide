@@ -19,7 +19,7 @@ const POKEDEX_PATH = path.join(SITE_ROOT, 'docs', '.vitepress', 'data', 'pokedex
 // The secrets guide shares this verified source with the Mega and egg notes.
 // Earlier guides retain their original price table and JSON shape.
 export function dayCareProgress(build, pension) {
-  if (build !== 'facbf5cb7b') return {};
+  if (!['facbf5cb7b', '8d943327fc'].includes(build)) return {};
   const { LEVELS, POINTS, SLOTS, INCUBATOR, SUPPORT } = pension;
   const unlocks = { slots: [], eggs: [], support: [] };
   LEVELS.forEach(([points, kind], index) => {

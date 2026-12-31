@@ -12,7 +12,7 @@ import {simulate} from './winRate.mjs';
 
 // Upstream World Box planner (worker/tests live beside worldBossCapture and worldBossShield).
 const legacy='0.6.342/89eb0ac82c/9cd34683c1bceb74f19f53de068e52e0629d502dc4a2f80499b1b9dacac8727b';
-const current=raidBuild+'/95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336';
+const current=raidBuild+'/b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9';
 const algorithm={shield:'daily-partition-2/'+raidBuild,capture:'legacy-catch-2/no-arceus'};
 export function worldRequest({box,revision,bossId=493,phase='shield',boost=1,quality='quick'}){
   if(bossId!==493||!Object.hasOwn(algorithm,phase))throw RangeError('INVALID_TARGET');

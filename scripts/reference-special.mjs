@@ -147,7 +147,12 @@ const trade0401 = {
   ...trade0351, sourceVersion: '0.6.401', build: 'facbf5cb7b',
   sha256: '95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'
 };
-const markets = [trade029, trade0292, trade031, trade0311, trade0313, trade032, trade033, trade0331, trade0332, trade0341, trade0342, trade035, trade0351, trade0401];
+// 0.6.41 keeps the 0.6.401 exchange and market rules unchanged.
+const trade041 = {
+  ...trade0401, sourceVersion: '0.6.41', build: '8d943327fc',
+  sha256: 'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'
+};
+const markets = [trade029, trade0292, trade031, trade0311, trade0313, trade032, trade033, trade0331, trade0332, trade0341, trade0342, trade035, trade0351, trade0401, trade041];
 // A build alone selects the published snapshot. The first .332 had a distinct SHINY_NEW.
 const trade0332Before = { ...trade0332, sha256: '6c8ff59690b3d37b59ad5ceb15d233ccaf3992e8e46c1346df2325d122954367' };
 const alternateMarkets = new Map([
@@ -172,7 +177,7 @@ const regular401 = new Map([
   [308, 0.782147812117377], [660, 0.7680020089204495]
 ]);
 const verified351 = snapshots.get(trade0351.build);
-snapshots.set(trade0401.build, {
+const verified401 = {
   version: trade0401.sourceVersion, build: trade0401.build, sha256: trade0401.sha256,
   rules: verified351.rules,
   species: verified351.species.map(([id, tier, score, base]) => [
@@ -181,8 +186,12 @@ snapshots.set(trade0401.build, {
   lastRegion: verified351.lastRegion, lastRegionSince: verified351.lastRegionSince,
   lastRegionIds: verified351.lastRegionIds, shinyScores: verified351.shinyScores,
   noShiny: verified351.noShiny, quest: verified351.quest, noRequest: verified351.noRequest
+};
+snapshots.set(trade0401.build, verified401);
+snapshots.set(trade041.build, {
+  ...verified401, version: trade041.sourceVersion, build: trade041.build, sha256: trade041.sha256
 });
-if (![trade0342, trade035, trade0351, trade0401].some(rule => rule.build === publishedMarket.build &&
+if (![trade0342, trade035, trade0351, trade0401, trade041].some(rule => rule.build === publishedMarket.build &&
     rule.sourceVersion === publishedMarket.version && rule.sha256 === publishedMarket.sha256)) {
   throw new Error('交易市场：发布快照来源不符。');
 }

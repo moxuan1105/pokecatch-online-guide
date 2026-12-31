@@ -18,7 +18,7 @@ test('Observed starting HP does not change with party size',()=>{
   for(const sample of [duo,single,trio]) assert.deepEqual(prepare(sample).foes.map(m=>m.max),[159,161]);
   // The two normal reference parties and the elite I party have different
   // sizes and ranks. Use their own source's observed boss HP.
-  const [normalHp,eliteHp]=refs.version==='0.6.401'?[16688,11924]:[19163,24975];
+  const [normalHp,eliteHp]=['0.6.401','0.6.41'].includes(refs.version)?[16688,11924]:[19163,24975];
   for(const sample of [normal,party])assert.equal(prepare(sample).foes[0].max,normalHp);
   assert.equal(prepare(elite).foes[0].max,eliteHp);
 });

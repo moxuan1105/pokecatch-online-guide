@@ -1,7 +1,7 @@
 import db from '../../data/win-rules.json' with {type:'json'};
 
-// 0.6.401 facbf5cb7b. Shield calculations use Game.DEX, not combat stats.
-export const raidBuild='0.6.401/facbf5cb7b';
+// 0.6.41 8d943327fc. Shield calculations use Game.DEX, not combat stats.
+export const raidBuild='0.6.41/8d943327fc';
 export const isArceus=id=>id===493||(id>=49301&&id<=49317);
 export const raidTypes=Object.keys(db.chart);
 export const strongTypes=type=>raidTypes.filter(key=>db.chart[key][type]>1);

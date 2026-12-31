@@ -252,7 +252,7 @@ for (const p of pokedexRaw) {
     fullName = `${baseNameZh.replace(/（A）$/, '')}（${formZh}）`;
     fullNameEn = `Unown (${formEn})`;
   }
-  if (dexReference.build === 'facbf5cb7b') {
+  if (['facbf5cb7b', '8d943327fc'].includes(dexReference.build)) {
     // Keep distinct entries for #25 and #90025. Some localized form names
     // already contain the species name (Kyurem and Hoopa).
     if (p.id === 90025) fullName = '皮卡丘（特别个体）';
@@ -2191,7 +2191,7 @@ for (const [srcRel, dstName, transform] of referenceOnly ? [] : refTransforms) {
 
     const nameEn = pokemonIndex[p.id]?.nameEn || p.nameEn || nameZh;
     if (g.FORMS.isMega(p.id) || p.id === 17201 || unownLabels.has(p.id) ||
-        (p.id === 72001 && dexReference.build === 'facbf5cb7b')) nameZh = pokeNameById(p.id);
+        (p.id === 72001 && ['facbf5cb7b', '8d943327fc'].includes(dexReference.build))) nameZh = pokeNameById(p.id);
     const megaInfo = megaInfoById.get(p.id);
     const formSources = formNotes.get(p.id);
     const enMonEntry = i18nEnData.pokemon?.[p.num];
@@ -2591,7 +2591,7 @@ for (const [srcRel, dstName, transform] of referenceOnly ? [] : refTransforms) {
   }
   writeJson('pokedex-full.json', {
     total: fullList.length, list: fullList, habitatQuests,
-    ...(dexReference.build === 'facbf5cb7b' && { powerNotes: dexPowerNotes(g, moveMap) }),
+    ...(['facbf5cb7b', '8d943327fc'].includes(dexReference.build) && { powerNotes: dexPowerNotes(g, moveMap) }),
     ...(dexRules.rules && { dexRules: dexRules.rules })
   });
 

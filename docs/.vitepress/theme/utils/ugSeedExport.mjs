@@ -32,6 +32,7 @@ export function expandBoxSave(s){
 // tables match the signed 0.6.40 model, which keeps its original identity.
 const modelSource={game:'0.6.40',build:'4e68b45bee',script:'/bundle/app.279cf4dacc.js'};
 export const seedSources=[
+  {game:'0.6.41',build:'8d943327fc',script:'/bundle/app.b24eef4629.js'},
   {game:'0.6.401',build:'facbf5cb7b',script:'/bundle/app.95b6422fe0.js'},
   modelSource
 ];

@@ -6,7 +6,7 @@ import {rageGain} from '../docs/.vitepress/theme/utils/winCombat.mjs';
 import published from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
 import underground from '../docs/.vitepress/data/ug-box-model.json' with {type:'json'};
 
-const current={version:'0.6.401',build:'facbf5cb7b',sha256:'95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'};
+const current={version:'0.6.41',build:'8d943327fc',sha256:'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'};
 const archived={version:'0.6.342',build:'89eb0ac82c',sha256:'9cd34683c1bceb74f19f53de068e52e0629d502dc4a2f80499b1b9dacac8727b'};
 function rules(identity){
   const CONFIG={VERSION:identity.version,TEAM_SIZE:6,COINS:{},ELITE:{},UNDERGROUND:{},WEATHER:{TYPES:{}},BOSS_STATUS:{},

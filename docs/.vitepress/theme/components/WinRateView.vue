@@ -233,7 +233,7 @@ const climbHint=computed(()=>forecast.value
     ?t('从已解锁的起始层连续挑战，直到战败或通过第 1,000 层。','Choose an unlocked start and continue until defeat or floor 1,000 is cleared.','解放済みの開始階から、敗北するか1,000階をクリアするまで連戦します。')
     :t('连续挑战到战败，模拟最多计算到第 1,000 层。','Run until defeat. The simulator stops at floor 1,000.','敗北するまで連戦します。計算は最大1,000階までです。')
   :t('区间试算假设从起始层满血出战，包含首尾两层，不计此前战斗的消耗。','Range tests include both endpoints and assume full HP at the start, ignoring damage from earlier floors.','区間指定では開始階でHP満タンとし、開始階と終了階の両方を含めます。それ以前の消耗は考慮しません。'));
-const compatible=sameBuild&&(!(bossOnly||meta.gameVersion==='0.6.401')||
+const compatible=sameBuild&&(!(bossOnly||['0.6.401','0.6.41'].includes(meta.gameVersion))||
   (meta.gameVersion===targets.version&&meta.build===targets.build));
 const mismatch=t('模拟数据版本不一致，请刷新页面。','Simulation data versions differ. Reload the page.','シミュレーションデータのバージョンが一致しません。ページを再読み込みしてください。');
 const directZone=computed(()=>bossOnly&&battleMode.value==='zone');

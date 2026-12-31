@@ -33,7 +33,7 @@ if (referenceFeatures(ref).tradeMarket) {
   // Pinned builds use different local names for these functions.
   const v32 = ref.build === 'd26d21e3d6';
   const v32b = ref.sha256 === '84d26a2ecc717f1928f64b7470f8b66652a7e8346cae6fb7f8c07fb768cbfe40';
-  const v401 = ref.build === 'facbf5cb7b';
+  const v401 = ['facbf5cb7b','8d943327fc'].includes(ref.build);
   const v351 = ref.build === 'ab134b0fa7';
   const v35 = v401 || v351 || ref.build === '4683d5b759';
   const v342 = v35 || ref.build === '89eb0ac82c';

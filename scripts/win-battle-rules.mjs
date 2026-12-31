@@ -12,6 +12,8 @@ export function pinBattleClock(g,time='2026-12-20T12:00:00+08:00'){
 // RAGE_TEAM also exists on builds that scale by the initial roster. Only
 // this verified bundle has been calibrated against the living front line.
 export function usesActiveRage(identity){
+  if(identity?.version==='0.6.41'&&identity.build==='8d943327fc'&&
+    identity.sha256==='b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9')return true;
   return identity?.version==='0.6.401'&&identity.build==='facbf5cb7b'&&
     identity.sha256==='95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336';
 }
@@ -39,7 +41,7 @@ export function combatRules(g,identity){
     // readable as historical snapshots with their legacy approximations.
     battle:{scopedNight:typeof g.WEATHER.nightHere==='function',
       ...(usesActiveRage(identity)?{activeRage:true}:{}),
-      jointSwitch:['0.6.33','0.6.332','0.6.341','0.6.342','0.6.40','0.6.401'].includes(c.VERSION),trainerChance:c.COINS.trainerChance},
+      jointSwitch:['0.6.33','0.6.332','0.6.341','0.6.342','0.6.40','0.6.401','0.6.41'].includes(c.VERSION),trainerChance:c.COINS.trainerChance},
     signature:c.SIGNATURE_POWER,
     // The mean is for the game's auto-team heuristic only, never a live hit.
     ...(c.POWER_HP?{

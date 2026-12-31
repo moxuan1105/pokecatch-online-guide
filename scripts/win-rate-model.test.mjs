@@ -4,7 +4,7 @@ import {compatibleTables,winModel,defaultMember,bossOnly} from '../docs/.vitepre
 import {prepare} from '../docs/.vitepress/theme/utils/winRate.mjs';
 import targets from '../docs/.vitepress/data/win-targets.json' with {type:'json'};
 
-const identity={version:'0.6.401',build:'facbf5cb7b',sha256:'95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'};
+const identity={version:'0.6.41',build:'8d943327fc',sha256:'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'};
 const rules={...identity,powerHp:{},rageTeam:true,battle:{activeRage:true}};
 test('current tables require the audited source and active-party rage even when all labels agree',()=>{
   const tables=[identity,rules,identity,identity];
@@ -40,7 +40,7 @@ test('direct boss and Elite stay available independently of wild-route support',
   assert.equal(prepare(q).mode,'zone');
   assert.equal(prepare({...q,tier:1,encounter:undefined}).mode,'elite');
   const route=()=>prepare({...q,zoneApproach:true});
-  if(targets.version==='0.6.401'){
+  if(['0.6.401','0.6.41'].includes(targets.version)){
     assert.ok(bossOnly);assert.throws(route,/approach/);assert.match(winModel,/:active$/);
   }else assert.equal(route().condition.zoneApproach,true);
 });

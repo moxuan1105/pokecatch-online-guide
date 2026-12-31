@@ -28,7 +28,7 @@ if (features.tradeMarket) {
     const { default: archived } = await import('../shared/trade-market-032.json', { with: { type: 'json' } });
     assert.deepEqual(marketSnapshot('d26d21e3d6'), archived);
     for (const [build, limit] of [['85caf67db8', 1], ['e2057e16bb', 3], ['2211e63b0a', 3], ['89eb0ac82c', 3],
-      ['4683d5b759', 3], ['ab134b0fa7', 3], ['facbf5cb7b', 3]]) {
+      ['4683d5b759', 3], ['ab134b0fa7', 3], ['facbf5cb7b', 3], ['8d943327fc', 3]]) {
       const snapshot = marketSnapshot(build);
       const { worldTrade } = tradeInfoFor(snapshot.version, build, snapshot.sha256);
       assert.deepEqual([worldTrade.offers, worldTrade.shinyOffers, snapshot.rules.SHINY_OFFERS], [3, limit, limit]);
@@ -48,7 +48,7 @@ if (features.tradeMarket) {
     const data = marketSnapshot(ref.build);
     validateTradeEngine(g, ref.build);
     const { buildTradeMarket } = await import('./build-trade-market.mjs');
-    if (ref.build === 'facbf5cb7b') {
+    if (['facbf5cb7b','8d943327fc'].includes(ref.build)) {
       assert.throws(() => buildTradeMarket(g), /SHA-256/);
       assert.throws(() => buildTradeMarket(g, ref.sha256.slice(0, 10)), /指纹/);
       assert.throws(() => buildTradeMarket(g, marketSnapshot('ab134b0fa7').sha256), /指纹/);

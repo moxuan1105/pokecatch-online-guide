@@ -51,7 +51,7 @@ async function render({ lang = 'zh-CN', now = null, pair = {}, picker } = {}) {
 
 test('三语静态首屏无过时倒计时，收集工具链接保留语言和站点前缀', async () => {
   assert.equal(TRADE_MARKET_BUILD, {
-    '0.6.342': '89eb0ac82c', '0.6.35': '4683d5b759', '0.6.351': 'ab134b0fa7', '0.6.401': 'facbf5cb7b'
+    '0.6.342': '89eb0ac82c', '0.6.35': '4683d5b759', '0.6.351': 'ab134b0fa7', '0.6.401': 'facbf5cb7b', '0.6.41': '8d943327fc'
   }[TRADE_MARKET_VERSION]);
   const zh = await render();
   const en = await render({ lang: 'en-US' });

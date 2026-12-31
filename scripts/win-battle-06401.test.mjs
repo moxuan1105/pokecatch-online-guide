@@ -5,7 +5,7 @@ import {battlePaths,validatedConfig,validateReferenceInputs,checkGymTrace} from 
 import {storyTables,routesPerChapter,runsPerCase,referenceCases} from './win-battle-tables.mjs';
 import {referenceFeatures} from './reference-build.mjs';
 
-const current={version:'0.6.401',build:'facbf5cb7b',sha256:'95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'};
+const current={version:'0.6.41',build:'8d943327fc',sha256:'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'};
 const previous={version:'0.6.40',build:'4e68b45bee',sha256:'279cf4daccc126b521cc522d9eab0b46a28fc6f61db3fe986e8ccc383f02138b'};
 const manifest={appUrl:'app',zhUrl:'zh',enUrl:'en'};
 function fixture(identity){

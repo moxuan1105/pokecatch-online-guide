@@ -37,6 +37,7 @@ const expected = {
   '89eb0ac82c': ['0.6.342', 12, revisedHash],
   ab134b0fa7: ['0.6.351', 12, revisedHash],
   facbf5cb7b: ['0.6.401', 12, '31e3785cc8d28924f6384c90535a201f99cb3f112e2313f9a1507553966915d8'],
+  '8d943327fc': ['0.6.41', 12, '31e3785cc8d28924f6384c90535a201f99cb3f112e2313f9a1507553966915d8'],
   d26d21e3d6: ['0.6.32', 12, expandedHash]
 };
 
@@ -84,7 +85,7 @@ test('all eight ordered lists match the engine and the build snapshot', offline,
   assert.equal(result.labelEn, 'Suggested Pokémon');
   assert.match(result.descriptionZh, /精英/);
   assert.match(result.descriptionEn, /Elite/);
-  if (result.build === 'facbf5cb7b') {
+  if (['facbf5cb7b','8d943327fc'].includes(result.build)) {
     assert.equal(pokemonById[55501].nameEn, 'Darmanitan (Zen Mode)');
     assert.equal(pokemonById[72001].nameEn, 'Hoopa Unbound');
     assert.equal(pokemonById[67102].nameEn, 'Florges (Orange Flower)');

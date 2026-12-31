@@ -71,8 +71,9 @@ const BRAILLE_MAP: { ch: string; br: string }[] = [
 type Pair = { zh: string; en: string };
 const { worldTrade, tradeSteps, systemOfferSteps, playerOfferSteps } = tradeInfoFor(megaGuide.gameVersion, megaGuide.build);
 const guideFixes = hasGuideFixes(megaGuide);
+const latestBuild = ['facbf5cb7b','8d943327fc'].includes(megaGuide.build);
 function dayCareNote() {
-  if (megaGuide.build !== 'facbf5cb7b') return {
+  if (!latestBuild) return {
     note: '培育屋第 1 个寄存栏免费，第 2 至 4 个依次为 5 万、50 万、250 万金币。0.6.27 只修正了帮助说明，实际价格未变。',
     noteEn: 'The first Day Care slot is free. Slots 2–4 cost 50,000, 500,000 and 2,500,000 ₽ respectively. Version 0.6.27 corrected the help text only. Prices are unchanged.'
   };
@@ -182,7 +183,7 @@ function localizedSteps(steps: Pair[]) {
   return { method: steps.map(s => s.zh), methodEn: steps.map(s => s.en) };
 }
 
-const arceusSteps = localizedSteps(megaGuide.build === 'facbf5cb7b' ? [
+const arceusSteps = localizedSteps(latestBuild ? [
   { zh: '只有普通色本体可以使用石板。选择“给予石板”会消耗石板并永久改变形态。普通色每种形态限持有一只。',
     en: 'Only non-Shiny base Arceus can use a Plate. Give Plate consumes the Plate and permanently changes its form. You can own one non-Shiny Arceus of each form.' },
   { zh: '解锁地下通道后，当届已捕获本体或持有全 18 种普通色形态，即可在第二盾击破后挑战精英 I–V。第二盾及时击破，捕获期延长 24 小时。',
@@ -749,19 +750,19 @@ const SECRETS: SecretItem[] = [
     regionEn: 'Johto / Day Care',
     location: '培育屋孵蛋（皮卡丘 / 雷丘亲代）',
     locationEn: 'Day Care Hatching (Pikachu / Raichu Parent)',
-    prereq: megaGuide.build === 'facbf5cb7b' ? '寄放皮卡丘或雷丘，把百变怪放在辅助位，并留出蛋位' : '在培育屋放入皮卡丘（#025）或雷丘（#026）',
-    prereqEn: megaGuide.build === 'facbf5cb7b' ? 'Deposit Pikachu or Raichu, put Ditto in a support slot and keep an egg slot open.' : 'Place Pikachu (#025) or Raichu (#026) in Day Care',
+    prereq: latestBuild ? '寄放皮卡丘或雷丘，把百变怪放在辅助位，并留出蛋位' : '在培育屋放入皮卡丘（#025）或雷丘（#026）',
+    prereqEn: latestBuild ? 'Deposit Pikachu or Raichu, put Ditto in a support slot and keep an egg slot open.' : 'Place Pikachu (#025) or Raichu (#026) in Day Care',
     statusTag: { label: '单存档限 1 只 · 不可交易', labelEn: '1 Per Save · Untradeable', tone: 'warn' },
     method: [
       '皮卡丘（#025）或雷丘（#026）在培育屋产下的皮丘蛋，每次有 1% 概率孵出刺刺耳皮丘（#17201）。',
       '刺刺耳皮丘不可进化，也不能在培育屋产蛋。',
-      megaGuide.build === 'facbf5cb7b' ? '每份存档只能持有 1 只，不可在线交易。重复孵出时转为家族经验。'
+      latestBuild ? '每份存档只能持有 1 只，不可在线交易。重复孵出时转为家族经验。'
         : 'v0.6.21 规则：单存档限持有 1 只（CONFIG.PENSION.ONE_ONLY），不可在线交易（已加入 CONFIG.ONLINE_TRADE.QUEST）；已持有后再孵出的重复刺刺耳皮丘蛋会直接转为家族经验。'
     ],
     methodEn: [
       'Pichu eggs laid by Pikachu (#025) or Raichu (#026) at Day Care have a 1% chance to hatch Spiky-eared Pichu (#17201).',
       'Spiky-eared Pichu cannot evolve and cannot lay eggs at Day Care.',
-      megaGuide.build === 'facbf5cb7b' ? 'You can keep one per save and cannot trade it online. Duplicate hatches give family XP.'
+      latestBuild ? 'You can keep one per save and cannot trade it online. Duplicate hatches give family XP.'
         : 'v0.6.21 rules: limited to 1 per save (CONFIG.PENSION.ONE_ONLY) and untradeable online (in CONFIG.ONLINE_TRADE.QUEST); any duplicate Spiky-eared Pichu egg hatched while already owned converts directly into family XP.'
     ],
     ...(guideFixes ? {

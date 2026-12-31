@@ -20,6 +20,7 @@ const party=(rank=0,bonus=null)=>[248,94,212,47,442,130].map(id=>({
 const config=(mode,target,extra={})=>({mode,target,team:party(),night:false,date:day,seed:630000,runs:100,...extra});
 
 const snapshots={
+  '0.6.41':{build:'8d943327fc',sha256:'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'},
   '0.6.401':{build:'facbf5cb7b',sha256:'95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'},
   '0.6.32':{build:'d26d21e3d6',sha256:'a209244c0ee7265284ae49e44d7bfd1a301a923fc2432ec23890ff89291ccbf5'},
   '0.6.33':{build:'85caf67db8',sha256:'b88fc5fa8a885616082db9fe458ee8b8216ec60a9ee9bbd3775764d9929c3dad'},
@@ -28,8 +29,8 @@ const snapshots={
   '0.6.332':{build:'e2057e16bb',sha256:'c66a5bfb2905558a9461b7262ca97c0689b6693031aa5c8d346c11de140b5734'}
 };
 const snapshot=snapshots[db.version];
-const current401=db.version==='0.6.401';
-const updated=['0.6.33','0.6.332','0.6.341','0.6.342','0.6.401'].includes(db.version);
+const current401=['0.6.401','0.6.41'].includes(db.version);
+const updated=['0.6.33','0.6.332','0.6.341','0.6.342','0.6.401','0.6.41'].includes(db.version);
 test('Build, inherited moves, multi-hit power and opponent data match the pinned snapshot',()=>{
   assert.ok(snapshot,'Missing combat regression baseline for '+db.version);
   assert.equal(db.sha256,snapshot.sha256);

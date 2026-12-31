@@ -36,8 +36,10 @@ export const historicalGuide = data => data.method === 'historical-5F-projection
 // rows have been checked for an editable estimate on these exact models.
 const reviewedExport = JSON.stringify(finalGuide);
 const reviewedRows = new WeakMap();
-const factory401 = targets.version === '0.6.401' && targets.build === 'facbf5cb7b' &&
-  targets.sha256 === '95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336';
+const factory401 = (targets.version === '0.6.41' && targets.build === '8d943327fc' &&
+  targets.sha256 === 'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9') ||
+  (targets.version === '0.6.401' && targets.build === 'facbf5cb7b' &&
+  targets.sha256 === '95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336');
 const reviewedModel = factory401 || (targets.version === '0.6.342' && targets.build === '89eb0ac82c' &&
   targets.sha256 === '9cd34683c1bceb74f19f53de068e52e0629d502dc4a2f80499b1b9dacac8727b');
 

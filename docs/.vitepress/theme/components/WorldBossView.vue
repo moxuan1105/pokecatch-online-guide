@@ -61,7 +61,7 @@ const number = n=>Math.round(n).toLocaleString(t('zh-CN', 'en-US', 'ja-JP'));
       <WorldBossBox :boss-id="boss.bossId" phase="shield" :daily-boost="boost" />
     </details>
     <template v-if="source==='public' && stage==='shield'">
-      <small class="we-origin">{{ t('沿用旧队，仅按 0.6.401 重算首盾伤害。未重新选队。','Existing lineups with first-shield damage recalculated for 0.6.401. No new team search.','旧編成のまま、0.6.401 の第1シールドへのダメージを再計算しています。') }}</small>
+      <small class="we-origin">{{ t('沿用旧队，仅按 0.6.41 重算首盾伤害。未重新选队。','Existing lineups with first-shield damage recalculated for 0.6.41. No new team search.','旧編成のまま、0.6.41 の第1シールドへのダメージを再計算しています。') }}</small>
       <div class="we-total">
         <div>
           <span>{{ t('全天预计破盾伤害','Daily shield damage', '1日の予想シールドダメージ') }}</span>

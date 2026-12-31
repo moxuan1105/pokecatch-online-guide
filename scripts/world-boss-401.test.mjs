@@ -120,7 +120,7 @@ test('two colors, one Mega, fusion exclusions and Sinnoh side',()=>{
 });
 test('new keys isolate old reports and the current simulator accepts matching Slaking stats',()=>{
   const q=worldRequest({revision:2,box:pickBox({mons:[mon(289)]})});
-  assert.ok(worldKey(q).includes('0.6.401/facbf5cb7b'));
+  assert.ok(worldKey(q).includes('0.6.41/8d943327fc'));
   const r={status:'complete',phase:'shield',bossId:493,revision:2,teams:[{order:['2:0']}]};
   const replay=worldReplay(q,worldKey(q),r,shieldSample(500,0));
   assert.deepEqual(replay.team.map(m=>m.id),[289]);

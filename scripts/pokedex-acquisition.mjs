@@ -362,7 +362,7 @@ function quests(g, byId, steps) {
 }
 
 function sharedNotes(g, byId, steps) {
-  if (g.BUILD === 'facbf5cb7b') {
+  if (['facbf5cb7b', '8d943327fc'].includes(g.BUILD)) {
     for (const id of [52101, 66801]) {
       const entry = byId.get(id);
       if (!entry.formNote.includes('均有 50% 概率获得。')) continue;
@@ -459,7 +459,7 @@ function sharedNotes(g, byId, steps) {
       entry.formNote += '满足交换条件后，可在“想要的物种”中选择此花纹。';
       entry.formNoteEn += ' Once eligible, you can select this pattern in Wanted species.';
     }
-    if (g.BUILD === 'facbf5cb7b') {
+    if (['facbf5cb7b', '8d943327fc'].includes(g.BUILD)) {
       entry.formNote += '进化时若初选花纹受持有上限限制，会改选当前池内可用的花纹，以预览为准。';
       entry.formNoteEn += ' If the rolled pattern is at its ownership limit, evolution picks an available pattern from the current pool. Check the preview.';
     }
