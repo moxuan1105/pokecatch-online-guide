@@ -9,7 +9,7 @@ import {randomStream,floorLimit,undergroundClock} from './winFloors.mjs';
 import {timedBattle} from './winTimed.mjs';
 import db from '../../data/win-rules.json' with {type:'json'};
 import targets from '../../data/win-targets.json' with {type:'json'};
-import { battlePlan, modeLimit, validMember, sameBuild } from './winModes.mjs';
+import { battlePlan, modeLimit, validMember, sameBuild, bossOnly } from './winModes.mjs';
 
 export function interval(wins, n) {
   const p = wins / n, z = 1.96, k = z*z/n;
@@ -20,6 +20,7 @@ export function interval(wins, n) {
 function createModel(input,variant=0,{unit}=standardCombat){
   const {team,night}=input;
   if(!sameBuild||db.build!==targets.build||db.version!==targets.version)throw Error('Win rate data version mismatch');
+  if(bossOnly&&input.zoneApproach)throw new RangeError('Unverified zone approach');
   const tower=input.mode==='tower';
   // Keep the standalone simulator's existing partial-party diagnostics.
   // A real Underground dispatch from a Box must contain exactly three.

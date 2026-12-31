@@ -27,6 +27,8 @@ import type { Acquisition, DexNote, ItemSource } from '../utils/pokedexSearch';
 
 type EvoLink = { id: number; nameZh: string; nameEn?: string; cond: string; condEn?: string; itemSource?: ItemSource };
 type MoveBrief = { lv: number; nameZh: string; nameEn?: string; type: string; typeZh: string; typeEn?: string; power: number };
+type PowerNote = { label?: string; zh: string; en: string; ja: string };
+const powerNotes = (pokedexFull as { powerNotes?: Record<string, PowerNote> }).powerNotes ?? {};
 type LegendInfo = {
   shinyUnlock?: DexNote;
   place: string;
@@ -687,7 +689,8 @@ onUnmounted(() => {
                 <span>Lv.{{ m.lv }}</span>
                 <strong>{{ monName(m) }}</strong>
                 <span>{{ typeName(m.type, m.typeZh) }}</span>
-                <span>{{ tf('威力 {n}', 'Power {n}', { n: m.power }, '威力 {n}') }}</span>
+                <span class="qd-power">{{ tf('威力 {n}', 'Power {n}', { n: powerNotes[m.nameZh]?.label ?? m.power }, '威力 {n}') }}</span>
+                <span v-if="powerNotes[m.nameZh]" class="qd-power-rule pc-meta">{{ t(powerNotes[m.nameZh].zh, powerNotes[m.nameZh].en, powerNotes[m.nameZh].ja) }}</span>
               </div>
             </details>
 
@@ -980,7 +983,9 @@ onUnmounted(() => {
   padding-block: 5px;
   font-size: 13px;
 }
-.qd-move :last-child { text-align: end; }
+.qd-move strong { overflow-wrap: anywhere; }
+.qd-power { text-align: end; }
+.qd-power-rule { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .qd-taste-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
 
 .qd-card-block {

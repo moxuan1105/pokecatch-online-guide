@@ -111,7 +111,7 @@ test('offline bundle must match the engine, manifest and full digest', { skip: !
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const expected = { version: g.CONFIG.VERSION, build: manifest.build, sha256 };
   assert.equal(g.BUILD, manifest.build);
-  const candidates = [v26a, v26b, v27, target, v292, v31, v311, v313, v313b, v32, v32b, v33, v331, v332, v332b, v341, v342, v35, v351, v40].filter(entry => entry.build === manifest.build);
+  const candidates = [v26a, v26b, v27, target, v292, v31, v311, v313, v313b, v32, v32b, v33, v331, v332, v332b, v341, v342, v35, v351, v40, v401].filter(entry => entry.build === manifest.build);
   const known = candidates.find(entry => entry.sha256 === sha256);
   if (candidates.length) assert.deepEqual(expected, known);
   const verified = verifyReferenceBuild(bytes, { ...manifest, version: g.CONFIG.VERSION });

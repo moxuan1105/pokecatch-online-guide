@@ -37,7 +37,7 @@ import RouteReport from './RouteReport.vue';
 import ClimbReport from './ClimbReport.vue';
 
 import {canBeShiny} from '../utils/specialForms.mjs';
-import { available, battleEnvironment, battlePlan, challengeStage, challengeRosters, climbing, defaultMember, modeLimit, sameBuild, validMember } from '../utils/winModes.mjs';
+import { available, battleEnvironment, battlePlan, bossOnly, challengeStage, challengeRosters, climbing, defaultMember, modeLimit, sameBuild, validMember, winModel } from '../utils/winModes.mjs';
 const { t, tf, pokeName, regionName, typeName, isEn, isJa, localePath } = useLocale();
 const { trUgTheme, trTerm } = useDomainI18n();
 const chooserOpen=ref(false),selected=ref(0),report=ref(null);
@@ -115,6 +115,8 @@ function resetTeam(){
   selected.value=0;chooseSlot(-1);
   chooserOpen.value=false;filter.value='';region.value='';
   originalKey=situation.value;
+  // Keep the team editable, but never silently run a shortened guide replay.
+  if(bossOnly&&q.zoneApproach){result.value=null;return;}
   if(sourceResult.value){
     result.value=sourceResult.value;
     originalResult.value=true;
@@ -231,7 +233,11 @@ const climbHint=computed(()=>forecast.value
     ?t('从已解锁的起始层连续挑战，直到战败或通过第 1,000 层。','Choose an unlocked start and continue until defeat or floor 1,000 is cleared.','解放済みの開始階から、敗北するか1,000階をクリアするまで連戦します。')
     :t('连续挑战到战败，模拟最多计算到第 1,000 层。','Run until defeat. The simulator stops at floor 1,000.','敗北するまで連戦します。計算は最大1,000階までです。')
   :t('区间试算假设从起始层满血出战，包含首尾两层，不计此前战斗的消耗。','Range tests include both endpoints and assume full HP at the start, ignoring damage from earlier floors.','区間指定では開始階でHP満タンとし、開始階と終了階の両方を含めます。それ以前の消耗は考慮しません。'));
-const validRef=computed(()=>sameBuild&&battleMode.value==='zone');
+const compatible=sameBuild&&(!(bossOnly||meta.gameVersion==='0.6.401')||
+  (meta.gameVersion===targets.version&&meta.build===targets.build));
+const mismatch=t('模拟数据版本不一致，请刷新页面。','Simulation data versions differ. Reload the page.','シミュレーションデータのバージョンが一致しません。ページを再読み込みしてください。');
+const directZone=computed(()=>bossOnly&&battleMode.value==='zone');
+const validRef=computed(()=>compatible&&battleMode.value==='zone');
 const fields=computed(()=>({...battle.value,target:target.value,night:environment.value.night,runs:runs.value,seed:seed.value,
   ...(isFloor.value?{fromFloor:fromFloor.value,...(forecast.value?{}:{toFloor:climb.value.end})}:{}),
   ...(dated.value?{date:date.value}:{}),
@@ -240,7 +246,12 @@ const fields=computed(()=>({...battle.value,target:target.value,night:environmen
   ...(mode.value==='worldboss'?{targetDmg:targetDmg.value,boost:boost.value}:{}),
   ...(mode.value==='chapterRaid'?{shinyFoe:shinyFoe.value}:{}),
   ...(mode.value==='duel'?{enemies:enemies.value}:{})}));
-const setting=computed(()=>guided.value?guideSettings(incoming.value.request,fields.value,switchSetting.value):fields.value);
+const setting=computed(()=>{
+  if(!guided.value)return fields.value;
+  const q=guideSettings(incoming.value.request,fields.value,switchSetting.value);
+  if(directZone.value)delete q.zoneApproach;
+  return q;
+});
 const request=computed(()=>{
   if(useCollection.value)return {...setting.value,team:collection.value,autoSwitch:box.value?.autoSwitch??true};
   const members=team.value.slice(0,maxTeam.value);
@@ -253,6 +264,8 @@ const autoSwitch=computed(()=>effectiveSwitch(mode.value,request.value.autoSwitc
 const situation=computed(()=>JSON.stringify({...setting.value,night:!timed.value&&environment.value.night,autoSwitch:autoSwitch.value}));
 const unovaNight=computed(()=>!guided.value&&mode.value==='league'&&target.value==='unova'&&night.value);
 const battleSettings=computed(()=>[
+  'v'+targets.version,
+  directZone.value&&t('仅估算首领战','Boss only · estimate','ボス戦のみの推定'),
   request.value.date&&request.value.date+' '+(mode.value==='tower'?'UTC':t('巴黎','Paris','パリ')),
   !timed.value&&(request.value.night?t('夜晚','Night','夜'):t('白天','Day','昼')),
   !timed.value&&weather.value,
@@ -276,7 +289,7 @@ const performanceRows=computed(()=>{
     .sort((a,b)=>result.value.damage[b]-result.value.damage[a]).slice(0,12):request.value.team.map((_,i)=>i);
   return indices.map(i=>({i,m:request.value.team[i]}));
 });
-const referenceMatch=computed(()=>validRef.value && reference.samples.find(s=>s.mode===battleMode.value && s.target===target.value && s.tier===battle.value.tier && s.night===environment.value.night && s.seed===seed.value && s.runs===runs.value && s.team.length===team.value.length && s.team.every((m,i)=>{
+const referenceMatch=computed(()=>validRef.value && !request.value.zoneApproach && autoSwitch.value && reference.samples.find(s=>s.mode===battleMode.value && s.target===target.value && s.tier===battle.value.tier && s.night===environment.value.night && s.seed===seed.value && s.runs===runs.value && s.team.length===team.value.length && s.team.every((m,i)=>{
   const x=team.value[i];return x.id===m.id && x.level===m.level && x.rank===m.rank && x.shiny===m.shiny && !x.taste && !x.up && !x.ban?.length && (!x.shiny || x.shinyBonus===(m.shinyBonus??0));
 })));
 const editing=ref(-1), findMember=ref(null);
@@ -324,6 +337,7 @@ const pct = v => {
 const width = v => (v*100)+'%';
 const share = computed(() => result.value?.damage.reduce((a,b)=>a+b,0) || 1);
 const configError=computed(()=>{
+  if(!compatible)return mismatch;
   const party=request.value.team;
   if(needsBox.value)return boxError.value||t('请先导入我的 Box，或切换到手动试队。','Import My Box or switch to a manual team.','マイボックスに取り込むか、手動編成に切り替えてください。');
   if(!party.length)return t('请先添加至少 1 只宝可梦。','Add at least one Pokémon.','ポケモンを1匹以上追加してください。');
@@ -435,6 +449,7 @@ function start(original=false) {
     current.onerror=()=>{ if(worker===current) failure(); };
     current.onmessage=({data})=>{
       if (worker!==current) return;
+      if(data?.model!==winModel||data.error==='model'){stop();message.value=mismatch;return;}
       if (data.progress) progress.value=data.progress;
       else if (data.result) {
         result.value=data.result;stop();
@@ -452,7 +467,7 @@ function start(original=false) {
       }
       else failure();
     };
-    current.postMessage(input);
+    current.postMessage({model:winModel,request:input});
   } catch { failure(); }
 }
 const rateTitle=computed(()=>mode.value==='worldboss'?t('达标率','Goal rate','達成率'):isFloor.value||['league','chapter'].includes(mode.value)?t('通关率','Clear rate','クリア率'):t('击败率','Win rate','撃破率'));
@@ -660,6 +675,7 @@ const count=n=>Math.round(n).toLocaleString('en-US');
             <div v-if="editing>=0" class="topline"><b>{{ t('替换','Replace ','入れ替え対象 · ') }}{{ pokeName(team[editing].id) }}</b><button @click="chooseSlot(-1)">{{ t('取消替换','Cancel','入れ替えを中止') }}</button></div>
           </SimSearch>
           </template>
+          <p v-if="directZone" class="hint zone-scope">{{ t('仅估算满血首领战。若有前置野战，不计这四战及其造成的损伤和异常状态。','Boss-only estimate from full HP. Where four wild battles precede the boss, their damage and status effects are excluded.','全員HP満タンでのボス戦のみを推定します。道中に野生戦がある場合、その4戦で受けるダメージや状態異常は含みません。') }}</p>
           <div class="launch">
             <label>{{ t('模拟场次','Trials','試行回数') }}<select v-model="runs"><option v-for="n in (guided && incoming.request.mode==='elite' && incoming.request.runs===200 ? [100,200,1000,10000] : [100,1000,10000])" :key="n" :value="n">{{ n.toLocaleString('en-US') }}</option></select></label>
             <label>{{ t('随机种子','Random seed','乱数シード') }}<input v-model.number="seed" class="seed" type="number" min="0" max="2147483647" inputmode="numeric" /></label>
@@ -739,8 +755,9 @@ const count=n=>Math.round(n).toLocaleString('en-US');
               <p v-if="mode==='duel'">{{ t('对手','Opponents','相手') }} · {{ enemies.map(statLabel).join(' / ') }}</p>
               <p v-if="result.catchRate">{{ request.masterBall
                 ? t('基础捕捉率不含大师球。期望次数和时间按每次获胜后使用大师球计算。','The base rate excludes Master Balls. Attempts and time assume a Master Ball on a win.','基本捕獲率にマスターボールは含みません。期待挑戦回数と所要時間は勝利のたびにマスターボールを使う前提です。')
-                : t('基础捕捉率为无加成时胜后投球的成功率。期望次数按每次挑战独立、无保底估算。','The base rate is the chance of catching after a win without bonuses. Attempts assume independent runs with no pity guarantee.','基本捕獲率はボーナスなしで勝利後にボールを投げたときの成功率です。期待挑戦回数は毎回独立で、確定保証なしとして計算します。') }}</p>
+                : t('基础捕捉率为无加成时胜后投球的成功率。期望次数从零次投空开始，按该形态的捕捉规则估算。','The base rate is the catch chance after a win without bonuses. Expected attempts use this form’s catch rules, starting with no missed throws.','基本捕獲率はボーナスなしで勝利後にボールを投げたときの成功率です。予想挑戦回数は捕獲失敗0回から、そのフォルムの捕獲ルールに沿って計算します。') }}</p>
               <p v-if="referenceMatch">{{ t(`同配置的本地引擎对照共 ${referenceMatch.runs} 场，${referenceMatch.wins} 胜，平均 ${referenceMatch.turns} 回合。`,`Local engine reference with the same setup won ${referenceMatch.wins} of ${referenceMatch.runs} battles in ${referenceMatch.turns} rounds on average.`,'同じ設定でのローカルエンジンの結果は'+referenceMatch.runs+'戦中'+referenceMatch.wins+'勝、平均'+referenceMatch.turns+'ターンです。') }}</p>
+              <p v-if="directZone&&referenceMatch">{{ t('网页计入首轮行动，原版对照从下一轮开始计数。','The simulator counts the opening round. The game reference starts counting on the next round.','シミュレーターは最初のターンを含みます。ゲームの参考値は次のターンから数えます。') }}</p>
             </details>
           </template>
         </component>

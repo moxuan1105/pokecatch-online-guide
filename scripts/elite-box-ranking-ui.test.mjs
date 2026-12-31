@@ -4,6 +4,7 @@ import {createRequire,registerHooks,stripTypeScriptTypes} from 'node:module';
 import test from 'node:test';
 import {pathToFileURL} from 'node:url';
 import {example} from './box-elite-example.mjs';
+import { readFileSync as _rf } from 'node:fs';
 import {eliteScope} from '../docs/.vitepress/theme/utils/eliteBoxGate.mjs';
 import {boxSimulation} from '../docs/.vitepress/theme/utils/boxTeam/simulationLink.mjs';
 import {teamSimulation,teamSimulationKey} from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
@@ -16,16 +17,16 @@ const {createRenderer,h,nextTick,shallowRef}=require('vue');
 const {compileScript,compileStyle,parse}=require('vue/compiler-sfc');
 const components=new URL('../docs/.vitepress/theme/components/',import.meta.url);
 const fixture='data:text/javascript,'+encodeURIComponent([
-  'export const page={},useBox=()=>page, useBoxRecommendations=()=>page;',
-  'export const useLocale=()=>({t:(zh,en)=>page.en?en:zh,pokeName:String,localePath:String});',
+  'export const page={},useBox=()=>page, useBoxRecommendations=()=>page;','export const japanese={moves:{},terms:{},pokemon:{}};',
+  'export const useLocale=()=>({t:(zh,en,ja)=>page.ja?(ja??zh):page.en?en:zh,japanese,pokeName:String,localePath:String});',
   'export const withBase=String,useRouter=()=>({go:path=>page.path=path});',
-  'export const storageWarning=()=>false,readSetting=()=>{},rememberFields=()=>{},saveSetting=()=>{};',
+  'export const storageWarning=()=>false,readSetting=()=>{},rememberFields=()=>{},saveSetting=()=>{};','export const maxLevelBox=b=>b, originalLevel=()=>null, pendingLevelUps=()=>[];',
   'export const pokemonSpriteId=String,shinySpriteUrl=String,data=["625.png"];'
 ].join('\n'));
 const {page}=await import(fixture);
 const aliases=['vitepress','../utils/i18n','../utils/useBox','../utils/boxTeam/session',
-  '../utils/boxTeam/useBoxRecommendations','../utils/sprite','../utils/shinySprites.data'];
-const files=['BoxTeamPanel','EliteBoxRankings','EliteBoxResult','EliteBattleReport','TeamSimulationLink','TrainingRow','TrainingGuest'];
+  '../utils/boxTeam/useBoxRecommendations','../utils/sprite','../utils/shinySprites.data','../utils/eliteMaxLevel.mjs'];
+const files=['BoxTeamPanel','EliteBoxRankings','EliteBoxResult','EliteBattleReport','TeamSimulationLink','TrainingRow','TrainingGuest','BoxMoveSettings'];
 const hook=registerHooks({
   resolve(id,context,next){
     if(id==='vue')return {url:vueURL,shortCircuit:true};
@@ -53,7 +54,7 @@ try{
   Result=await component('EliteBoxResult');
 }finally{hook.deregister();}
 
-const element=(tag,text='')=>({tag,text,children:[],props:{},options:[],addEventListener(){}});
+const element=(tag,text='')=>({tag,text,children:[],props:{},style:{display:''},options:[],addEventListener(){}});
 function remove(child){
   if(child.parent)child.parent.children.splice(child.parent.children.indexOf(child),1);
   child.parent=null;

@@ -25,8 +25,18 @@ export function challengeStage(boss, stage) {
   return boss.tiers ? {mode:'elite',tier:stage} : null;
 }
 // Hotfixes can keep the same version and build while changing the battle tables.
-export const sameBuild=(rules.powerHp?[ref,rules,box]:[ref,rules]).every(table=>table.version===data.version &&
-  table.build===data.build && table.sha256===data.sha256);
+export function compatibleTables(targets,combat,reference,party){
+  const current=targets.version==='0.6.401';
+  if(current&&(targets.build!=='facbf5cb7b'||targets.sha256!=='95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'||
+    !combat?.powerHp||combat.rageTeam!==true||combat.battle?.activeRage!==true))return false;
+  const tables=combat?.powerHp?[combat,reference,party]:[combat,reference];
+  return tables.every(table=>table?.version===targets.version&&table.build===targets.build&&table.sha256===targets.sha256);
+}
+export const sameBuild=compatibleTables(data,rules,ref,box);
+// The approach depends on the return chapter, time and field. A region's
+// first chapter cannot stand in for the player's actual pre-boss fights.
+export const bossOnly=data.version==='0.6.401';
+export const winModel=sameBuild?['win/1',data.version,data.build,data.sha256,rules.battle?.activeRage?'active':'fixed'].join(':'):null;
 export const gyms=data.gyms.filter(g=>sameBuild && ref.hp[g.id]?.length===g.team.length);
 export const available={
   zone:data.zones,elite:zones.filter(z=>challengeStage(z,1)),chroma:zones.filter(z=>data.shinyTargets.includes(z.id)),

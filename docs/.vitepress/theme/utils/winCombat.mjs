@@ -5,6 +5,14 @@ import {wildRoute} from './eliteWild.mjs';
 
 export const {unit,prepareGroups,undergroundMatchups,climbGroups,best,finisher,turnQueue,matchupRating,selectFace,boundaryResult,fight}=createCombat(standardRules);
 
+// Count the living front line only for rules that opt in. Older tables use
+// the number brought into the fight, even after a knockout.
+export function rageGain(db,brought,active){
+  if(!db.rageTeam)return 1;
+  const count=db.battle?.activeRage?active:brought;
+  return db.size/Math.max(1,Math.min(db.size,count));
+}
+
 // Bind one immutable ruleset per engine, including its matchup caches.
 export function createCombat(db){
 // Keep the hot move reads monomorphic, including status and multi-hit moves.
@@ -548,9 +556,8 @@ function eventAttack(foe,field,power,rand,review){
 }
 function retaliate(foe,field,group,model,rand){
   if(foe.status==='freeze'||foe.status==='sleep'||foe.status==='paralysis'&&rand()<db.bossStatus.PARA_BLOCK)return;
-  // brought is fixed on entry, even after a knockout. Status skips cost no rage.
-  const brought=Math.min(db.size,model.allies.length);
-  foe.rage+=db.rageTeam?db.size/brought:1;
+  // field has already been filtered for living targets after residual damage.
+  foe.rage+=rageGain(db,model.allies.length,field.length);
   const burst=foe.rage>=db.rage-1e-9;
   if(burst)foe.rage=0;
   const raw=group.power/(db.enemyDamage[group.kind]??1);

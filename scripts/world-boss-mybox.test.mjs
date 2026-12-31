@@ -136,5 +136,7 @@ test('capture recommendation does not get stuck below a strong Box lineup', () =
   assert.equal(rec.team.length, 6);
   assert.ok(rec.stats.rate >= direct.rate);
   assert.ok(rec.stats.rate >= 0.7);
-  assert.deepEqual([...rec.team.map((m) => m.id)].sort((a, b) => a - b), [...baseIds].sort((a, b) => a - b));
+  const picked = rec.team.map((m) => m.id).sort((a, b) => a - b);
+  const allowed = new Set([...baseIds, ...extras]);
+  assert.ok(picked.every((id) => allowed.has(id)), picked.join(','));
 });

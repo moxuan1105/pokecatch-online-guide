@@ -10,6 +10,7 @@ import {useBox} from '../utils/useBox';
 import {useBoxRecommendations} from '../utils/boxTeam/useBoxRecommendations';
 import {poolLimit} from '../utils/boxTeam/blockPool.mjs';
 import TeamSimulationLink from './TeamSimulationLink.vue';
+import {boxSimulation as eliteSimulation} from '../utils/eliteSimulation.mjs';
 import {boxSimulation} from '../utils/boxTeam/simulationLink.mjs';
 import {maxLevelBox} from '../utils/eliteMaxLevel.mjs';
 import BoxTieNotice from './BoxTieNotice.vue';
@@ -89,7 +90,7 @@ const mainPlan=computed(()=>{
   if(props.mode==='candy')return report.value.recommendation;
   if(props.mode==='elite')return report.value.plans[teamIndex.value];
 });
-const simulation=computed(()=>mainPlan.value&&boxSimulation(request.value,mainPlan.value));
+const simulation=computed(()=>mainPlan.value&&(props.mode==='elite'?eliteSimulation:boxSimulation)(request.value,mainPlan.value));
 const phases={
   loading:['正在加载计算模块','Loading solver','計算機能を読み込み中'],starting:['正在读取队伍条件','Checking requirements','編成条件を確認中'],
   profile:['分析库存','Evaluating members','手持ちを分析中'],scout:['初筛队伍','Screening teams','チームを絞り込み中'],

@@ -16,11 +16,11 @@ import index from '../../data/pokemon-index.json';
 import PokedexSprite from './PokedexSprite.vue';
 import TrainingRow from './TrainingRow.vue';
 
-const props=defineProps({condition:Object,stats:Object,team:Array,guestIndex:Number,simulator:Boolean,restores:Array});
+const props=defineProps({condition:Object,stats:Object,team:Array,guestIndex:Number,simulator:Boolean,restores:Array,goal:String,misses:Number});
 const {t}=useLocale();
 const availableShiny=new Set(shinyFiles);
 const league=computed(()=>(props.condition.encounter??props.condition.mode)==='league');
-const capture=computed(()=>props.stats.catchRate>0?captureMetrics(props.condition,props.stats):null);
+const capture=computed(()=>props.stats.catchRate>0?captureMetrics(props.condition,props.stats,{misses:props.misses??0}):null);
 // The same input position indexes the party, its meters, and the parent's member slot.
 // Old Box batches can have aggregate scores but no per-member observations.
 const hasMembers=computed(()=>props.stats.damage?.length===props.team.length&&props.stats.alive?.length===props.team.length);
@@ -54,17 +54,19 @@ function duration(seconds){
         <small>{{ league?t('通关率','Clear rate', 'クリア率'):t('击败率','Win rate', '撃破率') }}</small>
         <strong :class="{deep:stats.n===10000}">{{ battleRate(stats) }}</strong>
       </div>
-      <div><small>{{ league?t('通关 / 战败','Clears / losses', 'クリア / 敗北'):t('胜 / 负','Wins / losses', '勝 / 敗') }}</small><b>{{ count(stats.wins) }} / {{ count(stats.n-stats.wins) }}</b></div>
+      <div><small>{{ league?t('通关 / 战败','Clears / losses', 'クリア / 敗北'):t('胜 / 负','Wins / losses', '勝 / 敗') }}</small><b>{{ count(stats.wins) }} / {{ count(stats.n-stats.wins-(goal?stats.exits||0:0)) }}</b>
+        <small v-if="goal&&stats.exits">{{ t('退出','Exits','途中終了') }} {{ count(stats.exits) }}</small></div>
       <div><small>{{ t('场均伤害','Avg. damage', '平均ダメージ') }}</small><b>{{ averageDamage(stats.avgDamage) }}</b></div>
       <div><small>{{ stats.avgWinTurns===undefined?t('平均回合','Avg. rounds', '平均ターン数'):t('全场平均回合','Avg. rounds per attempt', '全戦平均ターン数') }}</small><b>{{ stats.avgTurns.toFixed(stats.n===10000?2:1) }}</b></div>
       <div><small>{{ t('平均阵亡','Avg. fainted', '平均ひんし数') }}</small><b>{{ fainted==null?'—':Number(fainted.toFixed(2))+t(' 只','', '匹') }}</b></div>
     </div>
-    <div v-if="stats.catchRate>0" class="capture">
+    <div v-if="stats.catchRate>0&&(!goal||goal==='capture')" class="capture">
       <div><small>{{ t('基础捕捉率','Base catch rate', '基本捕獲率') }}</small><strong>{{ capture?.baseRate==null?'—':Number((capture.baseRate*100).toFixed(4))+'%' }}</strong></div>
       <div><small>{{ t('单次挑战时间（4×）','Time per attempt (4×)', '1戦の所要時間（4倍速）') }}</small><b>{{ duration(capture?.battleSeconds) }}</b></div>
       <div><small>{{ t('期望捕捉挑战次数','Expected attempts to catch', '捕獲までの予想挑戦回数') }}</small><b>{{ capture?.attempts==null?(stats.wins===0?t('样本无胜场','No wins', '勝利なし'):'—'):capture.attempts.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}) }}</b></div>
-      <div><small>{{ t('期望捕捉总挑战时间','Expected total battle time to catch', '捕獲までの予想合計時間') }}</small><b>{{ duration(capture?.totalSeconds) }}</b></div>
+      <div v-if="!goal"><small>{{ t('期望捕捉总挑战时间','Expected total battle time to catch', '捕獲までの予想合計時間') }}</small><b>{{ duration(capture?.totalSeconds) }}</b></div>
     </div>
+    <small v-if="goal==='capture'">{{ t('只模拟到战斗结算，投球和实捕未实测。','Battles end at settlement. Throws and catches are not sampled.','戦闘終了までを集計。投球と捕獲成功は未計測です。') }}</small>
     <slot name="setup"/>
     <div class="metrics">
       <span v-if="stats.avgWinTurns!==undefined">{{ t('胜场平均回合','Avg. rounds per win', '勝利時の平均ターン数') }} {{ stats.avgWinTurns==null?'—':stats.avgWinTurns.toFixed(2) }}</span>

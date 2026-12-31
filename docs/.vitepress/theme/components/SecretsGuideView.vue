@@ -71,6 +71,20 @@ const BRAILLE_MAP: { ch: string; br: string }[] = [
 type Pair = { zh: string; en: string };
 const { worldTrade, tradeSteps, systemOfferSteps, playerOfferSteps } = tradeInfoFor(megaGuide.gameVersion, megaGuide.build);
 const guideFixes = hasGuideFixes(megaGuide);
+function dayCareNote() {
+  if (megaGuide.build !== 'facbf5cb7b') return {
+    note: '培育屋第 1 个寄存栏免费，第 2 至 4 个依次为 5 万、50 万、250 万金币。0.6.27 只修正了帮助说明，实际价格未变。',
+    noteEn: 'The first Day Care slot is free. Slots 2–4 cost 50,000, 500,000 and 2,500,000 ₽ respectively. Version 0.6.27 corrected the help text only. Prices are unchanged.'
+  };
+  const { slots, points, xpMinutes } = (megaGuide.mechanics as typeof megaGuide.mechanics & {
+    dayCare: { slots: { points: number }[]; xpMinutes: number; points: { xp: number; berry: number; egg: number } }
+  }).dayCare;
+  const [second, third, fourth] = slots.map(s => s.points.toLocaleString('en-US'));
+  return {
+    note: `寄放栏起初有 1 格。培育屋累计达到 ${second}、${third}、${fourth} 点时，依次开放第 2、3、4 格。寄放每只每 ${xpMinutes} 分钟 ${points.xp} 点，树果按标示的加速时长每分钟 ${points.berry} 点，孵蛋每颗 ${points.egg} 点。旧档已购买的栏位保留。`,
+    noteEn: `Start with 1 deposit slot. Slots 2, 3 and 4 open at ${second}, ${third} and ${fourth} total Day Care points. Earn ${points.xp} point per Pokémon every ${xpMinutes} minutes, ${points.berry} per minute listed on a berry used to speed up egg production, and ${points.egg} per egg hatched. Previously purchased slots stay open.`
+  };
+}
 const kalosDexUpdate = megaGuide.gameVersion === '0.6.26' || guideFixes;
 const holidayGift = Object.hasOwn(pokemonIndex, 90125);
 const useMarket = worldTrade.tradeMarket === true;
@@ -168,6 +182,18 @@ function localizedSteps(steps: Pair[]) {
   return { method: steps.map(s => s.zh), methodEn: steps.map(s => s.en) };
 }
 
+const arceusSteps = localizedSteps(megaGuide.build === 'facbf5cb7b' ? [
+  { zh: '只有普通色本体可以使用石板。选择“给予石板”会消耗石板并永久改变形态。普通色每种形态限持有一只。',
+    en: 'Only non-Shiny base Arceus can use a Plate. Give Plate consumes the Plate and permanently changes its form. You can own one non-Shiny Arceus of each form.' },
+  { zh: '解锁地下通道后，当届已捕获本体或持有全 18 种普通色形态，即可在第二盾击破后挑战精英 I–V。第二盾及时击破，捕获期延长 24 小时。',
+    en: 'Unlock the Underground and catch Arceus this event or own all 18 non-Shiny forms. Once the second shield falls, you can challenge Elite I–V. Breaking it in time adds 24 hours to the catch window.' },
+  { zh: '每届重打精英，过 V 后可捕获一只异色阿尔宙斯，每球 1%。从当周三种属性中选一种，确认后不能更改。',
+    en: 'Clear Elite V again each event to catch one Shiny Arceus at 1% per ball. Choose one of the three weekly types. Your choice is permanent.' }
+] : [
+  { zh: '在本体详情中选择“给予石板”。石板会被消耗，阿尔宙斯永久变为对应属性，不能卸下石板复原。每种形态限持有 1 只。',
+    en: 'Select Give Plate on the base form’s summary. This consumes the Plate and permanently changes the form. You cannot remove the Plate to revert the change. Limit one per form.' }
+]);
+
 function patternRows(language: 'zh' | 'en') {
   const index = pokemonIndex as Record<string, { nameZh: string; nameEn: string }>;
   return patternRegions.map(region => {
@@ -253,7 +279,8 @@ function megaSteps(): Pair[] {
       en: `Each boss has ${official.perBoss} official suggestions from successful Elite teams. The list is not a solver ranking.`
     }] : []),
     ...(capture && 'stage' in capture ? [
-    { zh: `先挑战独立的普通形态捕获战，战斗参数与精英 ${tiers[capture.battleTier]} 相同。胜利后可投 ${capture.ballsPerWin} 球，捕获率为 ${percent(capture.rate)}%。失败须重打捕获战，没有保底。捕获成功才解锁精英 ${tiers[capture.unlocksTier]}，不发超级石。`,
+    'pity' in capture ? { zh: megaGuide.mechanics.normalCaptureZh, en: megaGuide.mechanics.normalCaptureEn }
+    : { zh: `先挑战独立的普通形态捕获战，战斗参数与精英 ${tiers[capture.battleTier]} 相同。胜利后可投 ${capture.ballsPerWin} 球，捕获率为 ${percent(capture.rate)}%。失败须重打捕获战，没有保底。捕获成功才解锁精英 ${tiers[capture.unlocksTier]}，不发超级石。`,
       en: `Start with a separate capture battle using Elite ${tiers[capture.battleTier]} battle stats. Each win gives ${capture.ballsPerWin} throw with a ${percent(capture.rate)}% chance to catch the normal form. Retry the capture battle after a miss. There is no guaranteed catch. Only a successful catch unlocks Elite ${tiers[capture.unlocksTier]}. No Mega Stone is awarded.` },
       { zh: '精英 I、II、IV 各给 1 枚主属性至尊宝石，III 给头像框。V 给副属性至尊宝石并解锁独立的异色捕获战。旧档已领精英 I 捕获奖励的首领保留原进度。',
         en: 'Elite I, II and IV each award a primary-type Supreme Gem. III awards a profile frame. V awards a secondary-type Supreme Gem and unlocks a separate Shiny capture battle. Older saves keep progress for bosses with a claimed Elite I catch reward.' },
@@ -722,23 +749,24 @@ const SECRETS: SecretItem[] = [
     regionEn: 'Johto / Day Care',
     location: '培育屋孵蛋（皮卡丘 / 雷丘亲代）',
     locationEn: 'Day Care Hatching (Pikachu / Raichu Parent)',
-    prereq: '在培育屋放入皮卡丘（#025）或雷丘（#026）',
-    prereqEn: 'Place Pikachu (#025) or Raichu (#026) in Day Care',
+    prereq: megaGuide.build === 'facbf5cb7b' ? '寄放皮卡丘或雷丘，把百变怪放在辅助位，并留出蛋位' : '在培育屋放入皮卡丘（#025）或雷丘（#026）',
+    prereqEn: megaGuide.build === 'facbf5cb7b' ? 'Deposit Pikachu or Raichu, put Ditto in a support slot and keep an egg slot open.' : 'Place Pikachu (#025) or Raichu (#026) in Day Care',
     statusTag: { label: '单存档限 1 只 · 不可交易', labelEn: '1 Per Save · Untradeable', tone: 'warn' },
     method: [
       '皮卡丘（#025）或雷丘（#026）在培育屋产下的皮丘蛋，每次有 1% 概率孵出刺刺耳皮丘（#17201）。',
       '刺刺耳皮丘不可进化，也不能在培育屋产蛋。',
-      'v0.6.21 规则：单存档限持有 1 只（CONFIG.PENSION.ONE_ONLY），不可在线交易（已加入 CONFIG.ONLINE_TRADE.QUEST）；已持有后再孵出的重复刺刺耳皮丘蛋会直接转为家族经验。'
+      megaGuide.build === 'facbf5cb7b' ? '每份存档只能持有 1 只，不可在线交易。重复孵出时转为家族经验。'
+        : 'v0.6.21 规则：单存档限持有 1 只（CONFIG.PENSION.ONE_ONLY），不可在线交易（已加入 CONFIG.ONLINE_TRADE.QUEST）；已持有后再孵出的重复刺刺耳皮丘蛋会直接转为家族经验。'
     ],
     methodEn: [
       'Pichu eggs laid by Pikachu (#025) or Raichu (#026) at Day Care have a 1% chance to hatch Spiky-eared Pichu (#17201).',
       'Spiky-eared Pichu cannot evolve and cannot lay eggs at Day Care.',
-      'v0.6.21 rules: limited to 1 per save (CONFIG.PENSION.ONE_ONLY) and untradeable online (in CONFIG.ONLINE_TRADE.QUEST); any duplicate Spiky-eared Pichu egg hatched while already owned converts directly into family XP.'
+      megaGuide.build === 'facbf5cb7b' ? 'You can keep one per save and cannot trade it online. Duplicate hatches give family XP.'
+        : 'v0.6.21 rules: limited to 1 per save (CONFIG.PENSION.ONE_ONLY) and untradeable online (in CONFIG.ONLINE_TRADE.QUEST); any duplicate Spiky-eared Pichu egg hatched while already owned converts directly into family XP.'
     ],
     ...(guideFixes ? {
       noteId: 'day-care-prices',
-      note: '培育屋第 1 个寄存栏免费，第 2 至 4 个依次为 5 万、50 万、250 万金币。0.6.27 只修正了帮助说明，实际价格未变。',
-      noteEn: 'The first Day Care slot is free. Slots 2–4 cost 50,000, 500,000 and 2,500,000 ₽ respectively. Version 0.6.27 corrected the help text only. Prices are unchanged.'
+      ...dayCareNote()
     } : {}),
     pokemonIds: [17201, 25, 26]
   },
@@ -858,14 +886,14 @@ const SECRETS: SecretItem[] = [
     method: [
       '每周五 18:00（巴黎时间）开启世界首领挑战。全服玩家有 3 天时间击破 4 条护盾。破盾后的 24 小时内可尝试捕获阿尔宙斯本体，不能直接捕获石板形态。',
       '世界首领解锁后，若阿尔宙斯已出现或图鉴已有记录，可在地下通道第 25 层及以上挖墙或击败守卫获得石板。',
-      '在本体详情中选择“给予石板”。石板会被消耗，阿尔宙斯永久变为对应属性，不能卸下石板复原。每种形态限持有 1 只。',
+      ...arceusSteps.method,
       ...(fairyArceus ? [`使用${fairyArceus.plate.zh}可获得${fairyArceus.nameZh}（#${fairyArceus.id}）。制裁光砾随之变为妖精属性。`] : []),
       ...plateRows('zh')
     ],
     methodEn: [
       'The World Boss challenge starts on Fridays at 18:00 Paris time. Players have three days to break all four shield bars. The 24-hour capture window that follows is for base Arceus only.',
       'Once the World Boss is unlocked and Arceus has appeared or is registered in the Pokédex, mine walls or defeat guardians on Underground floor 25 or higher to find Plates.',
-      'Select Give Plate on the base form’s summary. This consumes the Plate and permanently changes the form. You cannot remove the Plate to revert the change. Limit one per form.',
+      ...arceusSteps.methodEn,
       ...(fairyArceus ? [`Use a ${fairyArceus.plate.en} to obtain ${fairyArceus.nameEn} (#${fairyArceus.id}). Judgment becomes a Fairy-type move.`] : []),
       ...plateRows('en')
     ],
@@ -1568,6 +1596,7 @@ function clearSearch() {
 .sc-mons { gap: 4px; }
 .sc-prereq { border-inline-start: 2px solid var(--keyline); padding-inline-start: 12px; }
 .sc-prereq strong { margin-inline-end: 6px; color: var(--accent); font-size: var(--pc-fs-sm); }
+.sc-prereq span + strong { margin-inline-start: 6px; }
 .sc-prereq .warn { color: var(--pc-warn); }
 .sc-prereq .ok { color: var(--pc-ok); }
 .sc-prereq .purple { color: var(--pc-purple); }

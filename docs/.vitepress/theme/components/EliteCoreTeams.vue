@@ -40,6 +40,7 @@ watch(stage,async (key,_,onCleanup)=>{
         <span v-if="view.missing">{{ tf('其中 {n} 队暂无合格实测','{n} without qualifying results',{n:view.missing}, 'うち {n} チームは条件を満たす実測なし') }}</span>
         <span>{{ view.cards[0].night?t('夜间','Night', '夜'):t('白天','Day', '昼') }}</span>
         <span>{{ view.version }} · {{ view.source==='regular'?t('常规区 · 校准模型','Regular · Calibrated model', '通常エリア・補正済みモデル'):t('特殊区 · 原版实测','Special · Game engine', '特殊エリア・ゲーム本体で実測') }}</span>
+        <span v-if="view.version==='0.6.354'">{{ t('历史成绩，不适用于 0.6.401','Historical results do not apply to 0.6.401','過去の成績は 0.6.401 には適用できません') }}</span>
         <span v-if="target.encounter==='chroma'">{{ t('异色首领属性 +15%','Shiny boss stats +15%', '色違いボスの能力 +15%') }}</span>
       </template>
       <div v-if="hasRepeat" class="pc-seg ec-repeat">

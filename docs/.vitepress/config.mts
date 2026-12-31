@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { simulatorSnapshot } from '../../scripts/simulator-snapshot.mjs';
 import { defineConfig } from 'vitepress';
 import { NodeTypes } from '@vue/compiler-core';
 import { resolveGameVersion } from '../../scripts/local-game-version.mjs';
@@ -63,7 +64,8 @@ export default defineConfig({
     }
   },
   vite: {
-    plugins: [{
+    worker: { plugins: () => [simulatorSnapshot()] },
+    plugins: [simulatorSnapshot(), {
       name: 'guide-language-links',
       enforce: 'pre',
       resolveId(source, importer) {
@@ -404,7 +406,8 @@ export default defineConfig({
             items: [
               { text: 'マイボックス', link: '/ja/tools/box' },
               { text: 'エリート報酬', link: '/ja/tools/elite-earnings' },
-              { text: '勝率シミュレーター', link: '/ja/tools/win-rate' }
+              { text: '勝率シミュレーター', link: '/ja/tools/win-rate' },
+              { text: '捕獲場所', link: '/ja/tools/catch-locations' }
             ]
           },
           {

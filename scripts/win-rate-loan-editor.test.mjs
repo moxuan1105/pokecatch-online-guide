@@ -6,7 +6,7 @@ import {parse,compileScript} from 'vue/compiler-sfc';
 import {createSSRApp,ref} from 'vue';
 import {renderToString} from 'vue/server-renderer';
 import {transformSync} from 'esbuild';
-import {defaultMember,modes} from '../docs/.vitepress/theme/utils/winModes.mjs';
+import {defaultMember,modes,winModel} from '../docs/.vitepress/theme/utils/winModes.mjs';
 import {teamSimulation} from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
 
 const file=new URL('../docs/.vitepress/theme/components/WinRateView.vue',import.meta.url);
@@ -25,18 +25,24 @@ function underground(){
 // Exercise the actual editor actions and inspect the serialized Worker boundary.
 // No battle or storage is needed to distinguish a blocked action from a posted request.
 async function editor(request,en=false){
-  let vm;
+  let vm,worker;
   const sent=[];
   class Capture {
-    postMessage(data){sent.push(data);}
+    constructor(){worker=this;}
+    postMessage(data){assert.ok(winModel);assert.equal(data.model,winModel);sent.push(data.request);}
     terminate(){}
   }
   const imports={
-    vitepress:{withBase:x=>x},'../utils/i18n':{useLocale:()=>({t:(zh,english)=>en?english:zh,
-      pokeName:String,isEn:ref(en),localePath:String,typeName:String}),isMegaPokemon:()=>false},
+    vitepress:{withBase:x=>x},'../utils/i18n':{useLocale:()=>({t:(zh,english,ja)=>en?english:zh,
+      pokeName:String,isEn:ref(en),isJa:ref(false),localePath:String,typeName:String,japanese:{moves:{},terms:{},pokemon:{}}}),isMegaPokemon:()=>false},
     '../utils/domainI18n':{useDomainI18n:()=>({trUgTheme:String})},
+    '../utils/chapterPlace':{chapterBadge:()=>'',chapterPlace:()=>'',chapterPlaceOnly:()=>'',expandChapterPlace:s=>s,expandChapterPlacesInText:s=>s},
+    '../utils/ja-guide.locale.mjs':{guideJa:s=>s},
+    '../utils/eliteMaxLevel.mjs':{maxLevelBox:b=>b,originalLevel:()=>null,pendingLevelUps:()=>[]},
     '../utils/useBox':{useBox:()=>({box:ref(null),members:ref([]),error:ref('')})},
-    './SimModes.vue':{default:()=>null,choices:modes.map(m=>[m,m,m]),__esModule:true}
+    './SimModes.vue':{default:()=>null,choices:modes.map(m=>[m,m,m]),__esModule:true},
+    './BoxSlotSwitcher.vue':{default:()=>null,__esModule:true},
+    './BoxBookmarkVersion.vue':{default:()=>null,__esModule:true}
   };
   const component=compile({exports:{}},key=>imports[key]??(key.endsWith('.vue')?()=>null:require(key)),Capture);
   await renderToString(createSSRApp({setup(props,ctx){
@@ -51,7 +57,7 @@ async function editor(request,en=false){
     vm.stop();
   }
   restore();
-  return {vm,sent,restore,run(){
+  return {vm,sent,restore,reply:data=>worker.onmessage({data}),run(){
     const count=sent.length;
     assert.equal(vm.configError.value,'');
     vm.start();
@@ -60,6 +66,15 @@ async function editor(request,en=false){
     return sent.at(-1);
   }};
 }
+
+test('stale Worker progress and unversioned results never enter the editor or its baseline',async()=>{
+  const {vm,reply}=await editor(underground(),true);
+  for(const stale of [{model:'old',progress:{done:1}},{result:{n:100,wins:100}}]){
+    vm.start();reply(stale);
+    assert.equal(vm.result.value,null);assert.equal(vm.baseline.value,null);
+    assert.equal(vm.progress.value,null);assert.match(vm.message.value,/versions differ/);
+  }
+});
 
 test('replacing an Underground guest with another species drops the role, not its split settings',async()=>{
   const q=underground(),{vm,run,restore}=await editor(q);

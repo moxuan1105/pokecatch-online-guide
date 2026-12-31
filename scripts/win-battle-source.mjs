@@ -1,6 +1,9 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {routesPerChapter} from './win-battle-tables.mjs';
+import {usesActiveRage} from './win-battle-rules.mjs';
 import {verifyReferenceBuild} from './reference-build.mjs';
 
 const languages = {
@@ -27,4 +30,64 @@ export function battleSource(cacheDir){
       throw Error('Battle language mismatch: '+file);
   }
   return identity;
+}
+
+// The updater supplies LOCAL_GAME_CACHE_DIR. Separate input and output roots
+// also let a maintainer stage all four files without changing the live tables.
+export function battlePaths(env=process.env){
+  const root=fileURLToPath(new URL('../../',import.meta.url));
+  const siteDir=resolve(env.WIN_SITE_DATA_DIR||fileURLToPath(new URL('../docs/.vitepress/data',import.meta.url)));
+  return {
+    cacheDir:resolve(env.LOCAL_GAME_CACHE_DIR||join(root,'cache')),
+    dataDir:resolve(env.WIN_DATA_DIR||join(root,'data')),
+    siteDir,outDir:resolve(env.WIN_OUTPUT_DIR||siteDir)
+  };
+}
+
+export function validatedConfig(g,identity,manifest,{extracted,dex,index,rawMeta,meta}){
+  const c=g.CONFIG;
+  if(c.VERSION!==identity.version)throw Error('Battle configuration version mismatch');
+  if(identity.version!==meta.gameVersion||identity.build!==meta.build)
+    throw Error('Win rate engine and site data differ');
+  if(extracted.VERSION!==meta.gameVersion||rawMeta.build!==meta.build||dex.some(p=>!index[p.id]))
+    throw Error('Sync site data first');
+  // Legacy extractions predate these rules and used serialized config values.
+  // For modern bundles the verified VM, never the extraction itself, is the oracle.
+  if(!c.POWER_HP)return extracted;
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const count=Object.keys(g.Game.DEX).length;
+  if(rawMeta.gameVersion!==identity.version||['appUrl','zhUrl','enUrl'].some(k=>rawMeta.sources?.[k]!==manifest[k])||
+    !same(extracted,c)||new Set(dex.map(p=>p.id)).size!==count||dex.length!==count||dex.some(p=>{
+      const live=g.Game.DEX[p.id];
+      const entry=index[p.id];
+      return !live||entry.bst!==p.bst||!same(entry.types,p.types)||!same(p.stats,live.stats)||!same(p.types,live.types)||
+        !same(p.learn,live.learnAll.map(([level,key])=>[level,key]));
+    }))throw Error('Re-extract the verified battle bundle before generation');
+  return c;
+}
+
+export function validateReferenceInputs(identity,targets,rules,box){
+  for(const table of [targets,rules,box]){
+    const needsHash=table!==box||rules.powerHp;
+    if(table.version!==identity.version||table.build!==identity.build||(needsHash&&table.sha256!==identity.sha256))
+      throw Error('Win reference input mismatch. Run build-win-rate first with the same engine.');
+  }
+  if(!targets.chapters?.length||!targets.gyms?.length||targets.chapters.some(({id})=>{
+    const routes=rules.chapterRoutes?.[id];
+    return routes?.length!==routesPerChapter||routes.some(r=>!r.length);
+  }))throw Error('Missing sampled chapter routes. Run build-win-rate first.');
+  // The earlier generator emitted the same upstream identity without this capability.
+  if((rules.battle?.activeRage??false)!==usesActiveRage(identity))
+    throw Error('Boss rage rule mismatch. Run build-win-rate first.');
+}
+
+// A boss-only trace and a route both start the gym with the same single ally.
+// Compare in slot order so a change of team, scaling or HP cannot go unnoticed.
+export function checkGymTrace({id,team},rules,values){
+  const routes=rules.chapterRoutes[id];
+  if(!routes||values.length!==team.length||!values.every(v=>v>0)||routes.some(route=>{
+    const [kind,,,enemies]=route.at(-1);
+    return kind!=='gym'||enemies.length!==team.length||enemies.some(([foe,level,hp],i)=>
+      foe!==team[i][0]||level!==team[i][1]||hp!==values[i]);
+  }))throw Error('Unexpected gym HP or roster in chapter '+id);
 }

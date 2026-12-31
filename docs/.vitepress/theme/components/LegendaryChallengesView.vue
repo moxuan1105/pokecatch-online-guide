@@ -16,7 +16,8 @@ import { pokemonSpriteUrl } from '../utils/sprite';
 import { useLocale } from '../utils/i18n';
 import { chapterBadge } from '../utils/chapterPlace';
 import { useDomainI18n } from '../utils/domainI18n';
-import { NORMAL_ZONE_KNOBS } from '../utils/legendChallengeMeta';
+import { eliteSource } from '../utils/eliteBoxStages.mjs';
+import EliteMegaRules from './EliteMegaRules.vue';
 
 const { isEn, isJa, t, tf, pokeName, regionName, typeName } = useLocale();
 const { trMove, trTerm } = useDomainI18n();
@@ -109,7 +110,8 @@ interface ChapterMegaRaidChallenge {
 
 const bosses: BossChallenge[] = guide.catalog.bosses;
 const leagues = guide.catalog.leagues as LeagueChallenge[];
-const megaRaids: MegaRaidChallenge[] = [...guide.catalog.raids].sort((a,b)=>a.rotationOrder-b.rotationOrder);
+const rotation = eliteSource.groups.flat();
+const megaRaids: MegaRaidChallenge[] = [...guide.catalog.raids].sort((a,b)=>rotation.indexOf(a.foeId)-rotation.indexOf(b.foeId));
 const chapterMegaRaids: ChapterMegaRaidChallenge[] = guide.catalog.chapters;
 const typeColors: Record<string, { color: string }> = metaData.types;
 
@@ -410,8 +412,14 @@ watch([teamSource, eliteTarget], ([source, target]) => {
   const chosen = currentLeague.value ? {region:currentLeague.value.region} : {boss:String(heroBoss.value!.foeId)};
   saveSetting('elite/challenge', {mode:mode.value,...chosen,diff:selectedDiff.value});
 });
-watch([teamSource, () => eliteTarget.value?.id], ([, id]) => {
-  if (!id) teamSource.value = 'public';
+// A boss can have a normal zone, a direct Elite fight and a shiny capture
+// under one ID. Discard its previous settings before the new panel mounts.
+const targetKey = computed(() => {
+  const stage = eliteTarget.value;
+  return stage && [stage.encounter,stage.id,stage.forme,stage.tier,stage.shinyFoe].join(':');
+});
+watch([teamSource, targetKey], ([, key]) => {
+  if (!key) teamSource.value = 'public';
   entry.value = undefined;
 });
 const challengeName = computed(() => {
@@ -426,7 +434,9 @@ const challengeName = computed(() => {
 const isNormalCapture = computed(() => isBoss.value && selectedDiff.value === '0');
 const normalKnobs = computed(() => {
   const boss = currentBoss.value;
-  return isNormalCapture.value && boss?.kind === 'zone' ? NORMAL_ZONE_KNOBS[boss.key] : undefined;
+  if (!isNormalCapture.value || boss?.kind !== 'zone') return;
+  const [hp, power] = eliteSource.knobs['zone/' + boss.foeId + '/0'];
+  return { hp, power };
 });
 const isChroma = computed(() => selectedDiff.value === 'chroma');
 const isMegaCapture = computed(() => isMegaRaid.value && selectedDiff.value === 'capture');
@@ -632,8 +642,8 @@ function jumpToBaseBoss(baseId: number) {
                   </template>
                   <template v-else>
                     {{ chapterBadge(currentChapterMegaRaid.chapterNum, isEn) }}
-                    {{ t(currentChapterMegaRaid.regionZh, currentChapterMegaRaid.regionEn) }} ·
-                    {{ t(currentChapterMegaRaid.zoneZh, currentChapterMegaRaid.zoneEn) }}
+                    {{ t(currentChapterMegaRaid.regionZh, currentChapterMegaRaid.regionEn, regionName(currentChapterMegaRaid.region)) }} ·
+                    {{ t(currentChapterMegaRaid.zoneZh, currentChapterMegaRaid.zoneEn, trTerm(currentChapterMegaRaid.zoneZh)) }}
                   </template>
                 </span>
                 <span class="pc-badge pc-badge-neutral">
@@ -654,6 +664,7 @@ function jumpToBaseBoss(baseId: number) {
 
           <details v-if="isMegaRaid" class="lc-rules mega-raid-rules">
             <summary>{{ t('周二开放条件、配队限制与奖励', 'Tuesday raid requirements, team limits and rewards', '火曜日の解放条件・編成制限・報酬') }}</summary>
+            <EliteMegaRules :id="currentMegaRaid!.foeId" />
             <p>{{ t(
               '卡洛斯联盟通关后，每周二（巴黎时间）开放 · 每队限 1 只传说或幻兽、最多 1 只 Mega · 跨区通池 #1–#721（含 Mega）',
               'Opens on Tuesdays (Paris time) after clearing the Kalos League · Up to 1 Legendary or Mythical Pokémon and 1 Mega per team · Cross-region pool #1–#721 (including Mega forms)',
@@ -717,7 +728,7 @@ function jumpToBaseBoss(baseId: number) {
             </template>
             <template #settings="{ box, revision }">
               <EliteBoxSettings
-                :key="eliteTarget.id + ':' + revision"
+                :key="targetKey+':'+revision"
                 :target="eliteTarget" :box="box" :revision="revision"
                 @change="entry = $event"
               />
@@ -760,7 +771,7 @@ function jumpToBaseBoss(baseId: number) {
           </details>
 
           <section v-if="isMegaCapture" class="lc-repeat">
-            <strong>{{ tf('普通捕获：每胜投 1 球，捕获率为 {p}%。', 'Normal Capture: one throw per win, with a {p}% catch chance.', { p: currentMegaRaid!.catchRate * 100 }, '通常捕獲では勝利ごとに1球投げ、捕獲率は {p}% です。') }}</strong>
+            <strong>{{ tf('普通捕获每胜投 1 球，基础捕获率为 {p}%。', 'Normal capture grants one throw per win at a base chance of {p}%.', { p: currentMegaRaid!.catchRate * 100 }, '通常捕獲では勝利ごとに1球投げられます。基本捕獲率は {p}% です。') }}</strong>
             <p>{{ t('捕获失败需重打普通捕获，成功后解锁精英 I。普通捕获使用精英 I 的战斗参数，不计入首通。',
               'Retry Normal Capture after a failed throw. A catch unlocks Elite I. The battle uses Elite I stats but does not count as a first clear.', '捕獲に失敗したら通常捕獲に再挑戦します。成功するとエリート I が解放されます。戦闘条件はエリート I と同じですが、初回クリアには含まれません。') }}</p>
           </section>

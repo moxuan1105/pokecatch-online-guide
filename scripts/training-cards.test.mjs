@@ -32,9 +32,9 @@ const members = () => [
 const plain = html => html.replace(/<[^>]+>/g, ' ');
 const cards = html => html.split('role="listitem"').slice(1);
 function page(en, {ssr=true, team=members(), settings={}, saved, opened=[]}={}) {
-  const t = (zh,english) => en ? english : zh;
+  const t = (zh,english,ja) => en ? english : zh;
   const locale = {t, isEn:vue.ref(en), isJa:vue.ref(false), pokeName:id=>'Mon'+id, regionName:String, typeName:String, localePath:String,
-    tf:(zh,english,args)=>t(zh,english).replace(/\{(\w+)\}/g,(_,k)=>args[k])};
+    tf:(zh,english,args,ja)=>t(zh,english,ja).replace(/\{(\w+)\}/g,(_,k)=>args?.[k]??'')};
   const box = {mons:team,autoSwitch:true,shinyDex:[]};
   // The host data, unrelated page widgets and all storage/worker hooks are isolated.
   const deps = {
@@ -42,7 +42,7 @@ function page(en, {ssr=true, team=members(), settings={}, saved, opened=[]}={}) 
     '../utils/domainI18n':{useDomainI18n:()=>({trFlavor:String,trTerm:String,trCat:String,trMove:String,
       trUgTheme:String,trProgressionRestriction:String})},
     '../utils/pageContext':{progressionRegion:vue.ref('kanto'),REGIONS:['kanto','johto','hoenn','sinnoh','unova','kalos']},
-    '../utils/quickDex':{openQuickDex:id=>opened.push(id)}, '../utils/typeColor':{getTypeTextColor:()=>'black'},
+    '../utils/typeColor':{getTypeTextColor:()=>'black'},
     '../utils/sprite':{pokemonSpriteId:id=>id, pokemonSpriteUrl:id=>'normal/'+id,shinySpriteUrl:id=>'shiny/'+id},
     '../utils/shinySprites.data':{data:['376.png']},
     '../utils/useBox':{useBox:()=>({box:vue.ref(box),members:vue.ref(team),revision:vue.ref(8),error:vue.ref('')})},
@@ -52,6 +52,11 @@ function page(en, {ssr=true, team=members(), settings={}, saved, opened=[]}={}) 
     }, storageWarning:()=>false,findReport:()=>saved,readSetting:()=>null},
     '../utils/worldBossBox.mjs':{worldRequest:q=>q,worldKey:q=>q.phase},
     '../utils/worldBossReplay.mjs':{worldReplay:()=>null},
+    '../utils/chapterPlace':{chapterBadge:()=>'',chapterPlace:()=>'',chapterPlaceOnly:()=>'',expandChapterPlace:s=>s,expandChapterPlacesInText:s=>s},
+    '../utils/eliteMaxLevel.mjs':{maxLevelBox:b=>b,originalLevel:()=>null,pendingLevelUps:()=>[]},
+    '../utils/dexProgress':{useDexProgress:()=>vue.ref(new Set()),toggleDexCaught:()=>{},dexSheet:vue.ref(null),mergeDexCaught:()=>{},dexCaught:vue.ref(new Set())},
+    '../utils/quickDex':{openQuickDex:id=>opened.push(id),backQuickDex:()=>{},closeQuickDex:()=>{},quickDexId:vue.ref(null),quickDexHistory:vue.ref([])},
+    '../utils/ja-guide.locale.mjs':{guideJa:s=>s},
     '../../data/candy-guide-f43.json':fixture(),
     '../utils/pokedexSprites.data':{data:['376.png','55501.png','493.png']},
     './TeamSimulationLink.vue':()=>vue.h('a',{class:'team-sim-link'})

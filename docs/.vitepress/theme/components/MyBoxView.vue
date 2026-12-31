@@ -48,8 +48,9 @@ async function copyBookmark(){
     selectAddress();
   }
 }
-const displayed=computed(()=>preview.value?boxMembers(preview.value):members.value);
-const tower=computed(()=>towerRoster(displayed.value,1));
+const saved=computed(()=>box.value?.heldSupports?boxMembers(box.value,{collection:true}):members.value);
+const displayed=computed(()=>preview.value?boxMembers(preview.value,{collection:true}):saved.value);
+const tower=computed(()=>towerRoster(preview.value?boxMembers(preview.value):members.value,1));
 const qualified=computed(()=>new Set(tower.value.eligible.map(row=>row.index)));
 const shiny=computed(()=>displayed.value.filter(m=>m.shiny).length);
 const count=n=>n.toLocaleString('en-US');
@@ -58,12 +59,13 @@ const undergroundLink=computed(()=>withBase(localePath('/guide/underground')));
 // Preview the exact snapshot that would be saved. parseBox normalizes an
 // unknown destination to absence, while null explicitly means no link.
 const snapshot=computed(()=>preview.value??box.value);
+const heldNames=computed(()=>snapshot.value?.heldSupports?.map(m=>pokeName(m.id)+(m.shiny?' ★':'')).join(t('、',', ','、')));
 const side=computed(()=>sideForSimulation(snapshot.value,'sinnoh'));
 const inTransit=computed(()=>snapshot.value.mons.filter(m=>m.source==='under').length);
 const highestStart=computed(()=>undergroundStarts(snapshot.value.underground).at(-1));
 const list=computed(()=>{
   const matches=query.value.trim()?new Set(simMembers(query.value,locale).map(m=>m.id)):null;
-  return members.value.map((m,i)=>({m,i})).filter(({m,i})=>
+  return saved.value.map((m,i)=>({m,i})).filter(({m,i})=>
     (!matches||matches.has(m.id))&&(filter.value==='all'||(filter.value==='shiny'?m.shiny:
       filter.value==='tower'?qualified.value.has(i):filter.value===m.source)));
 });
@@ -77,7 +79,7 @@ async function inspect(input){
   try{
     preview.value=parseBox(typeof input==='string'?input:await input.text());
     if(preview.value?.skippedUnknown){
-      notice.value=tf('预览已读取，将忽略 {n} 只当前数据尚未收录的宝可梦，其余成员正常导入。','Preview loaded. {n} Pokémon not yet in this site’s data will be skipped; the others import normally.',{n:preview.value.skippedUnknown});
+      notice.value=tf('预览已读取，将忽略 {n} 只当前数据尚未收录的宝可梦，其余成员正常导入。','Preview loaded. {n} Pokémon not yet in this site’s data will be skipped; the others import normally.',{n:preview.value.skippedUnknown},'プレビューを読み込みました。未収録の{n}匹をスキップし、残りを通常どおりインポートします。');
     }
   }catch{
     notice.value=t('未识别到完整 Box，请检查 JSON 和游戏版本。原有数据未改动。','Invalid or incompatible Box JSON. Your current Box is unchanged.','ボックスを正しく読み取れませんでした。JSONとゲームのバージョンを確認してください。保存済みのデータに変更はありません。');
@@ -96,8 +98,8 @@ async function accept(){
   if(await save(snapshot)){
     mergeDexCaught(ids);
     notice.value=skipped
-      ? tf('已导入存档位 {slot}，并同步图鉴已抓标记；忽略 {n} 只当前数据尚未收录的宝可梦。','Imported into Slot {slot} and marked matching Pokémon as caught; skipped {n} Pokémon not yet in this site’s data.',{slot,n:skipped})
-      : tf('已导入存档位 {slot}，并点亮图鉴大全中对应的已抓标记。','Imported into Slot {slot} and marked the matching Pokémon as caught in the Pokédex.',{slot});
+      ? tf('已导入存档位 {slot}，并同步图鉴已抓标记；忽略 {n} 只当前数据尚未收录的宝可梦。','Imported into Slot {slot} and marked matching Pokémon as caught; skipped {n} Pokémon not yet in this site’s data.',{slot,n:skipped},'保存枠{slot}にインポートし、図鑑の捕獲済みを同期しました。未収録の{n}匹をスキップしました。')
+      : tf('已导入存档位 {slot}，并点亮图鉴大全中对应的已抓标记。','Imported into Slot {slot} and marked the matching Pokémon as caught in the Pokédex.',{slot},'保存枠{slot}にインポートし、図鑑の捕獲済みを点灯しました。');
     preview.value=null;query.value='';filter.value='all';
   }else notice.value=error.value;
   saving.value=false;
@@ -106,7 +108,7 @@ async function accept(){
 async function clear(){
   if(saving.value)return;
   const slot=activeSlot.value+1;
-  if(!confirm(tf('清除存档位 {slot} 中的 Box 和配队方案？其他存档位不受影响，游戏存档不受影响。','Clear the Box and team plans in Slot {slot}? Other slots and your game save are unaffected.',{slot})))return;
+  if(!confirm(tf('清除存档位 {slot} 中的 Box 和配队方案？其他存档位不受影响，游戏存档不受影响。','Clear the Box and team plans in Slot {slot}? Other slots and your game save are unaffected.',{slot},'保存枠{slot}のBoxと編成プランを消去しますか？他の保存枠とゲームセーブには影響しません。')))return;
   if(await save(null)){preview.value=null;notice.value=tf('已清除存档位 {slot}。','Slot {slot} cleared.',{slot});}
 }
 function backup(){
@@ -161,6 +163,12 @@ function backup(){
       <span v-else-if="box">{{ tf('确认后将替换存档位 {slot} 当前的 {n} 只。','Confirm to replace the {n} Pokémon in Slot {slot}.',{n:count(members.length),slot:activeSlot+1}, '確定すると、保存枠{slot}の{n}匹を入れ替えます。') }}</span>
     </div>
     <BoxBookmarkVersion v-if="snapshot" :box="snapshot" />
+    <p v-if="heldNames" class="support-note">
+      <strong>{{ t('培育屋辅助位暂不配队','Day Care helpers excluded from teams','育て屋のサポート枠は編成対象外') }}</strong> · {{ heldNames }}
+      <br>{{ t('导出时仍锁定或无法确认。通常需满 6 小时，许愿后需 24 小时。请在游戏中取回后重新导入。',
+        'Locked or unconfirmed at export. The usual wait is 6 hours, or 24 hours after a wish. Collect them in the game and import again.',
+        '書き出し時に引き取り不可、または未確認です。通常は6時間、願いごとの後は24時間待ちます。ゲームで引き取ってから再度読み込んでください。') }}
+    </p>
     <p v-if="snapshot && (notice||(!preview&&error))" role="status" class="feedback">{{ notice||error }}</p>
     <p class="privacy">{{ t('5 个存档位和精简 Box 只保存在此浏览器，不上传存档；每个存档位保存一份 Box。当前存档位的配队方案每个玩法保留最近 3 组，条件相同时可在重开网页后恢复。重新导入或清空当前存档位会移除旧方案。','Five slots and reduced Boxes stay in this browser and are never uploaded. Each slot keeps its own Box. Team plans for the current slot keep the last 3 per mode for matching settings, even after reopening. Importing into or clearing the current slot removes old plans.') }}</p>
     <input ref="file" type="file" accept=".json,application/json" hidden @change="event=>{if(event.target.files.length)inspect(event.target.files[0]);event.target.value=''}"/>
@@ -239,7 +247,10 @@ function backup(){
         <p>{{ t('iOS 尚未验证。也可以用电脑导出，再将文件传到手机导入。','iOS is untested. You can also export on a computer and transfer the file to your phone.','iOSでの動作は未確認です。パソコンで書き出したファイルをスマホに転送して取り込むこともできます。') }}</p>
       </div>
 
-      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、普通与异色图鉴显示状态、异色登记、自动换人、地区连接、精英通关和奖励、地下进度和有限趟数的出发数据、工厂占用。文件请勿分享。本站备份不含出发数据，不能恢复游戏存档。','The read-only bookmark exports owned Pokémon, assignments, Day Care, normal and Shiny Pokédex display states, Shiny Dex entries, auto-switch, region link, Elite clears and rewards, Underground progress and a limited number of trip inputs, and Factory occupancy. Keep this file private. Site backups exclude trip inputs and cannot restore a game save.','読み取り専用のブックマークで、所持ポケモン、派遣・預け入れ、通常色と色違いの図鑑表示、色違いの登録状況、自動交代、地方の連携、エリートのクリア状況と報酬、地下通路の進行状況と一定回数分の出発データ、工場への参加状況を書き出します。ファイルは共有しないでください。当サイトのバックアップには出発データが含まれず、ゲームのセーブデータも復元できません。') }}</small>
+      <p>{{ t('旧书签无法区分辅助位和普通寄放，也不含待换目标。用到这些功能时，请替换书签并重新导出。',
+        'Older bookmarks omit pending requests and cannot identify Day Care helpers. Replace the bookmark and export again if you use these features.',
+        '旧ブックマークではサポート枠と通常の預け入れを区別できず、交換待ちの情報もありません。利用する場合はブックマークを更新し、再度書き出してください。') }}</p>
+      <small>{{ t('只读书签提取自有宝可梦、派遣与寄养、辅助位取回状态、待换异色目标、普通与异色图鉴显示状态、异色登记、自动换人、地区连接、精英通关和奖励、地下进度和有限趟数的出发数据、工厂占用。文件请勿分享。本站备份不含出发数据，不能恢复游戏存档。','The read-only bookmark exports owned Pokémon, assignments, Day Care and helper availability, pending Shiny requests, normal and Shiny Pokédex display states, Shiny Dex entries, auto-switch, region link, Elite clears and rewards, Underground progress and a limited number of trip inputs, and Factory occupancy. Keep this file private. Site backups exclude trip inputs and cannot restore a game save.','読み取り専用のブックマークで、所持ポケモン、派遣・預け入れ、サポート枠の引き取り可否、交換待ちの色違い、通常色と色違いの図鑑表示、色違いの登録状況、自動交代、地方の連携、エリートのクリア状況と報酬、地下通路の進行状況と一定回数分の出発データ、工場への参加状況を書き出します。ファイルは共有しないでください。当サイトのバックアップには出発データが含まれず、ゲームのセーブデータも復元できません。') }}</small>
 
     </details>
     <details v-if="!preview">
@@ -256,12 +267,14 @@ function backup(){
           <option value="tower">{{ t('对战塔首层可上阵','Tower floor 1 eligible','バトルタワー1階に参加可能') }}</option><option value="under">{{ t('地下通道','Underground','地下通路') }}</option>
           <option value="daycare">{{ t('培育屋','Day Care','育て屋') }}</option>
         </select>
-        <b role="status">{{ count(list.length) }} / {{ count(members.length) }}</b>
+        <b role="status">{{ count(list.length) }} / {{ count(saved.length) }}</b>
       </div>
       <p v-if="!list.length">{{ t('没有匹配的宝可梦，试试其他名称或筛选条件。','No matches. Try a different name or filter.','該当するポケモンがいません。別の名前や条件をお試しください。') }}</p>
       <div class="collection" role="list" :aria-label="t('我的收藏','My collection','手持ちのポケモン')">
         <TrainingCard v-for="{m,i} in list.slice(0,limit)" :key="i" :member="m" :name="pokeName(m.id)" compact role="listitem">
-          <small v-if="m.source!=='box'" class="location">{{ m.source==='under'?t('地下通道','Underground','地下通路'):t('培育屋','Day Care','育て屋') }}</small>
+          <small v-if="m.support" class="location">{{ m.support==='ready'?t('辅助位 · 可取回','Helper · Collect first','サポート・引き取り可'):
+            m.support==='locked'?t('辅助位 · 锁定中','Helper · Locked','サポート・ロック中'):t('辅助位 · 待确认','Helper · Unverified','サポート・未確認') }}</small>
+          <small v-else-if="m.source!=='box'" class="location">{{ m.source==='under'?t('地下通道','Underground','地下通路'):t('培育屋','Day Care','育て屋') }}</small>
         </TrainingCard>
       </div>
       <button v-if="list.length>limit" class="more" @click="limit+=48">{{ t('显示更多','Show more','もっと見る') }}</button>
@@ -270,6 +283,7 @@ function backup(){
 </template>
 
 <style scoped>
+.support-note{padding:10px 14px;border-left:3px solid var(--accent);background:var(--soft);overflow-wrap:anywhere}
 .instructions p{overflow-wrap:anywhere}
 .box-tool {--line:var(--pc-border);--soft:color-mix(in srgb,#1f91c6 7%,var(--pc-surface));margin:20px auto;font-size:15px;line-height:1.6}
 .box-tool p {line-height:1.65;margin:12px 0}
