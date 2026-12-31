@@ -260,6 +260,7 @@ export const releases={
     ...baseline('配置队伍与对战条件，比较多次模拟的结果。各玩法的更新记录在对战场景标题旁。','Configure teams and conditions and compare simulation results. Each mode has its own history beside the arena title.')
   ],
   'guide/underground':[
+    entry('2.4.2','2026-12-31','普通模式直接按模拟结果配队：由存档或插件直接导入、不含种子数据的 Box，点「生成推荐」不再弹出种子提示。种子模式仍会引导确认当天的出发数据。','Regular mode now plans straight from simulation: Boxes imported from a save payload or a regular backup, which carry no seed data, generate recommendations without the seed dialog. Seed mode still walks you through today’s launch data.'),
     entry('2.4.1','2026-12-31','种子模式支持游戏 v0.6.401，保留对 v0.6.40 完整导出文件的支持。当天和跨日数据须来自同一游戏构建。','Seed mode accepts game v0.6.401 and still supports complete v0.6.40 exports. Daily and reserve data must come from the same game build.'),
     entry('2.4.0','2026-12-31','我的 Box 适配游戏 v0.6.40 的战斗和掉落规则，包括第 250 层起的晶洞掉落。种子模式会比较出发顺序，进阶石优先还会比较已解锁的起始层。请按标注的起始层和顺序派队。全天预估可设置线程数，计算完成后一起显示资源和队伍。','My Box uses the battle and loot rules from game v0.6.40, including geode drops from floor 250. Seed mode compares launch orders. Gems first also compares unlocked starting floors. Match the starting floors and launch order shown. Choose a worker limit for the daily forecast and see rewards and teams together when it finishes.'),
     entry('2.3.0','2026-12-30','大众推荐和我的 Box 均支持日语，包括种子模式的出发顺序和补洞提示。','Public and My Box plans now support Japanese, including the dispatch order and cave updates in seed mode.'),

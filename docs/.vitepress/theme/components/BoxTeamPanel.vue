@@ -65,9 +65,14 @@ const {report,steps,progress,restored,workerLimit,generate,cancel}=useBoxRecomme
 const hasResult=computed(()=>(props.mode!=='underground'||!progress.value)&&['complete','partial'].includes(report.value?.status));
 const asking=ref(null);
 const incomplete=()=>props.mode==='underground'&&box.value?.undergroundSeed?.shown.length!==4;
+// Only boxes that carry Underground seed material (bookmark exports) need the
+// seed prompt. Plain imports (save payload, regular backups) can never seed,
+// so regular generation must not be blocked by the dialog.
+const seedCapable=()=>props.mode==='underground'&&Boolean(
+  Object.hasOwn(box.value??{}, 'undergroundSeed')||box.value?.undergroundSeedIssue);
 function requestTeams(){
   if(progress.value)return cancel();
-  if(incomplete()&&!hasResult.value)asking.value=revision.value;
+  if(incomplete()&&seedCapable()&&!hasResult.value)asking.value=revision.value;
   else generate(workerLimit.value);
 }
 function finishPrompt(proceed){
