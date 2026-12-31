@@ -4,7 +4,7 @@
 
 - 上游地址：`git@github.com:EEEEEEEEdison/pokecatch-online-guide.git`
 - 本 fork 地址：`git@github.com:moxuan1105/pokecatch-online-guide.git`
-- 当前同步基线：`upstream/main` 的 `v1.4.1`（`4f515cf`，游戏 `0.6.401` / 12 个地下主题），合并提交 `Merge upstream/main v1.4.1 (game v0.6.401)`
+- 当前同步基线：`upstream/main` 的 `v1.5.0`（游戏 `0.6.401`），合并提交 `47c4b77 Merge upstream/main v1.5.0 (game 0.6.401)`
 
 本文记录本 fork 相对 `upstream/main` 的额外改动。核对差异请以命令为准：
 
@@ -70,6 +70,7 @@ git diff upstream/main HEAD
 8. **上游 v0.19.0 世界首领重构**：上游新增 `worldBossBox.mjs`、`worldBossCapture.mjs`、`worldBossShield.mjs`、`worldBossReplay.mjs`、`worldBossTransfer.mjs`、`WorldBossBox.vue` 等并重写 `WorldBossView.vue` 与 `docs/guide/world-boss.md`。fork 自研世界首领计算保留在 fork 原路径 `worldBossBox.mjs`，并把上游同名模块的 `worldRequest` / `worldKey` / `solveWorld` 导出合并进同一文件（fork 自有测试命名 `world-boss-mybox.test.mjs`，上游测试仍用 `world-boss-box.test.mjs`）；`WorldBossView.vue` 采用上游新版大众推荐页但把「我的 Box」指向 fork 的 `WorldBossBoxView.vue`；`WorldBossBox.vue` 保持上游版本以通过上游测试，后续合并冲突时两边导出都要保留。
 9. **带队模拟转移接口**：上游 v0.19.0 用 `worldBossTransfer.mjs` 的 `receiveWorldTeam()` 处理 `worldboss` / `worldCatch` 转移，`teamSimulation.mjs` 不再接受 `worldCatch`；fork 的捕获配队 `TeamSimulationLink` 仍可通过 `receiveWorldTeam()` 进入模拟器，`WinRateView` 同时保留 fork 的「导入配队」入口。
 10. **功能版本条目冲突**：上游 v0.19.0 与 fork 在同日发布了部分相同版本号（`tools/win-rate`、`guide/candy-factory`、`guide/bloc-boss`、`guide/legendary-challenges`、`guide/world-boss`、`sim/worldCatch`）。当前合并把 fork 条目上移到不冲突的版本并保持日期降序与版本降序，后续同步时须保留 `scripts/win-rate-feature-versions.test.mjs` 的通过状态。
+11. **只维护中文，不主动补日语/英语**：fork 新增或修改的功能只写中文（`shared/feature-releases.mjs` 与中文文档页）；日语 `shared/feature-releases-ja.mjs`、`docs/ja/`、英语 `docs/en/` 仅在合并上游时继承上游已有内容，不主动新增翻译。合并上游后若上游提供了对应语言则直接合入，否则保持中文即可。日语/英语一致性测试（如 `ja-shell-f175.test.mjs`、`ja-sim-f175.test.mjs`）因缺少 fork 新条目翻译而失败属于已知可接受状态，不再为此补翻译。
 
 ## 本次新增的 BOX → 图鉴联动实现
 
