@@ -1,5 +1,9 @@
 import data from '../../data/win-targets.json' with {type:'json'};
 import dex from '../../data/pokemon-index.json' with {type:'json'};
+import rules from '../../data/win-rules.json' with {type:'json'};
+
+// Boss order must track base-stat revisions, including in a staged upgrade.
+const bst=id=>rules.powerHp?Object.values(rules.stats[id].base).reduce((a,b)=>a+b,0):dex[id].bst;
 
 export function floorDates(now){
   return {
@@ -65,14 +69,16 @@ export function towerFloor(floor,date=referenceDay){
   const theme=order.slice(2*(block%span),2*(block%span)+2);
   let pool=cfg.pool.filter(id=>dex[id].types.some(t=>theme.includes(t)));
   const boss=floor%cfg.bossEvery===0;
-  if(boss)pool=pool.sort((a,b)=>dex[b].bst-dex[a].bst).slice(0,cfg.top);
+  if(boss)pool=pool.sort((a,b)=>bst(b)-bst(a)).slice(0,cfg.top);
   const level=Math.min(cfg.cap,Math.floor(cfg.start+(floor-1)*cfg.step)+(boss?cfg.bossLevel:0));
   // The game returns zero before applying the boss bonus through the first anchor.
   const points=floor<=cfg.curve[0][0]?0:curve(cfg.curve,floor)+(boss?cfg.bossRank:0);
   const schedule=calendarRandom(week+'|floor|'+floor);
   const ids=shuffle(pool,schedule).slice(0,cfg.size);
   const ranks=Math.min(ids.length*5,points);
+  const shiny=cfg.shiny?.FLOORS.filter(start=>floor>=start).length??0;
   return {theme,names:boss?null:namePool(ids,schedule()),team:ids.map((id,i)=>({id,level,rank:Math.floor(ranks/ids.length)+Number(i<ranks%ids.length),
+    ...(i<shiny?{shiny:true,shinyBonus:cfg.shiny.STAT}:{}),
     statMult:1+cfg.over*Math.max(0,points-ranks)}))};
 }
 function candyEncounter(floor,date,type){
@@ -92,6 +98,46 @@ export function candyFloor(floor,date,type){
 // The underground has an actual last floor. The other two use a simulator cutoff.
 export const floorLimit=mode=>mode==='underground'?data.underground.cap:data.scheduledLimit;
 
+// Underground.wallMs takes the surviving party size, the dispatch floor and
+// the absolute floor being dug. The deep rate applies on the threshold itself.
+export function undergroundWallMs(alive,fromFloor,floor){
+  const {wallMs,wallFrom,slow,deep}=data.underground.timing;
+  const base=deep&&floor>=deep.FROM?deep.MS:wallFrom[fromFloor]??wallMs;
+  return base*slow[Math.max(0,Math.min(slow.length-1,alive))];
+}
+export function undergroundStepCost(fromFloor,alive,floor){
+  const {floorExtra,stepMs}=data.underground.timing;
+  return floorExtra+undergroundWallMs(alive,fromFloor,floor)/stepMs;
+}
+export function undergroundMultiplier(fromFloor){
+  const {base,startBonus}=data.underground.loot;
+  return base*(startBonus[fromFloor]??1);
+}
+
+// The trial carries absolute last-cleared floor and cumulative Adventure.step
+// counts. aliveAfter and clearSteps start at the first attempted floor.
+export function undergroundClock(fromFloor,trial,teamSize=data.underground.size){
+  const {stage,underSteps,aliveAfter,clearSteps}=trial;
+  const {cap,timing:{stepMs,floorExtra}}=data.underground;
+  if(aliveAfter.length!==stage-fromFloor+1||clearSteps.length!==aliveAfter.length)
+    throw new RangeError('Incomplete Underground timing trace');
+  const at=Array(fromFloor-1).fill(0);
+  let alive=teamSize,extraSteps=0,wallMs=0;
+  for(let i=0;i<aliveAfter.length;i++){
+    const floor=fromFloor+i;
+    const wall=undergroundWallMs(alive,fromFloor,floor);
+    wallMs+=wall;
+    extraSteps+=floorExtra+wall/stepMs;
+    at.push(Math.round(clearSteps[i]+extraSteps));
+    alive=aliveAfter[i];
+  }
+  // Defeat includes the last combat but no more digging. At the cap, the
+  // chapterEnd step follows the final floor timestamp. Send adds one tick.
+  const last=at.at(-1)??0;
+  const end=stage===cap?last:Math.max(last,Math.round(underSteps+extraSteps));
+  return {at,end,ms:(Math.max(end,at.at(-1)??underSteps)+1)*stepMs,wallMs,extraSteps};
+}
+
 // Each entry stores the reward floor and amounts of Rare, XL and Mega XL Candy.
 export function factoryRewards(){
   const {reward,curve,payout}=data.candy;
@@ -104,10 +150,11 @@ export function factoryRewards(){
   return rows;
 }
 
-export function* floorPlan(q,row,variant){
-  const rand=randomStream(q.seed+variant);
-  // Two initial state IDs and one ID per party member precede the route rolls.
-  for(let i=0;i<2+q.team.length;i++)rand();
+export function* floorPlan(q,row,variant,dispatchPlan){
+  const rand=dispatchPlan??randomStream(q.seed+variant);
+  // The ordinary simulator includes state/member IDs. A dispatch plan
+  // already points at the first wild pick, independent of the battle dice.
+  if(!dispatchPlan)for(let i=0;i<2+q.team.length;i++)rand();
   let heal=false,camps=0;
   const date=q.date??referenceDay;
   const end=q.toFloor??floorLimit(q.mode);

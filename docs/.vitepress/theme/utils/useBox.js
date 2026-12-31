@@ -1,5 +1,6 @@
+import {marker,denied,replaceDays} from './ugSeedDays.mjs';
 import {computed,onBeforeUnmount,onMounted,shallowRef,ref} from 'vue';
-import {boxKey,parseBox,boxMembers} from './box.mjs';
+import {boxKey,parseBox,readBox,storeBox,boxMembers} from './box.mjs';
 import {useLocale} from './i18n';
 import {boxRevision} from './boxTeam/session';
 
@@ -74,7 +75,7 @@ export function useBox(){
       slots.value=state.slots;
       activeSlot.value=state.active;
       const activeBox=state.slots[state.active];
-      box.value=activeBox?parseBox(JSON.stringify(activeBox)):null;
+      box.value=activeBox?(readBox()||parseBox(JSON.stringify(activeBox))):null;
       error.value='';
       revision.value=boxRevision();
     }catch{
@@ -95,7 +96,7 @@ export function useBox(){
       slots.value=state.slots;
       activeSlot.value=index;
       const activeBox=state.slots[index];
-      box.value=activeBox?parseBox(JSON.stringify(activeBox)):null;
+      box.value=activeBox?(readBox()||parseBox(JSON.stringify(activeBox))):null;
       error.value='';
       revision.value=boxRevision();
       return true;
@@ -103,27 +104,46 @@ export function useBox(){
       return writeError();
     }
   }
-  function save(next){
+  async function save(next){
+    const id=Math.max(Date.now(),boxRevision()+1);
     try{
       const state=readSlotState();
       const slot=state.active;
       if(next){
-        const normalized=parseBox(JSON.stringify(next));
-        state.slots[slot]={...normalized,importId:Math.max(Date.now(),boxRevision()+1)};
+        storeBox(localStorage,next,id);
+        const stored=JSON.parse(localStorage.getItem(boxKey));
+        state.slots[slot]=stored;
       }else{
+        localStorage.removeItem(boxKey);
         state.slots[slot]=null;
       }
-      writeSlotState(state);
+      localStorage.setItem(boxSlotsKey,JSON.stringify({version:1,active:slot,slots:state.slots}));
       slots.value=state.slots;
       activeSlot.value=slot;
       const activeBox=state.slots[slot];
-      box.value=activeBox?parseBox(JSON.stringify(activeBox)):null;
+      box.value=activeBox?(readBox()||parseBox(JSON.stringify(activeBox))):null;
       error.value='';
       revision.value=boxRevision();
-      return true;
     }catch{
       return writeError();
     }
+    // New revisions cannot see a prior Box's reserve, including on quota failure.
+    try{
+      localStorage.removeItem(marker);
+      localStorage.removeItem(denied);
+      const current=()=>next?JSON.parse(localStorage.getItem(boxKey))?.importId===id:!localStorage.getItem(boxKey);
+      if(await replaceDays(next,id,current)&&current())localStorage.setItem(marker,String(id));
+    }catch{
+      // Report optional storage failure only when the player requests a new day.
+      if(next?.undergroundReserve){
+        try{localStorage.setItem(denied,String(id));}
+        catch{ /* The ordinary Box is already saved. */ }
+      }
+    }
+    // The storage event is only delivered to other documents. Notify local
+    // consumers even if a second import contains byte-for-byte identical data.
+    window.dispatchEvent(new Event(boxKey));
+    return true;
   }
   onMounted(()=>{
     refresh();

@@ -31,7 +31,7 @@ test('personal team panels distinguish missing, unreadable and imported collecti
   const render=(component,props,lang,inventory=null,error='')=>renderToString(
     createSSRApp({render:()=>h(component,props)})
       .component('FeatureVersion',()=>null)
-      .provide('page',{lang:ref(lang)})
+      .provide('page',{lang:ref(lang),site:ref({base:'/'})})
       .provide('collection',{box:ref(inventory),revision:ref(1),error:ref(error)})
   );
   for(const lang of ['zh-CN','en-US']){

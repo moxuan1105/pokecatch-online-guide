@@ -14,9 +14,10 @@ import {data as shinyFiles} from '../utils/shinySprites.data';
 import meta from '../../data/meta.json';
 import index from '../../data/pokemon-index.json';
 import PokedexSprite from './PokedexSprite.vue';
+import TrainingRow from './TrainingRow.vue';
 
-const props=defineProps({condition:Object,stats:Object,team:Array});
-const {t,pokeName}=useLocale();
+const props=defineProps({condition:Object,stats:Object,team:Array,guestIndex:Number,simulator:Boolean,restores:Array});
+const {t}=useLocale();
 const availableShiny=new Set(shinyFiles);
 const league=computed(()=>(props.condition.encounter??props.condition.mode)==='league');
 const capture=computed(()=>props.stats.catchRate>0?captureMetrics(props.condition,props.stats):null);
@@ -39,10 +40,10 @@ function pct(rate){
 function duration(seconds){
   if(seconds==null)return '—';
   const s=Math.round(seconds);
-  if(s<60)return s+t(' 秒',' s');
-  if(s<3600)return Math.floor(s/60)+t(' 分',' min')+(s%60?' '+s%60+t(' 秒',' s'):'');
+  if(s<60)return s+t(' 秒',' s', '秒');
+  if(s<3600)return Math.floor(s/60)+t(' 分',' min', '分')+(s%60?' '+s%60+t(' 秒',' s', '秒'):'');
   const minutes=Math.round(s/60);
-  return count(Math.floor(minutes/60))+t(' 小时',' h')+(minutes%60?' '+minutes%60+t(' 分',' min'):'');
+  return count(Math.floor(minutes/60))+t(' 小时',' h', '時間')+(minutes%60?' '+minutes%60+t(' 分',' min', '分'):'');
 }
 </script>
 
@@ -50,43 +51,44 @@ function duration(seconds){
   <div class="elite-report">
     <div class="numbers">
       <div class="dial" :style="{'--value':stats.rate*100+'%'}">
-        <small>{{ league?t('通关率','Clear rate'):t('击败率','Win rate') }}</small>
+        <small>{{ league?t('通关率','Clear rate', 'クリア率'):t('击败率','Win rate', '撃破率') }}</small>
         <strong :class="{deep:stats.n===10000}">{{ battleRate(stats) }}</strong>
       </div>
-      <div><small>{{ league?t('通关 / 战败','Clears / losses'):t('胜 / 负','Wins / losses') }}</small><b>{{ count(stats.wins) }} / {{ count(stats.n-stats.wins) }}</b></div>
-      <div><small>{{ t('场均伤害','Avg. damage') }}</small><b>{{ averageDamage(stats.avgDamage) }}</b></div>
-      <div><small>{{ stats.avgWinTurns===undefined?t('平均回合','Avg. rounds'):t('全场平均回合','Avg. rounds per attempt') }}</small><b>{{ stats.avgTurns.toFixed(stats.n===10000?2:1) }}</b></div>
-      <div><small>{{ t('平均阵亡','Avg. fainted') }}</small><b>{{ fainted==null?'—':Number(fainted.toFixed(2))+t(' 只','') }}</b></div>
+      <div><small>{{ league?t('通关 / 战败','Clears / losses', 'クリア / 敗北'):t('胜 / 负','Wins / losses', '勝 / 敗') }}</small><b>{{ count(stats.wins) }} / {{ count(stats.n-stats.wins) }}</b></div>
+      <div><small>{{ t('场均伤害','Avg. damage', '平均ダメージ') }}</small><b>{{ averageDamage(stats.avgDamage) }}</b></div>
+      <div><small>{{ stats.avgWinTurns===undefined?t('平均回合','Avg. rounds', '平均ターン数'):t('全场平均回合','Avg. rounds per attempt', '全戦平均ターン数') }}</small><b>{{ stats.avgTurns.toFixed(stats.n===10000?2:1) }}</b></div>
+      <div><small>{{ t('平均阵亡','Avg. fainted', '平均ひんし数') }}</small><b>{{ fainted==null?'—':Number(fainted.toFixed(2))+t(' 只','', '匹') }}</b></div>
     </div>
     <div v-if="stats.catchRate>0" class="capture">
-      <div><small>{{ t('基础捕捉率','Base catch rate') }}</small><strong>{{ capture?.baseRate==null?'—':Number((capture.baseRate*100).toFixed(4))+'%' }}</strong></div>
-      <div><small>{{ t('单次挑战时间（4×）','Time per attempt (4×)') }}</small><b>{{ duration(capture?.battleSeconds) }}</b></div>
-      <div><small>{{ t('期望捕捉挑战次数','Expected attempts to catch') }}</small><b>{{ capture?.attempts==null?(stats.wins===0?t('样本无胜场','No wins'):'—'):capture.attempts.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}) }}</b></div>
-      <div><small>{{ t('期望捕捉总挑战时间','Expected total battle time to catch') }}</small><b>{{ duration(capture?.totalSeconds) }}</b></div>
+      <div><small>{{ t('基础捕捉率','Base catch rate', '基本捕獲率') }}</small><strong>{{ capture?.baseRate==null?'—':Number((capture.baseRate*100).toFixed(4))+'%' }}</strong></div>
+      <div><small>{{ t('单次挑战时间（4×）','Time per attempt (4×)', '1戦の所要時間（4倍速）') }}</small><b>{{ duration(capture?.battleSeconds) }}</b></div>
+      <div><small>{{ t('期望捕捉挑战次数','Expected attempts to catch', '捕獲までの予想挑戦回数') }}</small><b>{{ capture?.attempts==null?(stats.wins===0?t('样本无胜场','No wins', '勝利なし'):'—'):capture.attempts.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}) }}</b></div>
+      <div><small>{{ t('期望捕捉总挑战时间','Expected total battle time to catch', '捕獲までの予想合計時間') }}</small><b>{{ duration(capture?.totalSeconds) }}</b></div>
     </div>
     <slot name="setup"/>
     <div class="metrics">
-      <span v-if="stats.avgWinTurns!==undefined">{{ t('胜场平均回合','Avg. rounds per win') }} {{ stats.avgWinTurns==null?'—':stats.avgWinTurns.toFixed(2) }}</span>
-      <span v-if="stats.min!=null&&stats.max!=null">{{ t('伤害范围','Damage range') }} {{ count(stats.min) }}–{{ count(stats.max) }}</span>
-      <span v-if="league&&stats.avgCleared!=null">{{ t('场均击败数','Avg. knockouts') }} {{ stats.avgCleared.toFixed(1) }}</span>
-      <small v-if="!hasMembers">{{ t('此结果缺少队员统计，重新模拟可查看。','Run the simulation again for individual stats.') }}</small>
-      <small v-else-if="league">{{ t('阵亡和存活率按每次挑战结束时统计。','Faints and survival are measured at the end of each run.') }}</small>
+      <span v-if="stats.avgWinTurns!==undefined">{{ t('胜场平均回合','Avg. rounds per win', '勝利時の平均ターン数') }} {{ stats.avgWinTurns==null?'—':stats.avgWinTurns.toFixed(2) }}</span>
+      <span v-if="stats.min!=null&&stats.max!=null">{{ t('伤害范围','Damage range', 'ダメージ幅') }} {{ count(stats.min) }}–{{ count(stats.max) }}</span>
+      <span v-if="league&&stats.avgCleared!=null">{{ t('场均击败数','Avg. knockouts', '1戦あたりの平均撃破数') }} {{ stats.avgCleared.toFixed(1) }}</span>
+      <small v-if="!hasMembers">{{ t('此结果缺少队员统计，重新模拟可查看。','Run the simulation again for individual stats.', 'この結果には個別の集計がありません。再度シミュレーションすると表示できます。') }}</small>
+      <small v-else-if="league">{{ t('阵亡和存活率按每次挑战结束时统计。','Faints and survival are measured at the end of each run.', 'ひんし数と生存率は各挑戦の終了時に集計します。') }}</small>
     </div>
     <div class="performance">
       <article v-for="(m,i) in team" :key="i" :style="{'--element':meta.types[index[m.id].types[0]].color}">
-        <div class="identity">
-          <img v-if="m.shiny&&availableShiny.has(pokemonSpriteId(m.id)+'.png')" :src="shinySpriteUrl(m.id)" alt=""/>
-          <PokedexSprite v-else :mon-id="m.id" alt=""/>
-          <div>
-            <b>{{ pokeName(m.id) }} <span v-if="m.shiny" class="shiny" :aria-label="t('异色','Shiny')">★</span></b>
-            <small v-if="hasMembers">{{ t('场均伤害','Avg. damage') }} {{ averageDamage(stats.damage[i]/stats.n) }}</small>
-          </div>
-        </div>
+        <TrainingRow class="identity" :member="m" :simulator="simulator"
+          :ban="m.ban" :restore="restores?.[i]"
+          :guest="guestIndex == null ? m.eliteGuest || m.source === 'loan' : guestIndex === i">
+          <template #sprite>
+            <img v-if="m.shiny&&availableShiny.has(pokemonSpriteId(m.id)+'.png')" :src="shinySpriteUrl(m.id)" alt=""/>
+            <PokedexSprite v-else :mon-id="m.id" alt=""/>
+          </template>
+          <small v-if="hasMembers">{{ t('场均伤害','Avg. damage', '平均ダメージ') }} {{ averageDamage(stats.damage[i]/stats.n) }}</small>
+        </TrainingRow>
         <slot name="member" :i="i"/>
         <div v-if="hasMembers" class="damage-meter"><i :style="{width:share(i)*100+'%'}"></i></div>
         <div v-if="hasMembers" class="ratios">
-          <small>{{ t('伤害占比','Share') }} <b>{{ pct(share(i)) }}</b></small>
-          <small>{{ t('存活率','Survival') }} <b>{{ pct(stats.alive[i]/stats.n) }}</b></small>
+          <small>{{ t('伤害占比','Share', 'ダメージ割合') }} <b>{{ pct(share(i)) }}</b></small>
+          <small>{{ t('存活率','Survival', '生存率') }} <b>{{ pct(stats.alive[i]/stats.n) }}</b></small>
         </div>
       </article>
     </div>
@@ -107,12 +109,12 @@ small {display:block;color:var(--vp-c-text-2);font-size:13px;line-height:1.5}
 .capture {grid-template-columns:repeat(4,minmax(0,1fr));background:var(--pc-surface);margin:12px 0;border:1px solid var(--pc-border)}
 .capture>div {display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:16px}
 .capture strong {color:var(--accent);font-size:18px}
-.metrics,.ratios,.identity {display:flex;align-items:center;gap:5px 10px}
+.metrics,.ratios {display:flex;align-items:center;gap:5px 10px}
 .metrics {flex-wrap:wrap;gap:6px 18px;margin:12px 0}
 .performance {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:10px}
 .performance article {border:1px solid var(--pc-border);border-radius:10px;background:var(--pc-surface);padding:10px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}
 .identity img {flex:none;width:50px;height:50px;margin:0;object-fit:contain;image-rendering:pixelated;border-radius:50%;background:color-mix(in srgb,var(--element) 18%,transparent)}
-.shiny {color:var(--pc-warn)}
+.performance article:has(.identity.loan) {border-color:var(--vp-c-brand-1)}
 .damage-meter {margin-top:auto;background:var(--tint);border-radius:6px;height:8px;overflow:hidden}
 .damage-meter i {display:block;height:100%;background:linear-gradient(90deg,var(--element),color-mix(in srgb,var(--element) 55%,var(--accent)))}
 .ratios {justify-content:space-between;flex-wrap:wrap}

@@ -6,6 +6,8 @@ import {parse,compileScript} from 'vue/compiler-sfc';
 import * as renderer from 'vue/server-renderer';
 import {transformSync} from 'esbuild';
 import {example,nodeSolver} from './box-underground-example.mjs';
+import {compile,trainingComponents} from './training-components.mjs';
+import * as cycle from '../docs/.vitepress/theme/utils/useUndergroundLoanCycle.mjs';
 import * as dispatch from '../docs/.vitepress/theme/utils/undergroundBoxPage.mjs';
 import * as box from '../docs/.vitepress/theme/utils/box.mjs';
 import * as request from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
@@ -32,11 +34,15 @@ function component(name,en=false){
     '../utils/i18n':{useLocale:()=>locale},'../utils/domainI18n':{useDomainI18n:()=>({trUgTheme:name=>name})},
     '../utils/undergroundBoxPage.mjs':dispatch,'../utils/box.mjs':box,'../utils/boxTeam/request.mjs':request,
     '../utils/boxTeam/simulation.mjs':{sideForSimulation,useBoxClock:()=>({night:vue.ref(false)})},
-    '../utils/undergroundSimulation.mjs':simulation,
+    '../utils/undergroundSimulation.mjs':simulation,'../utils/useUndergroundLoanCycle.mjs':cycle,
     './TeamSimulationLink.vue':{props:['request'],render(){return vue.h('i',this.request.team.map(m=>m.id).join('/'));}},
     './PokemonSlot.vue':{props:['variant','id','shiny','badgeText'],render(){return this.variant==='avatar'
       ?vue.h('img',{'data-id':this.id,'data-shiny':String(this.shiny)}):vue.h('i',this.badgeText);}},
-    './UndergroundTripStats.vue':()=>null,'./BoxMoveSettings.vue':()=>null};
+    './UndergroundResourceIcon.vue':()=>null,'./UndergroundTripStats.vue':()=>null,'./BoxMoveSettings.vue':()=>null};
+  if(ssr){
+    const deps=trainingComponents(locale,{'./PokemonSlot.vue':(attrs,ctx)=>vue.h('i',[attrs.name,ctx.slots['card-badge']?.()])});
+    imports['./UndergroundTraining.vue']=compile('UndergroundTraining')(key=>deps[key]);
+  }
   const mod={exports:{}};
   new Function('module','require',code)(mod,id=>imports[id]);
   return mod.exports.default;
@@ -171,7 +177,8 @@ test('show only the selected guest, sprite and color without redundant summaries
   const replay=simulation.boxTripRequest(q.box,trip,{night:false,seed:23001});
   const {request:result}=teamSimulation({version:1,request:replay});
   assert.deepEqual(result.team.map(x=>[x.id,x.shinyBonus]),[[212,0],[72481,10],[445,0]]);
-  assert.ok(result.team.every(x=>!('index' in x||'source' in x||'owner' in x)));
+  assert.deepEqual(result.team.map(x=>x.source),[undefined,'loan',undefined]);
+  assert.ok(result.team.every(x=>!['index','uid','owner','key','loanKey','points','eliteGuest'].some(k=>k in x)));
 });
 
 test('ten independent loans of the same form share one icon and an explicit quantity',async()=>{

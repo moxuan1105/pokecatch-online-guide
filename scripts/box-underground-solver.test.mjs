@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {route} from './box-underground-path.mjs';
 import assert from 'node:assert/strict';
 import {example,nodeSolver} from './box-underground-example.mjs';
 import {capacity,requestContext,orderedTeam,validateDay} from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
@@ -26,7 +27,7 @@ test('real units, separate geodes, gates and fixed floor boundaries',()=>{
   assert(at(200).shards<at(200,1,lootModel({plate:false})).shards);
   assert.equal(at(180,1,lootModel({geo4:false})).geodes[4],0);
   assert.equal(at(150).eq,at(150).shards+geodeValue(at(150).geodes));
-  assert.equal(value(1,{counts:{99:1,100:1},n:2}).eq,(at(99).eq+at(100).eq)/2);
+  assert.ok(Math.abs(value(1,{counts:{99:1,100:1},n:2}).eq-(at(99).eq+at(100).eq)/2)<1e-9);
 });
 test('one through four bays, distinct reservations and starts',()=>{
   for(const [i,n] of [8,9,10,10].entries()){
@@ -115,7 +116,9 @@ test('partial inventory, old context and budget exhaustion are distinct',async t
 test('no public lineup, ample and short rosters, effective switch, immutable prefix',async t=>{
   const solver=create(t);
   for(const [size,count,gap] of [[6,2,21],[24,8,3],[27,9,0]]){
-    const q=example(size,2),before=structuredClone(q),s=context(q);
+    const q=example(size,2);
+    q.box.mons.forEach(m=>{m.rank=0;m.level=28;});
+    const before=structuredClone(q),s=context(q);
     const ids=q.box.mons.map(m=>m.id);
     assert(!Object.values(popular.teams).some(x=>x.ids.every(k=>ids.includes(Math.abs(k)))));
     const report=await solver.start(q).result;
@@ -127,16 +130,17 @@ test('no public lineup, ample and short rosters, effective switch, immutable pre
     assert(report.easy.visits<=report.income.visits);
     assert(report.income.eq>=report.easy.eq);
     for(const plan of [report.income,report.easy]){
-      assert.equal(checkDay(s,plan.trips),null);
-      assert.equal(new Set(plan.trips.flatMap(t=>t.order)).size,count*3);
-      assert(plan.trips.every(t=>t.trials===100));
-      if(!gap)assert.equal(validateDay(s,plan.trips).status,'ready');
+      const trips=route(plan);
+      assert.equal(checkDay(s,trips),null);
+      assert.equal(new Set(trips.flatMap(t=>t.order)).size,count*3);
+      assert(trips.every(t=>t.trials===100));
+      if(!gap)assert.equal(validateDay(s,trips).status,'ready');
     }
     if(size===6){
       const first=report.easy.trips[0];
       const resume={revision:q.revision,trips:[first],now:first.claim};
       const revised=await solver.start({...q,resume,target:{themes:['crystal','ancient']}}).result;
-      assert.equal(revised.income.count,2);
+      assert.equal(revised.income.dayCount,2);
       assert.equal(revised.income.trips[0].protected,true);
       assert.deepEqual(revised.income.trips[0].order,first.order);
       assert.equal((await solver.start({...q,resume,revision:13}).result).reason,'INVALID_PREFIX');
@@ -147,7 +151,7 @@ test('large inventory initial scan is bounded without relying on fixture answers
   const s=context(example(480,4));
   const {coverage}=candidateRows(s.stock.members,10,s.target.starts,themes,'quick');
   assert.equal(coverage.ranked,480);
-  assert(coverage.orderedRows<250);
+  assert(coverage.orderedRows<250*themes.length/6);
   assert.equal(coverage.packed,10);
 });
 test('cancel, resume, repeat, and discard changed inventory',async t=>{

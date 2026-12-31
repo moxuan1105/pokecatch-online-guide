@@ -21,7 +21,7 @@ onMounted(() => {
   <div class="ug-wrap">
     <UndergroundBoxPlanner v-model:source="source" />
     <div v-show="source === 'public'" class="ug-public">
-      <UndergroundDailyBatches />
+      <UndergroundDailyBatches :active="source === 'public'" />
     </div>
     <UndergroundFeaturedTeams />
   </div>

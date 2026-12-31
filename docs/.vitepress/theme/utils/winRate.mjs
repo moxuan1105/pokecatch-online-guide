@@ -1,10 +1,11 @@
-import {towerRoster} from './winStats.mjs';
+import {towerRoster,withFormCount} from './winStats.mjs';
 import {partyIssue,boxModes,effectiveSwitch} from './boxTeam/party.mjs';
 import {climbReport} from './winClimbReport.mjs';
 import {routeReport} from './winRouteReport.mjs';
 import {blocReport} from './winBlocReport.mjs';
-import {unit,prepareGroups,climbGroups,fight} from './winCombat.mjs';
-import {randomStream,floorLimit} from './winFloors.mjs';
+import * as standardCombat from './winCombat.mjs';
+const {prepareGroups,climbGroups,fight}=standardCombat;
+import {randomStream,floorLimit,undergroundClock} from './winFloors.mjs';
 import {timedBattle} from './winTimed.mjs';
 import db from '../../data/win-rules.json' with {type:'json'};
 import targets from '../../data/win-targets.json' with {type:'json'};
@@ -16,7 +17,7 @@ export function interval(wins, n) {
   return [wins===0 ? 0 : Math.max(0, (p+k/2-d)/(1+k)), wins===n ? 1 : Math.min(1, (p+k/2+d)/(1+k))];
 }
 
-function createModel(input,variant=0){
+function createModel(input,variant=0,{unit}=standardCombat){
   const {team,night}=input;
   if(!sameBuild||db.build!==targets.build||db.version!==targets.version)throw Error('Win rate data version mismatch');
   const tower=input.mode==='tower';
@@ -39,12 +40,13 @@ function createModel(input,variant=0){
     throw new RangeError('Invalid raid helpers');
   const model=battlePlan(input.mode==='underground'
     ?{...input,autoSwitch:effectiveSwitch(input.mode,input.autoSwitch)}:input,variant);
-  model.allies=team.map(m=>unit(m,model.tier,model.zone?1:db.hpBoost));
+  const roster=tower?withFormCount(team):team;
+  model.allies=roster.map(m=>unit(m,model.tier,model.zone?1:db.hpBoost));
   if(helpers)for(const m of helpers)model.allies.push(unit({...m,shinyBonus:db.shinyFoe*100},0,db.hpBoost));
   if(tower){
-    model.tower={...towerRoster(team,input.fromFloor),autoSwitch:input.autoSwitch!==false};
+    model.tower={...towerRoster(roster,input.fromFloor),autoSwitch:input.autoSwitch!==false};
     for(const row of model.tower.eligible){
-      if(row.forms)row.forms=row.forms.map(id=>unit({...team[row.index],id},0,db.hpBoost));
+      if(row.forms)row.forms=row.forms.map(id=>unit({...roster[row.index],id},0,db.hpBoost));
     }
   }
   if(model.timed)model.runTimed=timedBattle(model);
@@ -72,13 +74,13 @@ function depthSummary(input,stats,trials){
   };
 }
 
-function runTrial(current,seed,j,climb,observe){
+function runTrial(current,seed,j,climb,observe,runFight=fight){
   const rand=randomStream(current.mode==='underground'?(seed+j)^0x80000000:seed+j);
   // Spread timed plans over the full Park–Miller range. Archived threshold
   // fixtures use their exact seeds. Floor draws have a separate stream.
   const planSeed=current.mode==='bloc'&&current.condition.targetStep===undefined
     ?1+Math.floor(rand()*2147483646):seed+j;
-  return current.timed?current.runTimed(planSeed,rand):fight(current,rand,climb?.(j),observe);
+  return current.timed?current.runTimed(planSeed,rand):runFight(current,rand,climb?.(j),observe);
 }
 
 function recordSteps(stats,result){
@@ -123,24 +125,32 @@ export function captureRates(rate,catchRate){
 // Return integer sufficient statistics, not an average of batch percentiles.
 // Models and trial streams are always new. A worker can retain the static
 // matchup table for the same Underground formation across adjacent blocks.
-export function simulateBatch(input,onProgress,formation){
+export function simulateBatch(input,onProgress,formation,combat=standardCombat){
   const {mode,runs,seed}=input;
-  if(input.underTiming&&(mode!=='underground'||!input.perSeed||!db.battle))throw new RangeError('Underground timing requires per-seed dispatch rules');
+  if(input.underTiming&&(mode!=='underground'||input.perSeed!==true||!db.battle))throw new RangeError('Underground timing requires per-seed dispatch rules');
   if(mode==='underground'&&input.team?.length!==modeLimit(mode))throw new RangeError('Invalid party');
   if(!boxModes.includes(mode)||!Number.isInteger(runs)||runs<1||runs>100||
     !Number.isInteger(seed)||seed<1||seed+runs-1>2147483647)throw new RangeError('Invalid sample');
-  const model=createModel(input);
-  const climb=model.floors?climbGroups(model,formation):null;
-  prepareGroups(model);
+  const model=createModel(input,0,combat);
+  const climb=model.floors?combat.climbGroups(model,formation):null;
+  combat.prepareGroups(model);
   const batch={seed,n:runs,wins:0,exits:0,damage:0,turns:0,counts:{}};
   // Opt in for paired evaluation. Keep normal batches and the legacy
   // tie-rule outcome vector unchanged. Seeds are absolute, not block IDs.
   if(input.perSeed===true)batch.trials=[];
+  if(input.underTiming)batch.totalDurationMs=0;
   // Speed-tie replays only need outcomes. Rank actual teams on complete
   // victories, separately from all-attempt turns and capture timing.
+  let observe;
   if(mode==='elite'&&!input.tieRule){
     batch.party=partyTotals(input.team.length);
     batch.winTurns=0;
+    // Capture and chapter raids already return steps. For ranked fights
+    // and League runs, sum only the legs played, including a losing leg.
+    if(model.mode==='elite'||model.mode==='league'){
+      batch.battleSteps=0;
+      observe=(_,leg)=>{batch.battleSteps+=leg.steps;};
+    }
   }
   if(mode==='elite'&&model.catchRate)batch.catchRate=model.catchRate;
   // Bloc is timed and Underground always fields one per side. Neither
@@ -150,7 +160,7 @@ export function simulateBatch(input,onProgress,formation){
     if(input.tieRule)batch.outcomes=[];
   }
   for(let j=0;j<runs;j++){
-    const result=runTrial(model,seed,j,climb);
+    const result=runTrial(model,seed,j,climb,observe,combat.fight);
     const value=climb?input.fromFloor-1+result.stage:result.stage;
     const multiTie=!!model.turnTrial?.multi;
     if(multiTie){
@@ -174,12 +184,37 @@ export function simulateBatch(input,onProgress,formation){
       // chapterEnd takes a final step after the last guard. The recorded
       // timestamp for the full clear belongs to the guard victory itself.
       ...input.underTiming&&{underSteps:result.underSteps+Number(value===floorLimit('underground')),
-        aliveAfter:result.aliveAfter,lastClearSteps:result.lastClearSteps}});
+        aliveAfter:result.aliveAfter,clearSteps:result.clearSteps,lastClearSteps:result.lastClearSteps}});
+    if(input.underTiming)batch.totalDurationMs+=undergroundClock(input.fromFloor,batch.trials.at(-1)).ms;
     // Keep trial indices and RNG streams intact even on long climbs. The
     // final trial is credited by the complete batch message only.
     if(onProgress&&j+1<runs&&(j+1)%5===0)onProgress(j+1);
   }
   return batch;
+}
+
+// One Box, one UTC week. Unlike simulateBatch this reuses the fixed tower floors
+// across single-slot edits. fight starts each trial with a new full-HP side.
+export function towerTrials({team,date,autoSwitch},onTrial){
+  const input={mode:'tower',target:'normal',fromFloor:1,date,team,autoSwitch,night:false};
+  const base=createModel(input),climb=climbGroups(base);
+  return (seed,runs,slot=-1,trained)=>{
+    let model=base;
+    if(slot!==-1){
+      model=createModel({...input,team:team.with(slot,trained)});
+      // Tower matchups are cached by unit identity. Only this slot changed.
+      model.allies=base.allies.with(slot,model.allies[slot]);
+    }
+    // A blocked start has no floor sample. A real loss on F1 still yields 0.
+    if(!model.tower.eligible.length)return null;
+    const floors=[];
+    for(let i=0;i<runs;i++){
+      const result=runTrial(model,seed,i,climb);
+      floors.push(result.stage);
+      onTrial?.(seed+i,slot,result);
+    }
+    return floors;
+  };
 }
 
 export function simulate(input,progress=()=>{}){
@@ -189,6 +224,8 @@ export function simulate(input,progress=()=>{}){
   const climb=model.floors?climbGroups(model):null;
   Object.assign(model,prepareGroups(model));
   const floors=climb&&input.toFloor===undefined?new Uint16Array(runs):null;
+  const timedUnderground=floors&&input.mode==='underground'&&input.underTiming;
+  let totalDurationMs=0;
   const stats={levelStops:0,ready:model.tower?team.map(()=>0):undefined,failures:{},guardLosses:{},total:0,turns:0,timeouts:0,wins:0,
     ...(model.tower?{exits:0,bossExits:0}:{}),...partyTotals(model.allies.length),stops:model.foes.map(()=>0)};
   // Group trials by route. Keep only one extra route in memory on long climbs.
@@ -227,6 +264,7 @@ export function simulate(input,progress=()=>{}){
         stats.bossExits+=result.bossExits;
       }
       if(floors)floors[j]=input.fromFloor-1+result.stage;
+      if(timedUnderground)totalDurationMs+=undergroundClock(input.fromFloor,{...result,stage:floors[j]},team.length).ms;
       stats.turns+=result.turns;
       recordSteps(stats,result);
       const total=recordParty(stats,result);
@@ -249,6 +287,7 @@ export function simulate(input,progress=()=>{}){
   const underground=input.mode==='underground'?report:undefined;
   const scheduled=report&&!underground?report:undefined;
   return {...stats,n,rate,exits,depth,underground,scheduled,route:route?.result(),bloc:bloc?.result(n),
+    ...timedUnderground&&{totalDurationMs,avgDurationMs:totalDurationMs/n},
     ...(stats.steps!==undefined&&{avgSteps:stats.steps/n}),
     avgDamage:stats.total/n,avgStage:stats.stage/n,avgCleared:stats.cleared/n,
     ...(challenge&&{avgFainted:averageFainted(stats.alive,n),winTurns,avgWinTurns:stats.wins?winTurns/stats.wins:null}),

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useLocale } from '../utils/i18n';
-import { blocStageLabel, blocSteps, flavors, lootTable } from '../utils/blocBoxRewards.mjs';
+import { blocStageText } from '../utils/ja-candy.mjs';
+import { blocSteps, flavors, lootTable } from '../utils/blocBoxRewards.mjs';
 import { tasteText } from '../utils/teamSimulation.mjs';
 import { copyTeamText } from '../utils/copyTeamText.mjs';
-import BoxMoveSettings, { moveName } from './BoxMoveSettings.vue';
+import { moveName } from './BoxMoveSettings.vue';
 import BlocBossPayout from './BlocBossPayout.vue';
-import PokemonSlot from './PokemonSlot.vue';
+import TrainingCard from './TrainingCard.vue';
 
 type Member = {
   id: number; key: string; level: number; rank: number; shiny: boolean; shinyBonus: number;
@@ -27,12 +28,12 @@ const { t, tf, pokeName, typeName } = useLocale();
 const plan = computed(() => props.report.recommended);
 const stats = computed(() => plan.value.selected);
 const flavorNames = computed<Record<string, string>>(() => ({
-  atk: t('辣', 'Spicy'), def: t('酸', 'Sour'), spa: t('涩', 'Dry'),
-  spd: t('苦', 'Bitter'), spe: t('甜', 'Sweet'), all: t('周末全色', 'Weekend mix')
+  atk: t('辣', 'Spicy', 'からい'), def: t('酸', 'Sour', 'すっぱい'), spa: t('涩', 'Dry', 'しぶい'),
+  spd: t('苦', 'Bitter', 'にがい'), spe: t('甜', 'Sweet', 'あまい'), all: t('周末全色', 'Weekend mix', '週末・全色')
 }));
 const label = (key: string) => flavorNames.value[key];
 const number = (n: number) => String(Number(n.toFixed(4)));
-const delta = (n: number) => n === 0 ? t('不变', 'unchanged') : (n > 0 ? '+' : '') + number(n);
+const delta = (n: number) => n === 0 ? t('不变', 'unchanged', '変化なし') : (n > 0 ? '+' : '') + number(n);
 
 const thresholds = computed(() => {
   const { reach } = stats.value;
@@ -42,7 +43,7 @@ const thresholds = computed(() => {
     .slice(Math.max(1, reachedEveryRun))
     .filter(({ stage }) => reach[stage] > 0 || stage === 1)
     .map(({ stage, blocks, rainbow }) => ({
-      stage, label: blocStageLabel(steps[stage], t), blocks, rainbow, percentage: number(100 * reach[stage]) + '%'
+      stage, label: blocStageText(steps[stage], t), blocks, rainbow, percentage: number(100 * reach[stage]) + '%'
     }));
 });
 const copied = ref(false), copyFailed = ref(false);
@@ -75,7 +76,7 @@ function copyTeam() {
 </script>
 
 <template>
-  <section class="bloc-result" :aria-label="t('本次搜索推荐', 'Recommended in this search')">
+  <section class="bloc-result" :aria-label="t('本次搜索推荐', 'Recommended in this search', '今回のおすすめチーム')">
     <BlocBossPayout :label="pokeName(report.target.id) + ' · ' + label(report.target.flavor)"
       :runs="stats.n" :regular="stats.blocks" :rainbow="stats.rainbow">
       <div class="flavors">
@@ -86,17 +87,20 @@ function copyTeam() {
       </div>
     </BlocBossPayout>
     <p v-if="report.target.flavor === 'all' && !report.target.date" class="method">
-      {{ t('按五种起始颜色取平均，实际各色数量可能不同。', 'Counts average all five starting colors. The split can vary.') }}
+      {{ t('按五种起始颜色取平均，实际各色数量可能不同。', 'Counts average all five starting colors. The split can vary.',
+        '最初に出る色を5通りとして平均しています。実際の色ごとの獲得数は変わります。') }}
     </p>
     <p v-if="!stats.reach[1]" class="warning">
-      {{ t('本次模拟均未拿到方块。请核对可用成员和招式，更新 Box 后再试。', 'No blocks earned in these runs. Check available Pokémon and moves, then update your Box and try again.') }}
+      {{ t('本次模拟均未拿到方块。请核对可用成员和招式，更新 Box 后再试。', 'No blocks earned in these runs. Check available Pokémon and moves, then update your Box and try again.',
+        '今回のシミュレーションではポロックを獲得できませんでした。編成できるポケモンとわざを確認し、マイボックスを更新して再試行してください。') }}
     </p>
 
     <div class="section-heading">
-      <strong>{{ t('出战顺序', 'Party order') }} · {{ plan.team.length }}/10</strong>
+      <strong>{{ t('出战顺序', 'Party order', '編成順') }} · {{ plan.team.length }}/10</strong>
       <span>{{ plan.team.length === 10
-        ? t('按编号组队，换位可能影响收益。', 'Follow the numbers. Changing positions can affect rewards.')
-        : t('未满十人也可挑战，请按编号组队。', 'A party under ten can enter. Follow the numbers shown.') }}</span>
+        ? t('按编号组队，换位可能影响收益。', 'Follow the numbers. Changing positions can affect rewards.',
+          '番号順に並べてください。並び順によって報酬が変わる場合があります。')
+        : t('未满十人也可挑战，请按编号组队。', 'A party under ten can enter. Follow the numbers shown.', '10匹未満でも挑戦できます。番号順に並べてください。') }}</span>
       <button type="button" class="pc-btn copy-team" @click="copyTeam">
         {{ copyFailed ? t('复制失败', 'Copy failed') : copied ? t('已复制', 'Copied') : t('复制配队', 'Copy team') }}
       </button>
@@ -104,28 +108,26 @@ function copyTeam() {
     <p v-if="plan.changes.length" class="edits">
       {{ tf('按下方标注调整招式后，每趟普通 {b}，虹色 {r}。上方已计入。',
         'Use the move settings below. Changes per run are included above · Regular {b} · Rainbow {r}',
-        { b: delta(stats.blocks - plan.baseline.blocks), r: delta(stats.rainbow - plan.baseline.rainbow) }) }}
+        { b: delta(stats.blocks - plan.baseline.blocks), r: delta(stats.rainbow - plan.baseline.rainbow) },
+        '下のとおりにわざを設定すると、全わざ有効時と比べて1回あたり通常ポロックは{b}、にじいろポロックは{r}です。上の獲得数に反映済みです。') }}
     </p>
-    <div class="roster">
-      <div v-for="(m, i) in plan.team" :key="m.key" class="member">
-        <PokemonSlot :slot-no="i + 1" :id="m.id" :name="pokeName(m.id)" :shiny="m.shiny"
-          :caption="'Lv.' + m.level + ' · R' + m.rank" variant="avatar" size="md" />
-        <BoxMoveSettings :ban="m.ban" :restore="plan.changes.find(c => c.key === m.key)?.restore" />
-        <span v-if="m.shiny">{{ tf('异色 · 图鉴 +{n}%', 'Shiny · Dex +{n}%', { n: m.shinyBonus }) }}</span>
-        <span v-if="m.h || Object.keys(m.up).length" class="taste">{{ tasteText(m, label) }}</span>
-      </div>
+    <div class="roster" role="list" :aria-label="t('出战顺序', 'Party order', '編成順')">
+      <TrainingCard v-for="(m, i) in plan.team" :key="m.key" class="member" role="listitem" compact
+        :slot-no="i + 1" :member="m" :name="pokeName(m.id)"
+        :restore="plan.changes.find(c => c.key === m.key)?.restore" />
     </div>
 
     <div class="section-heading">
-      <strong>{{ t('达档概率', 'Stage chances') }}</strong>
-      <span>{{ t('达到该档时的累计奖励', 'Cumulative rewards at each stage') }}</span>
+      <strong>{{ t('达档概率', 'Stage chances', '各段階への到達率') }}</strong>
+      <span>{{ t('达到该档时的累计奖励', 'Cumulative rewards at each stage', 'その段階に到達した時点の累計報酬') }}</span>
     </div>
     <div v-for="row in thresholds" :key="row.stage" class="threshold" :data-stage="row.stage">
-      <b>{{ tf('至少 {label}', '≥ {label}', { label: row.label }) }}</b>
+      <b>{{ tf('至少 {label}', '≥ {label}', { label: row.label }, '{label}以上') }}</b>
       <span class="bar" aria-hidden="true"><i :style="{ width: row.percentage }"></i></span>
       <strong>{{ row.percentage }}</strong>
       <span class="stage-loot">{{ tf('{b} 普通 · {r} 虹色', '{b} regular · {r} rainbow',
-        { b: row.blocks, r: row.rainbow }) }}</span>
+        { b: row.blocks, r: row.rainbow },
+        '通常 {b}個 · にじいろ {r}個') }}</span>
     </div>
   </section>
 </template>
@@ -163,24 +165,10 @@ function copyTeam() {
 .bar { background: var(--keyline); }
 .bar i { display: block; background: var(--accent); }
 .roster { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
-.member {
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 0 4px 8px; background: var(--vp-c-bg-soft); border-radius: 6px;
-}
+.roster .member { background: var(--vp-c-bg-soft); border: 0; }
 .roster:has(.member:nth-child(10)) .member:nth-child(-n+3) {
   background: var(--tint); box-shadow: inset 0 -3px var(--accent);
 }
-.member :deep(.ps-avatar-chip) {
-  width: 100%; min-width: 0; padding: 16px 0 4px; box-shadow: none;
-  border: 0; background: transparent;
-}
-.member :deep(.ps-avatar-idx) {
-  inset: 5px auto auto 1px; background: var(--ink); opacity: 1; color: white;
-  font-size: 13px; border-radius: 4px; min-width: 19px;
-}
-.member :deep(.ps-avatar-name), .member :deep(.ps-avatar-cap) { font-size: 13px; color: var(--vp-c-text-1); }
-.member :deep(.box-move-setting) { max-width: 100%; }
-.member .taste { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 @container boss (max-width: 680px) {
   .roster { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .flavors div { flex-direction: column; gap: 2px; }
@@ -190,6 +178,7 @@ function copyTeam() {
 @container boss (max-width: 480px) {
   .flavors span { flex-direction: column; gap: 3px; }
   .flavors b { font-size: 13px; }
+  .flavors span:lang(ja) { font-size: 12px; letter-spacing: -.025em; }
   .roster { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 </style>

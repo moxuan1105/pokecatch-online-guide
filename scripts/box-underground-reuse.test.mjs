@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createUndergroundSamples} from '../docs/.vitepress/theme/utils/undergroundBoxSamples.mjs';
 import {createUndergroundSolver} from '../docs/.vitepress/theme/utils/undergroundBoxSolver.mjs';
 import {ranges} from '../docs/.vitepress/theme/utils/boxTeam/statistics.mjs';
-import {requestContext,orderedTeam} from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
+import {requestContext,orderedTeam,loanClock} from '../docs/.vitepress/theme/utils/boxTeam/request.mjs';
 import {simulateBatch} from '../docs/.vitepress/theme/utils/winRate.mjs';
 import {example} from './box-underground-example.mjs';
 
@@ -44,9 +44,16 @@ test('admitted duplicate bodies share only identical battle panels while roster 
   const raw=real({...c,seed:13001,runs:100});
   assert.deepEqual(raw.counts,r.stats[0].counts);
   assert.equal(posted.length,3);
-  // The native clock reads the loan's sandbox slot. Such detailed
-  // traces must never share a panel with an owned member.
+  // Detailed traces retain the original role even though the current
+  // clock now treats equal HP identically for both roles.
   const traces=[a,c].map(q=>({...q,underTiming:true,perSeed:true}));
+  for(const part of [prefix[0],{seed:23001,runs:100}]){
+    const key=q=>samples.panel(q,part).key;
+    assert.equal(key(a),key(c));
+    assert.ok(!key({...a,boxClock:true}).startsWith(loanClock+'/'));
+    assert.ok(key({...c,boxClock:true}).startsWith(loanClock+'/'));
+    assert.ok(key(traces[1]).startsWith(loanClock+'/'));
+  }
   assert.equal((await samples.scan(1,traces,prefix.slice(0,1),()=>{})).computed,20);
   samples.clear();
   assert.equal((await samples.scan(2,[c],prefix,()=>{})).computed,100);
@@ -75,6 +82,44 @@ test('grouped screens reproduce original 10, 30, 100 seeds in both directions',a
     assert.equal(result.reused,ref.reused);
     assert.deepEqual(result.stats,ref.stats);
   }
+});
+
+test('a second regroup reuses complete timed pilots beyond the old total cache, including after promotion',async t=>{
+  const samples=createUndergroundSamples(mock([],({seed,runs:n,fromFloor})=>({
+    seed,n,counts:{[fromFloor]:n},turns:n,damage:n,wins:0,exits:0,
+    clock:Array.from({length:n},(_,i)=>(seed+i)*1024+fromFloor),totalDurationMs:n*(seed+(n-1)/2)
+  })),{admitted:true});
+  t.after(()=>samples.dispose());
+  const [a,b]=admitted().map(x=>({...x,boxClock:true}));
+  const run=(inputs,parts=prefix.slice(0,1))=>samples.scan(1,inputs,parts,()=>{});
+  const pilot=await run([a]);
+  const verify=ranges('quick','verify',seeds);
+  const final=await run([a],verify);
+  // Many distinct inputs, in small batches so the block LRU turns over.
+  for(let i=0;i<34;i++){
+    const rows=Array.from({length:250},(_,j)=>({...a,target:String(250*i+j)}));
+    assert.equal((await run(rows)).computed,2500);
+    if(!i)await run(rows,verify);
+  }
+  const again=await run([b]);
+  assert.equal(again.computed,0);
+  assert.deepEqual(again.stats,pilot.stats);
+  const check=await run([b],verify);
+  assert.equal(check.computed,0);
+  assert.deepEqual(check.stats,final.stats);
+  for(let i=0;i<2304;i++)samples.panel({...a,target:'other'+i},prefix[0]);
+  const upgrade=await run([a],prefix);
+  assert.equal(upgrade.computed,90);
+  assert.deepEqual(upgrade.stats[0].clock.slice(0,10),pilot.stats[0].clock);
+  assert.equal((await run([a],[{seed:88001,runs:10}])).computed,10);
+  for(let i=34;i<66;i++){
+    const rows=Array.from({length:250},(_,j)=>({...a,target:String(250*i+j)}));
+    await run(rows);
+  }
+  assert.equal((await run([{...a,target:'0'}])).computed,10);
+  assert.equal((await run([{...a,target:'16499'}])).computed,0);
+  samples.clear();
+  assert.equal((await run([b])).computed,10);
 });
 
 test('solver preserves 100 screening and 10,000 independent final seeds',async t=>{

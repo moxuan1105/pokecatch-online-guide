@@ -1,4 +1,4 @@
-import * as sim from '../docs/.vitepress/theme/utils/teamSimulation.mjs';
+import {trainingComponents} from './training-components.mjs';
 import * as guideHelpers from '../docs/.vitepress/theme/utils/eliteBoxView.mjs';
 import * as challengeForms from '../docs/.vitepress/theme/utils/challengeForms.mjs';
 import preview from '../docs/.vitepress/data/elite-core.json' with {type:'json'};
@@ -54,18 +54,14 @@ test('compiles client template, SSR, script and scoped styles', () => {
 
 test('lineup displays translated final bans, the measured lead and one-feed percentages',async()=>{
   const source=name=>parse(readFileSync(new URL('./'+name,file),'utf8'),{filename:name}).descriptor;
-  const moves={exports:{}};
-  const dictionary=JSON.parse(readFileSync(new URL('../../data/en-dict.json',file)));
-  compile(source('BoxMoveSettings.vue').script.content)(moves,()=>dictionary);
   const module=compile(compileScript(source('EliteLineup.vue'),{
     id:'lineup',inlineTemplate:true,templateOptions:{ssr:true}
   }).content);
   for(const en of [false,true]) {
     const t=(zh,english)=>en?english:zh;
     const locale={t,pokeName:String,typeName:String};
-    const imports={vue,'vue/server-renderer':renderer,'../utils/i18n':{useLocale:()=>locale},
-      '../utils/teamSimulation.mjs':sim,'./BoxMoveSettings.vue':moves.exports,
-      '../utils/sprite':{shinySpriteUrl:String},'../utils/quickDex':{openQuickDex(){}}};
+    const imports=trainingComponents(locale,{
+      '../utils/sprite':{shinySpriteUrl:String},'../utils/quickDex':{openQuickDex(){}}});
     const loaded={exports:{}};
     module(loaded,k=>imports[k]);
     const member={id:409,level:100,rank:1,shiny:true,shinyBonus:6,h:'spa',up:{atk:10.0377},ban:['earthquake']};
@@ -73,9 +69,9 @@ test('lineup displays translated final bans, the measured lead and one-feed perc
     const html=await render(member);
     assert.ok(html.includes(t('禁用 地震','Disable Earthquake')));
     assert.ok(html.includes(t('先发','Lead')));
-    assert.ok(html.includes(t('物攻 +10.91%','Atk +10.91%')));
-    assert.ok(html.includes(t('特攻 −20%','SpA −20%')));
-    assert.doesNotMatch(await render({...member,ban:[]}),/el-ban/);
+    assert.ok(html.includes(t('物攻 +10.91%','Attack +10.91%')));
+    assert.ok(html.includes(t('特攻 −20%','Sp. Atk −20%')));
+    assert.doesNotMatch(await render({...member,ban:[]}),/box-moves/);
   }
 });
 
@@ -109,8 +105,9 @@ function view(ctx) {
     '../../data/mega-guide.json': official,
     '../../data/meta.json': { types: {} }, '../../data/pokedex-full.json': { list: megaForms },
     '../utils/pageContext': { challengeRegion: vue.ref('all'), DEX_REGIONS: ['all', 'kanto'] },
-    '../utils/i18n': { regionZh: identity, useLocale: () => ({ isEn, t, tf, regionName: identity, pokeName: String, typeName: identity }) },
+    '../utils/i18n': { regionZh: identity, useLocale: () => ({ isEn, isJa: vue.ref(false), t, tf, regionName: identity, pokeName: String, typeName: identity }) },
     '../utils/domainI18n': { useDomainI18n: () => ({ trCostText: identity, trMove: identity, trTerm: identity }) },
+    '../utils/ja-guide.locale.mjs': { guideJa: identity },
     '../utils/legendChallengeMeta': meta.exports,
     '../utils/chapterPlace': {
       chapterBadge: (chapterNo) => `Ch.${chapterNo}`,
@@ -155,7 +152,8 @@ test('the home banner uses the same bilingual picks when the calendar changes',a
     vue:{...vue,onMounted(){},onUnmounted(){}},'vue/server-renderer':renderer,vitepress:{withBase:identity},
     '../../data/mega-guide.json':official,
     '../../data/meta.json':JSON.parse(readFileSync(new URL('../../data/meta.json',file))),
-    '../utils/i18n':{useLocale:()=>({t,tf:t,typeName:identity,localePath:identity})},
+    '../utils/i18n':{useLocale:()=>({t,tf:t,typeName:identity,localePath:identity,isJa:vue.ref(false)})},
+    '../utils/ja-guide.locale.mjs':{guideJa:identity},
     '../utils/legendaryRaidSchedule':{
       createLegendaryRaidSync(list,update){assert.equal(list,official.legendRaids);change=update;return {};},
       raidCountdown:()=>({days:0,time:'01:00'})
