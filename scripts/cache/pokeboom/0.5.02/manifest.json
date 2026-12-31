@@ -1,0 +1,21 @@
+{
+  "game": "pokeboom",
+  "version": "0.5.02",
+  "versionDate": "2026-11-16",
+  "build": "487adf5665339a50294c8a1b",
+  "sourceUrl": "https://pokeboom-online.club/static/487adf5665339a50294c8a1b/browser-entry.js",
+  "files": [
+    {
+      "file": "browser-entry.js",
+      "sha256": "fccedc415fbbcbb3e276f5e33a46cf9ed0ef3b04d9bdfb7e82fe15e31debf4f4",
+      "bytes": 5591028,
+      "role": "Poke'Boom game engine + embedded battle tables (equivalent of PokeCatch app.js)"
+    }
+  ],
+  "capturedAt": "2026-12-31",
+  "notes": [
+    "Archive only: this snapshot is retained for provenance and future extraction, and is NOT consumed by any build script, the site bundle, or the win-rate pipeline.",
+    "Poke'Boom ships its whole engine and battle tables inside one browser-entry.js (rulesVersion 0.5.02). Battle rules / boss tables therefore live in this file, unlike PokeCatch where reference-build.mjs validates a bundle/app.<hash>.js layout.",
+    "A future extraction could reuse the win-battle-source.mjs cache layout (manifest.json + app bundle + languages), but the PokeCatch reference registry and language digests do not cover this build yet."
+  ]
+}
