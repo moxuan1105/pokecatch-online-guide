@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import wb from '../docs/.vitepress/data/world-boss.json' with {type:'json'};
 import db from '../docs/.vitepress/data/win-rules.json' with {type:'json'};
@@ -139,4 +140,12 @@ test('capture recommendation does not get stuck below a strong Box lineup', () =
   const picked = rec.team.map((m) => m.id).sort((a, b) => a - b);
   const allowed = new Set([...baseIds, ...extras]);
   assert.ok(picked.every((id) => allowed.has(id)), picked.join(','));
+});
+
+test('capture stage in My Box mode reaches the automatic capture planner', () => {
+  const view = readFileSync(new URL('../docs/.vitepress/theme/components/WorldBossView.vue', import.meta.url), 'utf8');
+  assert.match(view, /source==='box' && stage==='capture'[^>]*phase="capture"/);
+  const planner = readFileSync(new URL('../docs/.vitepress/theme/components/WorldBossBoxView.vue', import.meta.url), 'utf8');
+  assert.ok(planner.includes('generateCapture'));
+  assert.ok(planner.includes('生成捕获配队'));
 });

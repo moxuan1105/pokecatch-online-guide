@@ -56,6 +56,7 @@ const number = n=>Math.round(n).toLocaleString(t('zh-CN', 'en-US', 'ja-JP'));
         :class="{active:stage===key}" :aria-pressed="stage===key" :data-stage="key" @click="show(key)">{{ label }}</button>
     </div>
     <WorldBossRaid v-model:boost="boost" :stage="stage" :personal="source==='box'" />
+    <WorldBossBox v-if="source==='box' && stage==='capture'" phase="capture" />
     <details v-if="source==='box' && stage==='shield'" class="we-history">
       <summary>{{ t('另看首盾全天方案（假定今天还没打）','Plan a fresh day of first-shield attacks','第1シールドの1日分を試算（本日未出場）') }}</summary>
       <WorldBossBox :boss-id="boss.bossId" phase="shield" :daily-boost="boost" />
